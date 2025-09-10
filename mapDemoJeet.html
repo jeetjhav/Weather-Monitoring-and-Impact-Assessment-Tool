@@ -32,7 +32,16 @@
         {
             attribution: '<a href="https://www.maptiler.com/copyright/" target="_blank">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>',
         }).addTo(map);
-        
+        //circle implementation
+        var circle = L.circle([51.508, -0.11], {
+                                                color: 'red',
+                                                fillColor: '#f03',
+                                                fillOpacity: 0.5,
+                                                radius: 500
+                                                }).addTo(map);
+        //popup implementation
+        circle.bindPopup("Hello World!");
+
     </script>
 </body>
 </html>
