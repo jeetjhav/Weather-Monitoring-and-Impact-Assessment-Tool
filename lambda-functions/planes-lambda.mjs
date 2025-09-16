@@ -14,7 +14,7 @@ export const handler = async (event) => {
 
     return {
       statusCode: 200,
-      headers: { "Access-Control-Allow-Origin": "*" }, // This wil need to chnage eventually when I secure the call to the database
+      headers: { "Access-Control-Allow-Origin": "*" }, //This wil need to change to have our domain on it
       body: JSON.stringify(data.Items),
     };
   } catch (error) {
