@@ -31,7 +31,7 @@ async function fetchFlightData() {
     try {
         loadingIndicator.style.display = 'block';
         
-        const response = await fetch('https://opensky-network.org/api/states/all?lamin=25.0&lomin=-125.0&lamax=49.0&lomax=-66.0');
+        const response = await fetch('https://opensky-network.org/api/states/all');
         
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
