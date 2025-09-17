@@ -1,5 +1,6 @@
 var map = L.map('map').setView([39.8283, -98.5795], 5);
 
+//Adds map tiles and attribution (sattelite from maptiler)
 L.tileLayer('https://api.maptiler.com/maps/satellite/{z}/{x}/{y}.jpg?key=3VvJutzcnzqzLuFD42EP', {
     attribution: '<a href="https://www.maptiler.com/copyright/" target="_blank">&copy; MapTiler</a> <a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>',
     maxZoom: 18
