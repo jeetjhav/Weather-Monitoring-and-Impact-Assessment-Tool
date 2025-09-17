@@ -56,7 +56,10 @@ function updateAircraft(states) {
         const [icao24, callsign, origin_country, time_position, last_contact,
                longitude, latitude, baro_altitude, on_ground, velocity,
                true_track, vertical_rate] = state;
-        
+
+        //filter: only on air netjets flights with position
+        //adding implementation to show only netjets flights
+        if (!callsign || !callsign.trim().startsWith('EJA')) return;
         if (!latitude || !longitude || on_ground) return;
         
         currentAircraft.add(icao24);
