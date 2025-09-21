@@ -15,7 +15,7 @@ export default function App() {
   return (
     <div className="App">
       <NavBar />
-      {/* pass filters to the map */}
+      {/* pass filters to the map (optional but useful) */}
       <MyMap filters={filters} />
       <FilterDrawer onApply={handleApplyFilters} />
     </div>
