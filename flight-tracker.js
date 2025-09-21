@@ -29,8 +29,9 @@ function metersToFeet(meters) {
 
 async function fetchFlightData() {
     try {
+        // Show loading symbol when accessing API
         loadingIndicator.style.display = 'block';
-        
+        // Fetch data from OpenSky Network API
         const response = await fetch('https://opensky-network.org/api/states/all');
         
         if (!response.ok) {
@@ -47,6 +48,7 @@ async function fetchFlightData() {
         setTimeout(() => {
             loadingIndicator.style.display = 'none';
         }, 3000);
+
     }
 }
 
@@ -113,6 +115,9 @@ function updateAircraft(states) {
             
             flightPaths[icao24] = path;
         }
+        // Fetch and display airport data for each valid icao24. icao24 is NOT valid
+        fetchAirportData(icao24);
+        
     });
     
     Object.keys(aircraftMarkers).forEach(icao24 => {
@@ -124,6 +129,42 @@ function updateAircraft(states) {
         }
     });
 }
+//Helper function to fetch airport data
+async function fetchAirportData(icao) {
+    try{
+        //icao to string
+        icao = String(icao).trim();
+        //concatenate api url with icao
+        url ='https://airport-data.com/api/ap_info.json?icao=' + icao;
+        //fetch data from api
+        const response = await fetch(url);
+        //get the data in json format
+        const airportData = await response.json();
+        //call the helper function to show airport on map
+        printAirport(airportData);
+        return airportData;
+    } 
+    catch (error) {
+        console.error('Error fetching airport data:', error);
+        return null;
+    }
+}
+//helper print circles on map from airport data. 
+//input is airport data from fetchAirportData function in json format
+function printAirport(airportData) {
+    //check for invalid data
+    if (!airportData) return;
+    //loop through all the airports in the data
+     const { latitude, longitude, airportName} = airportData;
+        if (!latitude || !longitude) return;
+        //create a marker for the airport with given latitude and longitude
+        var airportMarker = L.marker([latitude, longitude]).addTo(map);
+        //station popup to be implemented later 
+    
+} 
+
+
+
 
 fetchFlightData();
 setInterval(fetchFlightData, 15000);
