@@ -8,7 +8,7 @@ export default function MyMap({ filters = {} }) {
   return (
     <>
       <div className="map-container">
-        {/* Static image for now */}
+        {/* Static image */}
         <img src="/us-map.gif" alt="image of U.S. map" />
 
         {/* Example overlay UI (top-left): shows active filters */}
@@ -25,7 +25,7 @@ export default function MyMap({ filters = {} }) {
           )}
         </div>
 
-        {/* Keep your existing Atlas box as a sample layer */}
+        {/* Existing Atlas box as a sample layer */}
         <div className="atlas">
           <div>Atlas</div>
         </div>
