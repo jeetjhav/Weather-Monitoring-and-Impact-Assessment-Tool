@@ -49,22 +49,3 @@
   border-radius: 3px;
   background-color: green;
 }
-.map-container img {
-  margin: 0;
-  width: 100vw;
-  height: 100vh;
-  border: 2px solid black;
-  overflow: hidden;
-}
-
-.atlas {
-  z-index: 100;
-  margin-top: -150px;
-  justify-self: center;
-  background-color: white;
-  border-radius: 25px;
-  border: 3px solid black;
-  width: 90vw;
-  height: 100px;
-  position: sticky;
-}
