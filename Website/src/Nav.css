@@ -1,18 +1,26 @@
 .nav {
   background-color: black;
   width: 100%;
-  height: 15vh;
+  height: 10vh;
   position: sticky;
   display: flex;
-  justify-content: space-between;
+  justify-content: center;
   align-items: center;
 }
 
 .nav > .page-title {
-  font-family: "Lucida Sans", "Lucida Sans Regular", "Lucida Grande",
-    "Lucida Sans Unicode", Geneva, Verdana, sans-serif;
+  justify-self: center;
+  font-family: Arial;
   font-size: 50px;
   color: white;
-  font-style: italic;
+  font-style: Bold;
   padding-left: 5%;
+}
+
+.nav > .page-title > .first-word {
+  color: #f6f4f2;
+}
+
+.nav > .page-title > .second-word {
+  color: #b0aeac;
 }

@@ -6,8 +6,8 @@ export default function NavBar() {
     <>
       <nav className="nav">
         <div className="page-title">
-          Net
-          <span style={{ color: "gray" }}>Jets</span>
+          <span className="first-word">Net</span>
+          <span className="second-word">Jets</span> Weather Monitoring System
         </div>
       </nav>
     </>

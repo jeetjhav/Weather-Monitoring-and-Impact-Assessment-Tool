@@ -1,15 +1,33 @@
 import "./Map.css";
+import { useEffect, useLayoutEffect, useState } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 
 export default function MyMap({ filters = {} }) {
+  const [isOpen, setIsOpen] = useState(false);
   const { date, time, flight } = filters;
-
   const hasAny = Boolean(date || time || flight);
+
+  {
+    /* Function to create map */
+  }
+  useEffect(() => {
+    const map = L.map("map").setView([37.8, -96], 4);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution:
+        '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a>',
+    }).addTo(map);
+
+    return () => {
+      map.remove();
+    };
+  }, []);
 
   return (
     <>
       <div className="map-container">
-        {/* Static image for now */}
-        <img src="/us-map.gif" alt="image of U.S. map" />
+        {/* Map div */}
+        <div id="map"></div>
 
         {/* Example overlay UI (top-left): shows active filters */}
         <div className="map-overlay">
@@ -37,20 +55,12 @@ export default function MyMap({ filters = {} }) {
           )}
         </div>
 
-        {/* Keep your existing Atlas box as a sample layer */}
-        <div className="atlas">
-          <div className="atlas-row">
-            <div className="high-risk"></div>
-            <span>High Risk</span>
-          </div>
-          <div className="atlas-row">
-            <div className="med-risk"></div>
-            <span>Medium Risk</span>
-          </div>
-          <div className="atlas-row">
-            <div className="low-risk"></div>
-            <span>Low / No Risk</span>
-          </div>
+        {/* Collapsable Atlas */}
+        <div className={`mini-atlas ${isOpen ? "open" : ""}`}>
+          {/* Button to toggle the Atlas */}
+          <button className="toggle-atlas" onClick={() => setIsOpen(!isOpen)}>
+            {isOpen ? "‹" : "›"}
+          </button>
         </div>
       </div>
     </>
