@@ -1,4 +1,4 @@
-var map = L.map('map').setView([39.8283, -98.5795], 5);
+var map = L.map('map').setView([30.0, 0.0], 2);
 
 //Adds map tiles and attribution (sattelite from maptiler)
 L.tileLayer('https://api.maptiler.com/maps/satellite/{z}/{x}/{y}.jpg?key=3VvJutzcnzqzLuFD42EP', {
@@ -25,6 +25,14 @@ function msToKnots(ms) {
 
 function metersToFeet(meters) {
     return Math.round(meters * 3.28084);
+}
+
+function getNetJetsRegion(callsign) {
+    if (callsign.startsWith('EJA')) return 'NetJets US';
+    if (callsign.startsWith('NJE')) return 'NetJets Europe';
+    if (callsign.startsWith('NJU')) return 'NetJets UK';
+    if (callsign.startsWith('NEJ')) return 'NetJets China';
+    return 'NetJets (Unknown Region)';
 }
 
 
@@ -63,10 +71,13 @@ function updateAircraft(states) {
                longitude, latitude, baro_altitude, on_ground, velocity,
                true_track, vertical_rate] = state;
 
-        //filter: only on air netjets flights with position
-        //adding implementation to show only netjets flights
-        if (!callsign || !callsign.trim().startsWith('EJA')) return;
-        if (!latitude || !longitude || on_ground) return;
+        //filter: only netjets flights with position (global coverage)
+        //EJA = NetJets US, NJE = NetJets Europe, NJU = NetJets UK, NEJ = NetJets China
+        if (!callsign) return;
+        const trimmedCallsign = callsign.trim();
+        const netJetsPrefixes = ['EJA', 'NJE', 'NJU', 'NEJ'];
+        if (!netJetsPrefixes.some(prefix => trimmedCallsign.startsWith(prefix))) return;
+        if (!latitude || !longitude) return;
         
         currentAircraft.add(icao24);
         const position = [latitude, longitude];
@@ -78,6 +89,8 @@ function updateAircraft(states) {
                 <div class="flight-details">
                     <strong>ICAO24:</strong> ${icao24}<br>
                     <strong>Country:</strong> ${origin_country || 'Unknown'}<br>
+                    <strong>Region:</strong> ${getNetJetsRegion(trimmedCallsign)}<br>
+                    <strong>Status:</strong> ${on_ground ? 'On Ground' : 'Airborne'}<br>
                     <strong>Altitude:</strong> ${baro_altitude ? metersToFeet(baro_altitude) + ' ft' : 'Unknown'}<br>
                     <strong>Speed:</strong> ${velocity ? msToKnots(velocity) + ' kts' : 'Unknown'}<br>
                     <strong>Heading:</strong> ${Math.round(heading)}°
