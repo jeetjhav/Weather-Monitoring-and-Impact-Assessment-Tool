@@ -27,11 +27,16 @@ function metersToFeet(meters) {
     return Math.round(meters * 3.28084);
 }
 
+
+// Using proxy server to avoid CORS issues and handle OAuth2 authentication
+const PROXY_URL = 'http://localhost:3001/api/flights';
+
 async function fetchFlightData() {
     try {
         loadingIndicator.style.display = 'block';
         
-        const response = await fetch('https://opensky-network.org/api/states/all');
+        // Fetch through our proxy server instead of directly from OpenSky
+        const response = await fetch(PROXY_URL);
         
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
@@ -126,4 +131,7 @@ function updateAircraft(states) {
 }
 
 fetchFlightData();
-setInterval(fetchFlightData, 15000);
+// Update interval to 90 seconds to stay within 4,000 daily credit limit
+// 4,000 credits ÷ 4 credits per global request = 1,000 requests/day
+// 86,400 seconds ÷ 1,000 requests = 86.4 seconds (using 90s for safety)
+setInterval(fetchFlightData, 90000);
