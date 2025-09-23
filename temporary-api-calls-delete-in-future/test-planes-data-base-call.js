@@ -1,6 +1,7 @@
-const dynamoDB_planes_url = "https://7dha9sld02.execute-api.us-east-1.amazonaws.com/dev/planes";
+const planes_URL = 'https://3scg77u180.execute-api.us-east-2.amazonaws.com/dev/getCurrentPlanes';
 
-fetch(dynamoDB_planes_url)
+
+fetch(planes_URL)
   .then(response => { //response returned by Lambda
     if (!response.ok) { //check https status
         throw new Error('Network response was not ok');
