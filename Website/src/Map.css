@@ -1,43 +1,164 @@
+.map-container {
+  position: relative;
+  width: 100%;
+  height: 92vh;
+  overflow: hidden;
+}
+
 #map {
   position: absolute;
-  width: 100vw;
-  height: 90vh;
-  margin: auto;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   border: 2px solid black;
   z-index: 1;
 }
 
-.mini-atlas {
+.map-type-buttons {
   position: absolute;
-  bottom: 20px;
-  left: 0;
-  background: white;
-  border: 2px solid black;
-  border-radius: 10px 10px 10px 0;
-  overflow: hidden;
+  top: 20px;
+  left: 80px;
+  z-index: 2;
   display: flex;
-  align-items: center;
-  transition: transform 0.3s ease;
-  transform: translateX(-10%);
-  z-index: 100;
+  flex-direction: row;
 }
 
-.mini-atlas.open {
-  transform: translateX(0);
+.map-type-button {
+  background: white;
+  border: 2px solid black;
+  border-right: none;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  min-width: 90px;
+  transition: all 0.2s ease;
+}
+
+.map-type-button:last-child {
+  border-right: 2px solid black;
+}
+
+.map-type-button:first-child {
+  border-radius: 4px 0 0 4px;
+}
+
+.map-type-button:last-child {
+  border-radius: 0 4px 4px 0;
+}
+
+.map-type-button:hover {
+  background: #f0f0f0;
+}
+
+.map-type-button.active {
+  background: black;
+  color: white;
+  position: relative;
+  z-index: 3;
+}
+
+.atlas {
+  position: absolute;
+  bottom: 30px;
+  left: 0;
+  display: flex;
+  transition: all 0.3s ease;
+  z-index: 100;
+  width: 40px;
+  height: 80px;
+}
+
+.atlas.open {
   width: 300px;
   height: 300px;
 }
 
-.toggle-atlas {
-  background: black;
-  color: white;
-  border: none;
-  outline: none;
-  cursor: pointer;
+.atlas-content {
+  background-color: white;
+  border: 2px solid black;
+  flex-grow: 1;
+  height: 100%;
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.atlas.open .atlas-content {
+  transform: translateX(0);
+}
+
+.atlas-title {
+  font-family: Arial, sans-serif;
+  font-size: 18px;
+  font-weight: bold;
+  padding: 10px;
+  border-bottom: 2px solid black;
+  background-color: white;
+  margin: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+
+.risk-levels {
+  margin-top: 50px;
+  padding: 15px;
+}
+
+.risk-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.risk-color {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #000;
+  margin-right: 10px;
+}
+
+.risk-color.high {
+  background-color: #ff0000;
+}
+
+.risk-color.high-medium {
+  background-color: #ff8c00;
+}
+
+.risk-color.medium {
+  background-color: #ffff00;
+}
+
+.risk-color.low {
+  background-color: #00ff00;
+}
+
+.risk-label {
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+}
+
+.toggle-handle {
+  left: 0;
   width: 40px;
-  height: 20%;
-  border-radius: 2px;
-  margin-left: auto;
-  font-size: 20px;
+  height: 100%;
+  background-color: black;
+  border: 2px solid black;
+  cursor: pointer;
+  border-radius: 0 10px 10px 0;
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arrow {
+  color: white;
+  font-size: 24px;
+  font-weight: bold;
 }
