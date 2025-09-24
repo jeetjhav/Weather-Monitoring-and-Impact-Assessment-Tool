@@ -1,107 +1,59 @@
-/* Floating + Button */
+/* Floating button */
 .filter-fab {
-    position: fixed;
-    right: 24px;
-    bottom: 24px;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    border: none;
-    font-size: 28px;
-    font-weight: bold;
-    line-height: 1;
-    cursor: pointer;
-    background: #111827; /* dark navy */
-    color: #fff;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    z-index: 9999;
-    transition: transform 0.15s ease;
-  }
-  .filter-fab:active {
-    transform: translateY(1px);
-  }
-  
-  /* Dim background when drawer is open */
-  .filter-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(17, 24, 39, 0.45);
-    z-index: 9998;
-  }
-  
-  /* Drawer styles */
-  .filter-drawer {
-    position: fixed;
-    top: 0;
-    right: 0;
-    height: 100dvh;
-    width: min(45vw, 420px);
-    max-width: 92vw;
-    background: #e6f0ff; /* light blue */
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.15);
-    transform: translateX(100%);
-    transition: transform 220ms ease;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    border-left: 3px solid #0f172a;
-    z-index: 10000;
-  }
-  .filter-drawer.open {
-    transform: translateX(0);
-  }
-  
-  /* Header */
-  .filter-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 14px 16px;
-    border-bottom: 2px solid #0f172a;
-  }
-  .icon-btn {
-    background: transparent;
-    border: none;
-    font-size: 28px;
-    cursor: pointer;
-  }
-  
-  /* Form fields */
-  .filter-body {
-    padding: 16px;
-    display: grid;
-    gap: 16px;
-  }
-  .field {
-    display: grid;
-    gap: 8px;
-  }
-  .field input {
-    padding: 12px 14px;
-    border: 2px solid #0f172a;
-    background: #d9d9d9;
-    border-radius: 6px;
-  }
-  
-  /* Footer buttons */
-  .filter-footer {
-    display: flex;
-    gap: 12px;
-    justify-content: space-between;
-    padding: 14px 16px 18px;
-    border-top: 2px solid #0f172a;
-  }
-  .btn {
-    padding: 12px 18px;
-    font-weight: 800;
-    border-radius: 9999px;
-    border: 2px solid #0f172a;
-    cursor: pointer;
-  }
-  .btn-primary {
-    background: #d9f99d; /* light green */
-  }
-  .btn-secondary {
-    background: #d9f99d;
-    opacity: 0.9;
-  }
-  
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: 54px;
+  height: 54px;
+  border-radius: 999px;
+  border: 0;
+  font-size: 28px;
+  line-height: 0;
+  background: #111;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0,0,0,.25);
+  z-index: 3000;                /* above map + atlas + nav */
+}
+
+/* Drawer panel */
+.filter-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: 360px;
+  background: #fff;
+  border-left: 2px solid #000;
+  box-shadow: -12px 0 24px rgba(0,0,0,.2);
+  transform: translateX(100%);
+  transition: transform .25s ease;
+  z-index: 2500;
+  display: flex;
+  flex-direction: column;
+}
+.filter-drawer.open { transform: translateX(0); }
+
+.filter-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 16px; font-weight: 700; border-bottom: 2px solid #000;
+}
+.filter-close { background: none; border: 0; font-size: 20px; cursor: pointer; }
+
+.filter-body { padding: 16px; gap: 12px; display: grid; }
+.filter-label { font-size: 12px; color: #333; margin-bottom: 4px; }
+.filter-body input {
+  width: 100%; padding: 10px 12px; border: 1px solid #bbb; border-radius: 6px;
+}
+
+.filter-footer {
+  margin-top: auto; padding: 12px 16px; display: flex; gap: 8px; justify-content: flex-end;
+  border-top: 1px solid #eee;
+}
+.btn { padding: 8px 14px; border: 1px solid #111; background:#fff; border-radius: 6px; cursor:pointer; }
+.btn.primary { background:#111; color:#fff; }
+
+/* Backdrop behind drawer */
+.filter-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,.15); z-index: 2000;
+}
