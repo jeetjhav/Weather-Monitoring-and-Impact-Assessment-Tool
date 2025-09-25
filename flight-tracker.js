@@ -18,6 +18,63 @@ function createAircraftIcon(heading) {
         iconAnchor: [10, 10]
     });
 }
+async function loadAirports() {
+    try{
+        const response = await fetch('airportDataGeoJson.geojson');
+        if (!response.ok) throw new Error("GeoJSON not found");
+        let airportData = await response.json();
+        
+        //filter data to only include certain airports for processing
+        // airportData = airportData.features
+        //     .filter(airport => 
+        //         airport.properties.iso_country === 'US' &&
+        //         airport.properties.type === 'large_airport'
+        //     ).slice(0, 10);
+
+        
+        //print on leaflet map
+        L.geoJSON(airportData, {
+            onEachFeature: function (feature, layer) {
+                //if the 
+                if (feature.properties) {
+                    layer.bindPopup(`<b>${feature.properties.name}</b><br>Type: ${feature.properties.type}`);
+                }
+            }
+        }).addTo(map);
+    }
+    catch (err) {
+        console.error("Error loading airports:", err);
+    }
+}
+
+
+
+// const csv = require('csvtojson');
+
+// //lReads the csv file and converts to json
+// async function loadAirports() {
+//     let airportData = await csv().fromFile('airportData.csv');
+
+//     //filter data to only include airports for processing
+//     airportData = airportData.filter(airport => 
+//          airport.iso_country === 'US'
+//     );
+//     airportData = airportData.slice(0, 10);
+//     //for each airport in the airport data
+//     airportData.forEach((airport) => {
+//         //check for thease values during the loop
+//         const latitude = parseFloat(airport.latitude_deg);
+//         const longitude = parseFloat(airport.longitude_deg);
+//         //if long and nat are not numbers, skip this airport
+//         if (isNaN(latitude) || isNaN(longitude)) return;
+//         const airportName = airport.name;
+
+//         //create a marker for each airport
+//         const airportMarker = L.marker([latitude, longitude]).addTo(map);
+//         airportMarker.bindPopup(`<b>${airportName}</b>`);
+//     });
+// }
+
 
 function msToKnots(ms) {
     return Math.round(ms * 1.94384);
@@ -148,3 +205,5 @@ fetchFlightData();
 // 4,000 credits ÷ 4 credits per global request = 1,000 requests/day
 // 86,400 seconds ÷ 1,000 requests = 86.4 seconds (using 90s for safety)
 setInterval(fetchFlightData, 90000);
+
+loadAirports()

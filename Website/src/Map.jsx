@@ -69,6 +69,12 @@ export default function MyMap({ filters = {} }) {
   const pathsRef    = useRef({});  // icao24 -> polyline
   const timerRef    = useRef(null);
 
+    //Creates a marker at an airport to
+  const fakeAirportMarker=()=>{
+    const fakeColumbus=L.marker([39.99695, -82.89216]).addTo(mapRef.current);
+    return fakeColumbus;
+  };
+
   // init map 
   useEffect(() => {
     const map = L.map(mapDivRef.current).setView([30, 0], 2); //controls innitial zoom
@@ -188,6 +194,9 @@ export default function MyMap({ filters = {} }) {
     fetchFlightData();
     timerRef.current = setInterval(fetchFlightData, 90000);
 
+    //call fake airport
+    fakeAirportMarker();
+
     return () => {
       clearInterval(timerRef.current);
       Object.values(markersRef.current).forEach((m) => map.removeLayer(m));
@@ -196,6 +205,8 @@ export default function MyMap({ filters = {} }) {
       pathsRef.current = {};
       map.remove();
     };
+
+
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);  // init once
 
@@ -257,3 +268,4 @@ export default function MyMap({ filters = {} }) {
     </div>
   );
 }
+
