@@ -3,8 +3,8 @@ const https = require('https');
 const { URL } = require('url');
 
 // OpenSky OAuth2 credentials
-const CLIENT_ID = 'morusup1-api-client';
-const CLIENT_SECRET = 'xWfxClLmRRSipYz8PVtpARO4mR7o8ijV';
+const CLIENT_ID = 'jeetjhav-api-client';
+const CLIENT_SECRET = '5NWSbrSvpR4Y8vb15dtii58IPQ08ZOZz';
 
 // Global token storage
 let accessToken = null;

@@ -14,6 +14,14 @@
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(0,0,0,.25);
   z-index: 3000;                /* above map + atlas + nav */
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+/* Hide the floating button when drawer is open */
+.filter-fab.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.8);
 }
 
 /* Drawer panel */
