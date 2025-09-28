@@ -3,23 +3,58 @@ import "./Map.css";
 import { useEffect, useRef, useState } from "react";
 import L, { latLng } from "leaflet";
 import "leaflet/dist/leaflet.css";
-
-// leaflet marker icons for Vite
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
 L.Marker.prototype.options.icon = L.icon({
-  iconUrl, iconRetinaUrl, shadowUrl, iconSize: [25,41], iconAnchor: [12,41],
+  iconUrl,
+  iconRetinaUrl,
+  shadowUrl,
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
 });
-//access the API and proxy server
+
+// --- Demo airports (hardcoded) ---
+const SHOW_DEMO_AIRPORTS = true;
+const DEMO_AIRPORTS = [
+  { code: "KCMH", name: "Columbus (NetJets HQ)", lat: 39.998, lon: -82.891 },
+  { code: "KTEB", name: "Teterboro (NYC Biz Aviation)", lat: 40.85, lon: -74.06 },
+  { code: "KAPA", name: "Centennial (Denver)", lat: 39.57, lon: -104.849 },
+  { code: "KDAL", name: "Dallas Love Field", lat: 32.847, lon: -96.851 },
+  { code: "KLAS", name: "Las Vegas", lat: 36.084, lon: -115.153 },
+  { code: "EGGW", name: "London Luton", lat: 51.874, lon: -0.368 },
+];
+
+// Small orange dot for airports
+const airportIcon = L.divIcon({
+  className: "airport-dot",
+  html: `<div style="
+    width:12px;height:12px;border-radius:50%;
+    background:#ff8c00;border:2px solid #000;box-shadow:0 0 2px rgba(0,0,0,.4);
+  "></div>`,
+  iconSize: [12, 12],
+  iconAnchor: [6, 6],
+});
+
+// API endpoints
 const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
 const PROXY_URL = `${API}/api/flights`;
+const OPENWEATHER_API_KEY = import.meta.env.VITE_OPENWEATHER_API_KEY;
 
-// base-map URLs
+// Base map URLs
 const TILE_URLS = {
-  satellite: "https://api.maptiler.com/maps/satellite/{z}/{x}/{y}.jpg?key=3VvJutzcnzqzLuFD42EP",
-  weather:   "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
-  zone:      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  satellite:
+    "https://api.maptiler.com/maps/satellite/{z}/{x}/{y}.jpg?key=3VvJutzcnzqzLuFD42EP",
+  osm: "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+};
+
+// Weather layers URLs
+const WEATHER_LAYERS = {
+  precipitation: `https://tile.openweathermap.org/map/precipitation_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`,
+  clouds: `https://tile.openweathermap.org/map/clouds_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`,
+  wind: `https://tile.openweathermap.org/map/wind_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`,
+  temp: `https://tile.openweathermap.org/map/temp_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`,
+  pressure: `https://tile.openweathermap.org/map/pressure_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`,
 };
 
 // helpers
@@ -52,17 +87,14 @@ const setRiskColor =(altitude)=>{
   }
 }
 
-//implement later SVG Link: <svg width="64px" height="64px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.048"></g><g id="SVGRepo_iconCarrier"> <path d="M9.02999 21.69L11.36 19.73C11.71 19.43 12.29 19.43 12.64 19.73L14.97 21.69C15.51 21.96 16.17 21.69 16.37 21.11L16.81 19.78C16.92 19.46 16.81 18.99 16.57 18.75L14.3 16.47C14.13 16.31 14 15.99 14 15.76V12.91C14 12.49 14.31 12.29 14.7 12.45L19.61 14.57C20.38 14.9 21.01 14.49 21.01 13.65V12.36C21.01 11.69 20.51 10.92 19.89 10.66L14.3 8.25001C14.14 8.18001 14 7.97001 14 7.79001V4.79001C14 3.85001 13.31 2.74001 12.47 2.31001C12.17 2.16001 11.82 2.16001 11.52 2.31001C10.68 2.74001 9.98999 3.86001 9.98999 4.80001V7.80001C9.98999 7.98001 9.84999 8.19001 9.68999 8.26001L4.10999 10.67C3.48999 10.92 2.98999 11.69 2.98999 12.36V13.65C2.98999 14.49 3.61999 14.9 4.38999 14.57L9.29999 12.45C9.67999 12.28 9.99999 12.49 9.99999 12.91V15.76C9.99999 15.99 9.86999 16.31 9.70999 16.47L7.43999 18.75C7.19999 18.99 7.08999 19.45 7.19999 19.78L7.63999 21.11C7.81999 21.69 8.47999 21.97 9.02999 21.69Z" stroke="#292D32" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
-//Create the plane icon
-const createAircraftIcon = (heading, riskColor) =>
+// Plane icon (SVG), rotated by heading
+const createAircraftIcon = (heading, color = riskColor) =>
   L.divIcon({
     className: "aircraft-marker",
     html: `
       <div style="transform: rotate(${heading || 0}deg); width: 25px; height: 25px;">
-        <svg width="25" height="25" viewBox="0 0 25 25" fill="${riskColor}"
-             xmlns="http://www.w3.org/2000/svg">
-          <path d="M9.02999 21.69L11.36 19.73C11.71 19.43 12.29 19.43 12.64 19.73L14.97 21.69C15.51 21.96 16.17 21.69 16.37 21.11L16.81 19.78C16.92 19.46 16.81 18.99 16.57 18.75L14.3 16.47C14.13 16.31 14 15.99 14 15.76V12.91C14 12.49 14.31 12.29 14.7 12.45L19.61 14.57C20.38 14.9 21.01 14.49 21.01 13.65V12.36C21.01 11.69 20.51 10.92 19.89 10.66L14.3 8.25001C14.14 8.18001 14 7.97001 14 7.79001V4.79001C14 3.85001 13.31 2.74001 12.47 2.31001C12.17 2.16001 11.82 2.16001 11.52 2.31001C10.68 2.74001 9.98999 3.86001 9.98999 4.80001V7.80001C9.98999 7.98001 9.84999 8.19001 9.68999 8.26001L4.10999 10.67C3.48999 10.92 2.98999 11.69 2.98999 12.36V13.65C2.98999 14.49 3.61999 14.9 4.38999 14.57L9.29999 12.45C9.67999 12.28 9.99999 12.49 9.99999 12.91V15.76C9.99999 15.99 9.86999 16.31 9.70999 16.47L7.43999 18.75C7.19999 18.99 7.08999 19.45 7.19999 19.78L7.63999 21.11C7.81999 21.69 8.47999 21.97 9.02999 21.69Z" 
-            />
+        <svg width="25" height="25" viewBox="0 0 25 25" fill="${color}" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.02999 21.69L11.36 19.73C11.71 19.43 12.29 19.43 12.64 19.73L14.97 21.69C15.51 21.96 16.17 21.69 16.37 21.11L16.81 19.78C16.92 19.46 16.81 18.99 16.57 18.75L14.3 16.47C14.13 16.31 14 15.99 14 15.76V12.91C14 12.49 14.31 12.29 14.7 12.45L19.61 14.57C20.38 14.9 21.01 14.49 21.01 13.65V12.36C21.01 11.69 20.51 10.92 19.89 10.66L14.3 8.25C14.14 8.18 14 7.97 14 7.79V4.79C14 3.85 13.31 2.74 12.47 2.31c-.3-.15-.65-.15-.95 0-.84.43-1.53 1.55-1.53 2.49V7.8c0 .18-.14.39-.3.46L4.11 10.67C3.49 10.92 2.99 11.69 2.99 12.36v1.29c0 .84.63 1.25 1.4.92l4.91-2.12c.38-.17.7.04.7.47v2.85c0 .23-.13.55-.29.71l-2.27 2.28c-.24.24-.35.71-.24 1.02l.44 1.33c.18.58.84.85 1.35.58Z"/>
         </svg>
       </div>
     `,
@@ -70,41 +102,59 @@ const createAircraftIcon = (heading, riskColor) =>
     iconAnchor: [10, 10],
   });
 
-
-
 export default function MyMap({ filters = {} }) {
-  const { flight = "" } = filters;           // use flight filter now; date/time later
+  const { flight = "" } = filters;
+
   const [isOpen, setIsOpen] = useState(false);
-  const [mapType, setMapType] = useState("satellite");
+  const [mapType, setMapType] = useState("satellite"); // 'satellite' | 'weather' | 'zone'
+  const [activeWeatherLayers, setActiveWeatherLayers] = useState([]);
 
-  const mapDivRef   = useRef(null);
-  const mapRef      = useRef(null);
-  const baseRef     = useRef(null);
-  const markersRef  = useRef({});  // icao24 -> marker
-  const pathsRef    = useRef({});  // icao24 -> polyline
-  const timerRef    = useRef(null);
-  //const destinationPathRef = useRef({});
+  const mapDivRef = useRef(null);
+  const mapRef = useRef(null);
+  const baseRef = useRef(null);
+  const weatherLayersRef = useRef({});
+  const markersRef = useRef({}); // icao24 -> marker
+  const pathsRef = useRef({}); // icao24 -> polyline
+  const timerRef = useRef(null);
+  const airportsLayerRef = useRef(null);
+    //const destinationPathRef = useRef({});
 
-    //Creates a marker at an airport to
-  const fakeAirportMarker=()=>{
-    const fakeColumbus=L.marker([39.99695, -82.89216]).addTo(mapRef.current);
-    return fakeColumbus;
+  // Build a base layer for the selected map type
+  const buildBaseLayer = (type) => {
+    if (type === "satellite") {
+      return L.tileLayer(TILE_URLS.satellite, {
+        attribution:
+          '&copy; <a href="https://www.maptiler.com/">MapTiler</a> | &copy; OpenStreetMap',
+        maxZoom: 18,
+      });
+    }
+    // both "weather" and "zone" use OSM as a base
+    return L.tileLayer(TILE_URLS.osm, {
+      attribution: "&copy; OpenStreetMap contributors",
+      maxZoom: 18,
+    });
   };
 
-  // init map 
+  // Init map once
   useEffect(() => {
-    const map = L.map(mapDivRef.current).setView([30, 0], 2); //controls innitial zoom
+    const map = L.map(mapDivRef.current).setView([39.8283, -98.5795], 4); // US-centered
     mapRef.current = map;
 
-    baseRef.current = L.tileLayer(TILE_URLS[mapType], {
-      attribution:
-        mapType === "satellite"
-          ? '&copy; <a href="https://www.maptiler.com/">MapTiler</a> | &copy; OpenStreetMap'
-          : '&copy; OpenStreetMap contributors',
-      maxZoom: 18,
-    }).addTo(map);
+    baseRef.current = buildBaseLayer(mapType).addTo(map);
 
-    // fetch + draw
+    // Show demo airports under planes
+    if (SHOW_DEMO_AIRPORTS) {
+      const demoAirportsLayer = L.layerGroup();
+      DEMO_AIRPORTS.forEach((a) => {
+        L.marker([a.lat, a.lon], { icon: airportIcon, zIndexOffset: -50 })
+          .addTo(demoAirportsLayer)
+          .bindPopup(`<b>${a.code}</b><br>${a.name}`);
+      });
+      demoAirportsLayer.addTo(map);
+      airportsLayerRef.current = demoAirportsLayer;
+    }
+
+    // Fetch + draw planes
     const fetchFlightData = async () => {
       try {
         const res = await fetch(PROXY_URL);
@@ -115,7 +165,7 @@ export default function MyMap({ filters = {} }) {
         console.error("flight fetch error:", e);
       }
     };
-    // How aircrafts are see if the user will filter. 
+
     const updateAircraft = (states) => {
       const current = new Set();
       const markers = markersRef.current;
@@ -123,27 +173,33 @@ export default function MyMap({ filters = {} }) {
 
       states.forEach((s) => {
         const [
-          icao24, callsign, origin_country, time_position, last_contact,
-          longitude, latitude, baro_altitude, on_ground, velocity,
-          true_track, vertical_rate,
+          icao24,
+          callsign,
+          origin_country,
+          time_position,
+          last_contact,
+          longitude,
+          latitude,
+          baro_altitude,
+          on_ground,
+          velocity,
+          true_track,
+          vertical_rate,
         ] = s;
         // If the filter of Open sky flights are shown, it will only retun valid NetJets flights
         const riskColor = setRiskColor(baro_altitude);
         if (!callsign) return;
         const cs = callsign.trim().toUpperCase();
-        const isNJ = ["EJA","NJE","NJU","NEJ"].some((p) => cs.startsWith(p));
+        const isNJ = ["EJA", "NJE", "NJU", "NEJ"].some((p) => cs.startsWith(p));
         if (!isNJ) return;
 
-        // apply flight filter if provided
         if (flight && !cs.includes(String(flight).trim().toUpperCase())) return;
-        //flights with unregisted lat and longitude will not show up.
         if (typeof latitude !== "number" || typeof longitude !== "number") return;
-        
-        //add these flights from filter to the map
+
         current.add(icao24);
         const pos = [latitude, longitude];
         const heading = true_track || 0;
-        //html div class for the popup
+
         const popup = `
           <div class="flight-info">
             <div class="flight-callsign"><strong>${cs}</strong></div>
@@ -152,34 +208,34 @@ export default function MyMap({ filters = {} }) {
               <strong>Country:</strong> ${origin_country || "Unknown"}<br>
               <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
               <strong>Status:</strong> ${on_ground ? "On Ground" : "Airborne"}<br>
-              <strong>Altitude:</strong> ${baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"}<br>
-              <strong>Speed:</strong> ${velocity ? msToKnots(velocity) + " kts" : "Unknown"}<br>
+              <strong>Altitude:</strong> ${
+                baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"
+              }<br>
+              <strong>Speed:</strong> ${
+                velocity ? msToKnots(velocity) + " kts" : "Unknown"
+              }<br>
               <strong>Heading:</strong> ${Math.round(heading)}°
-              <div class="Risk-Flight-Details">
-                <strong>Risk Status:</strong> 
-                  <span style="
-                  display:inline-block;
-                  width:12px;
-                  height:12px;
-                  border-radius:50%;    
-                  background-color:${riskColor};
-                  margin:0 5px;
-                  "></span>
+              <div class="Risk-Flight-Details" style="margin-top:4px;">
+                <strong>Risk Status:</strong>
+                <span style="
+                  display:inline-block;width:12px;height:12px;border-radius:50%;
+                  background-color:${riskColor};margin:0 5px;vertical-align:middle;
+                "></span>
               </div>
             </div>
           </div>
         `;
-        //Handling for aircrafts when they update
+
         if (markers[icao24]) {
           const m = markers[icao24];
           m.setLatLng(pos);
-          m.setIcon(createAircraftIcon(heading,riskColor));
+          m.setIcon(createAircraftIcon(heading, riskColor));
           m.setPopupContent(popup);
 
           const path = paths[icao24];
           if (path) {
             const latLngs = path.getLatLngs();
-            if (latLngs.length > 30) latLngs.shift();     //Limits the length of the path
+            if (latLngs.length > 30) latLngs.shift();
             latLngs.push(pos);
             path.setLatLngs(latLngs);
           }
@@ -202,14 +258,14 @@ export default function MyMap({ filters = {} }) {
             .addTo(map)
             .bindPopup(popup);
           markers[icao24] = m;
-        //was map drawn here?
+
           const path = L.polyline([pos], { color: "#7cc7ff", weight: 2, opacity: 0.6 })
             .addTo(map);
           paths[icao24] = path;
         }
       });
 
-      // remove stale
+      // Remove stale
       Object.keys(markers).forEach((id) => {
         if (!current.has(id)) {
           map.removeLayer(markers[id]);
@@ -220,11 +276,9 @@ export default function MyMap({ filters = {} }) {
       });
     };
 
+    // initial + interval
     fetchFlightData();
     timerRef.current = setInterval(fetchFlightData, 90000);
-
-    //call fake airport
-    fakeAirportMarker();
 
     return () => {
       clearInterval(timerRef.current);
@@ -235,24 +289,54 @@ export default function MyMap({ filters = {} }) {
       //destinationPathRef.current = {};
       map.remove();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // init once
 
-
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);  // init once
-
-  // switch base layer when mapType changes
+  // Swap basemap when mapType changes (and clear weather if leaving it)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
+
     if (baseRef.current) map.removeLayer(baseRef.current);
-    baseRef.current = L.tileLayer(TILE_URLS[mapType], {
-      attribution:
-        mapType === "satellite"
-          ? '&copy; <a href="https://www.maptiler.com/">MapTiler</a> | &copy; OpenStreetMap'
-          : '&copy; OpenStreetMap contributors',
-      maxZoom: 18,
-    }).addTo(map);
+    baseRef.current = buildBaseLayer(mapType).addTo(map);
+
+    if (mapType !== "weather") {
+      const layers = Object.values(weatherLayersRef.current);
+      if (layers.length) layers.forEach((lyr) => map.removeLayer(lyr));
+      weatherLayersRef.current = {};
+      // Avoid infinite loop: only clear state if it actually changes
+      setActiveWeatherLayers((prev) => (prev.length ? [] : prev));
+    }
   }, [mapType]);
+
+  // Apply/remove weather overlays when the set changes (only on weather map)
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || mapType !== "weather") return;
+
+    // remove unchecked
+    Object.keys(weatherLayersRef.current).forEach((name) => {
+      if (!activeWeatherLayers.includes(name)) {
+        map.removeLayer(weatherLayersRef.current[name]);
+        delete weatherLayersRef.current[name];
+      }
+    });
+
+    // add newly checked
+    activeWeatherLayers.forEach((name) => {
+      if (!weatherLayersRef.current[name] && WEATHER_LAYERS[name]) {
+        weatherLayersRef.current[name] = L.tileLayer(WEATHER_LAYERS[name], {
+          opacity: 0.65,
+        }).addTo(map);
+      }
+    });
+  }, [activeWeatherLayers, mapType]);
+
+  const toggleWeatherLayer = (name) => {
+    setActiveWeatherLayers((prev) =>
+      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
+    );
+  };
 
   return (
     <div className="map-container">
@@ -280,15 +364,83 @@ export default function MyMap({ filters = {} }) {
         </button>
       </div>
 
-      {/* Atlas drawer */}
+      {/* Weather controls only on Weather map */}
+      {mapType === "weather" && (
+        <div className="weather-controls">
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("precipitation")}
+                onChange={() => toggleWeatherLayer("precipitation")}
+              />
+              Precipitation
+            </label>
+          </div>
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("clouds")}
+                onChange={() => toggleWeatherLayer("clouds")}
+              />
+              Clouds
+            </label>
+          </div>
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("wind")}
+                onChange={() => toggleWeatherLayer("wind")}
+              />
+              Wind
+            </label>
+          </div>
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("temp")}
+                onChange={() => toggleWeatherLayer("temp")}
+              />
+              Temperature
+            </label>
+          </div>
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("pressure")}
+                onChange={() => toggleWeatherLayer("pressure")}
+              />
+              Pressure
+            </label>
+          </div>
+        </div>
+      )}
+
+      {/* Atlas drawer (static legend for now) */}
       <div className={`atlas ${isOpen ? "open" : ""}`}>
         <div className="atlas-content">
           <h3 className="atlas-title">Atlas</h3>
           <div className="risk-levels">
-            <div className="risk-item"><div className="risk-color high"></div><span className="risk-label">High Risk</span></div>
-            <div className="risk-item"><div className="risk-color high-medium"></div><span className="risk-label">High/Medium Risk</span></div>
-            <div className="risk-item"><div className="risk-color medium"></div><span className="risk-label">Medium Risk</span></div>
-            <div className="risk-item"><div className="risk-color low"></div><span className="risk-label">Low/No Risk</span></div>
+            <div className="risk-item">
+              <div className="risk-color high"></div>
+              <span className="risk-label">High Risk</span>
+            </div>
+            <div className="risk-item">
+              <div className="risk-color high-medium"></div>
+              <span className="risk-label">High/Medium Risk</span>
+            </div>
+            <div className="risk-item">
+              <div className="risk-color medium"></div>
+              <span className="risk-label">Medium Risk</span>
+            </div>
+            <div className="risk-item">
+              <div className="risk-color low"></div>
+              <span className="risk-label">Low/No Risk</span>
+            </div>
           </div>
         </div>
         <div className="toggle-handle" onClick={() => setIsOpen(!isOpen)}>
@@ -298,4 +450,3 @@ export default function MyMap({ filters = {} }) {
     </div>
   );
 }
-
