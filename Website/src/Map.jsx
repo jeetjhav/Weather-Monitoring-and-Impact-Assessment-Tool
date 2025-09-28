@@ -165,6 +165,17 @@ export default function MyMap({ filters = {} }) {
         console.error("flight fetch error:", e);
       }
     };
+    const fakeRiskZone=()=>{
+      return L.circle([24.245086, -74.936753],{
+        color: 'red',
+        fillColor: '#f03',
+        fillOpacity: .5,
+        radius: 500000
+      });
+    };
+    // call the fake zone
+    const fakeZone = fakeRiskZone();
+    fakeZone.addTo(map);
 
     const updateAircraft = (states) => {
       const current = new Set();
