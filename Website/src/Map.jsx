@@ -1,7 +1,7 @@
 // Website/src/Map.jsx
 import "./Map.css";
 import { useEffect, useRef, useState } from "react";
-import L from "leaflet";
+import L, { latLng } from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 // leaflet marker icons for Vite
@@ -34,8 +34,23 @@ const getNetJetsRegion = (cs) => {
   if (cs.startsWith("NEJ")) return "NetJets China";
   return "NetJets (Unknown Region)";
 };
-//Create a css dot that can be called for risk status
-const riskColor = "#ff0000" //later on add further implementation to change this value to other colors 
+//default risk color that is reset to different colors
+//const riskColor = "#ff0000"; //later on add further implementation to change this value to other colors 
+
+const setRiskColor =(altitude)=>{
+  if (altitude <1000) {
+    return "#ff0000"; //red "
+  }
+  else if (altitude < 2000){
+    return "#ff8c00"; //orange
+  }
+  else if (altitude < 3000){
+    return "#ffff00"; //yellow
+  }
+  else{
+    return "#00ff00";   //green 
+  }
+}
 
 //implement later SVG Link: <svg width="64px" height="64px" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#CCCCCC" stroke-width="0.048"></g><g id="SVGRepo_iconCarrier"> <path d="M9.02999 21.69L11.36 19.73C11.71 19.43 12.29 19.43 12.64 19.73L14.97 21.69C15.51 21.96 16.17 21.69 16.37 21.11L16.81 19.78C16.92 19.46 16.81 18.99 16.57 18.75L14.3 16.47C14.13 16.31 14 15.99 14 15.76V12.91C14 12.49 14.31 12.29 14.7 12.45L19.61 14.57C20.38 14.9 21.01 14.49 21.01 13.65V12.36C21.01 11.69 20.51 10.92 19.89 10.66L14.3 8.25001C14.14 8.18001 14 7.97001 14 7.79001V4.79001C14 3.85001 13.31 2.74001 12.47 2.31001C12.17 2.16001 11.82 2.16001 11.52 2.31001C10.68 2.74001 9.98999 3.86001 9.98999 4.80001V7.80001C9.98999 7.98001 9.84999 8.19001 9.68999 8.26001L4.10999 10.67C3.48999 10.92 2.98999 11.69 2.98999 12.36V13.65C2.98999 14.49 3.61999 14.9 4.38999 14.57L9.29999 12.45C9.67999 12.28 9.99999 12.49 9.99999 12.91V15.76C9.99999 15.99 9.86999 16.31 9.70999 16.47L7.43999 18.75C7.19999 18.99 7.08999 19.45 7.19999 19.78L7.63999 21.11C7.81999 21.69 8.47999 21.97 9.02999 21.69Z" stroke="#292D32" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
 //Create the plane icon
@@ -68,6 +83,7 @@ export default function MyMap({ filters = {} }) {
   const markersRef  = useRef({});  // icao24 -> marker
   const pathsRef    = useRef({});  // icao24 -> polyline
   const timerRef    = useRef(null);
+  //const destinationPathRef = useRef({});
 
     //Creates a marker at an airport to
   const fakeAirportMarker=()=>{
@@ -112,6 +128,7 @@ export default function MyMap({ filters = {} }) {
           true_track, vertical_rate,
         ] = s;
         // If the filter of Open sky flights are shown, it will only retun valid NetJets flights
+        const riskColor = setRiskColor(baro_altitude);
         if (!callsign) return;
         const cs = callsign.trim().toUpperCase();
         const isNJ = ["EJA","NJE","NJU","NEJ"].some((p) => cs.startsWith(p));
@@ -166,7 +183,19 @@ export default function MyMap({ filters = {} }) {
             latLngs.push(pos);
             path.setLatLngs(latLngs);
           }
-        } 
+          // const destPaths = destinationPathRef.current;
+          // if (destPaths[icao24]) {
+          //   destPaths[icao24].setLatLngs([pos, [39.99695, -82.89216]]);   //updated line
+          // } 
+          // else {  //new line
+          //   destPaths[icao24] = L.polyline([pos, [39.99695, -82.89216]], {
+          //     color: "black",
+          //     dashArray: "5,5",
+          //     weight: 2,
+          //     opacity: 0.7,
+          //   }).addTo(map);
+          // }
+        }
         //handling for when new aircrafts are made 
         else {
           const m = L.marker(pos, { icon: createAircraftIcon(heading,riskColor) })
@@ -203,6 +232,7 @@ export default function MyMap({ filters = {} }) {
       Object.values(pathsRef.current).forEach((p) => map.removeLayer(p));
       markersRef.current = {};
       pathsRef.current = {};
+      //destinationPathRef.current = {};
       map.remove();
     };
 
