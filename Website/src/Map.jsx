@@ -96,7 +96,7 @@ const setRiskColor =(altitude)=>{
 }
 
 const setDestination = (heading, latitude, longitude) => {
-  let setdest = [39.998, -82.891]; //the default airport is columbus
+  let setdest = [[39.998, -82.891], "columbus"]; //the default airport is columbus
   let dist = 1000000000;  //arbritrary max that is updated. 
   DEMO_AIRPORTS.forEach(airport =>{
     //apply the distance formula, if the distance is lower than dist, update setdest
@@ -104,7 +104,7 @@ const setDestination = (heading, latitude, longitude) => {
     
     if (distFormula < dist){  //add aditional check for heading
       dist = distFormula;
-      setdest = [airport.lat, airport.lon]
+      setdest = [[airport.lat, airport.lon], airport.name];
     }
   })
   return setdest;
@@ -241,7 +241,7 @@ export default function MyMap({ filters = {} }) {
             <div class="flight-callsign"><strong>${cs}</strong></div>
             <div class="flight-details">
               <strong>ICAO24:</strong> ${icao24}<br>
-              <strong>Destination:</strong> ${destination}<br>
+              <strong>Destination:</strong> ${destination[1]}<br>
               <strong>Country:</strong> ${origin_country || "Unknown"}<br>
               <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
               <strong>Status:</strong> ${on_ground ? "On Ground" : "Airborne"}<br>
@@ -278,10 +278,10 @@ export default function MyMap({ filters = {} }) {
           }
           const destPaths = destinationPathRef.current;
           if (destPaths[icao24]) {
-            destPaths[icao24].setLatLngs([pos, destination]);   //updated line
+            destPaths[icao24].setLatLngs([pos, destination[0]]);   //updated line
           } 
           else {  //new line
-            destPaths[icao24] = L.polyline([pos, destination], {
+            destPaths[icao24] = L.polyline([pos, destination[0]], {
               color: "black",
               dashArray: "5,5",
               weight: 2,
