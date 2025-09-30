@@ -117,7 +117,7 @@ export default function MyMap({ filters = {} }) {
   const pathsRef = useRef({}); // icao24 -> polyline
   const timerRef = useRef(null);
   const airportsLayerRef = useRef(null);
-    //const destinationPathRef = useRef({});
+  const destinationPathRef = useRef({});
 
   // Build a base layer for the selected map type
   const buildBaseLayer = (type) => {
@@ -203,6 +203,7 @@ export default function MyMap({ filters = {} }) {
         const cs = callsign.trim().toUpperCase();
         const isNJ = ["EJA", "NJE", "NJU", "NEJ"].some((p) => cs.startsWith(p));
         if (!isNJ) return;
+        //if (cs !== "EJA240") return;
 
         if (flight && !cs.includes(String(flight).trim().toUpperCase())) return;
         if (typeof latitude !== "number" || typeof longitude !== "number") return;
@@ -250,18 +251,18 @@ export default function MyMap({ filters = {} }) {
             latLngs.push(pos);
             path.setLatLngs(latLngs);
           }
-          // const destPaths = destinationPathRef.current;
-          // if (destPaths[icao24]) {
-          //   destPaths[icao24].setLatLngs([pos, [39.99695, -82.89216]]);   //updated line
-          // } 
-          // else {  //new line
-          //   destPaths[icao24] = L.polyline([pos, [39.99695, -82.89216]], {
-          //     color: "black",
-          //     dashArray: "5,5",
-          //     weight: 2,
-          //     opacity: 0.7,
-          //   }).addTo(map);
-          // }
+          const destPaths = destinationPathRef.current;
+          if (destPaths[icao24]) {
+            destPaths[icao24].setLatLngs([pos, [39.99695, -82.89216]]);   //updated line
+          } 
+          else {  //new line
+            destPaths[icao24] = L.polyline([pos, [39.99695, -82.89216]], {
+              color: "black",
+              dashArray: "5,5",
+              weight: 2,
+              opacity: 0.7,
+            }).addTo(map);
+          }
         }
         //handling for when new aircrafts are made 
         else {
@@ -297,7 +298,7 @@ export default function MyMap({ filters = {} }) {
       Object.values(pathsRef.current).forEach((p) => map.removeLayer(p));
       markersRef.current = {};
       pathsRef.current = {};
-      //destinationPathRef.current = {};
+      destinationPathRef.current = {};
       map.remove();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
