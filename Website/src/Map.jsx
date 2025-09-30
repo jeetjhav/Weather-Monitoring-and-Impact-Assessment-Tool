@@ -23,6 +23,14 @@ const DEMO_AIRPORTS = [
   { code: "KDAL", name: "Dallas Love Field", lat: 32.847, lon: -96.851 },
   { code: "KLAS", name: "Las Vegas", lat: 36.084, lon: -115.153 },
   { code: "EGGW", name: "London Luton", lat: 51.874, lon: -0.368 },
+  { code: "KHPN", name: "Westchester County Airport", lat: 41.0683, lon: -73.7087 },
+  { code: "KPBI", name: "Palm Beach Airport", lat:26.6857, lon: -80.0928 },
+  { code: "KBOS", name: "Boston Logon Airport", lat: 42.3656, lon: -71.0096 },
+  { code: "KJAC", name: "Jackson Hole Airport", lat: 43.6088, lon: -110.7376 },
+  { code: "KMDW", name: "Chicago Midway Airport", lat: 41.7868, lon: -87.7522},
+  { code: "KSDL", name: "Scottsdale Airport", lat: 33.6204, lon: -111.9153 },
+  { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.9170 }
+
 ];
 
 // Small orange dot for airports
