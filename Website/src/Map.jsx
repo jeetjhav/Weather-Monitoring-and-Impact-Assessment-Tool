@@ -95,6 +95,22 @@ const setRiskColor =(altitude)=>{
   }
 }
 
+const setDestination = (heading, latitude, longitude) => {
+  let setdest = [39.998, -82.891]; //the default airport is columbus
+  let dist = 1000000000;  //arbritrary max that is updated. 
+  DEMO_AIRPORTS.forEach(airport =>{
+    //apply the distance formula, if the distance is lower than dist, update setdest
+    let distFormula= Math.sqrt((latitude -airport.lat)**2 + (longitude - airport.lon)**2);
+    
+    if (distFormula < dist){  //add aditional check for heading
+      dist = distFormula;
+      setdest = [airport.lat, airport.lon]
+    }
+  })
+  return setdest;
+
+}
+
 // Plane icon (SVG), rotated by heading
 const createAircraftIcon = (heading, color = riskColor) =>
   L.divIcon({
@@ -219,12 +235,13 @@ export default function MyMap({ filters = {} }) {
         current.add(icao24);
         const pos = [latitude, longitude];
         const heading = true_track || 0;
-
+        const destination = setDestination(heading, latitude, longitude); //return is [lat, lon]
         const popup = `
           <div class="flight-info">
             <div class="flight-callsign"><strong>${cs}</strong></div>
             <div class="flight-details">
               <strong>ICAO24:</strong> ${icao24}<br>
+              <strong>Destination:</strong> ${destination}<br>
               <strong>Country:</strong> ${origin_country || "Unknown"}<br>
               <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
               <strong>Status:</strong> ${on_ground ? "On Ground" : "Airborne"}<br>
@@ -261,10 +278,10 @@ export default function MyMap({ filters = {} }) {
           }
           const destPaths = destinationPathRef.current;
           if (destPaths[icao24]) {
-            destPaths[icao24].setLatLngs([pos, [39.99695, -82.89216]]);   //updated line
+            destPaths[icao24].setLatLngs([pos, destination]);   //updated line
           } 
           else {  //new line
-            destPaths[icao24] = L.polyline([pos, [39.99695, -82.89216]], {
+            destPaths[icao24] = L.polyline([pos, destination], {
               color: "black",
               dashArray: "5,5",
               weight: 2,
