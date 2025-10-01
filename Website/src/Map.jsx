@@ -30,7 +30,6 @@ const DEMO_AIRPORTS = [
   { code: "KMDW", name: "Chicago Midway Airport", lat: 41.7868, lon: -87.7522},
   { code: "KSDL", name: "Scottsdale Airport", lat: 33.6204, lon: -111.9153 },
   { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.9170 }
-
 ];
 
 // Small orange dot for airports
@@ -76,6 +75,52 @@ const getNetJetsRegion = (cs) => {
   if (cs.startsWith("NJU")) return "NetJets UK";
   if (cs.startsWith("NEJ")) return "NetJets China";
   return "NetJets (Unknown Region)";
+};
+
+
+function scoreToBand(points) {
+  if (points >= 70) return { band: "High Risk", color: "#E53935" };        // red
+  if (points >= 50) return { band: "High/Medium Risk", color: "#FB8C00" }; // orange
+  if (points >= 35) return { band: "Medium Risk", color: "#FFEB3B" };      // yellow
+  return { band: "Low/No Risk", color: "#43A047" };                         // green
+}
+
+async function fetchRiskForCallsign(cs) {
+  const url = `${API}/api/flight-risk?callsign=${encodeURIComponent(cs.trim().toUpperCase())}`;
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`risk ${r.status}`);
+  const j = await r.json();
+  const points = j?.overall?.max_points ?? 0;
+  return { points, ...scoreToBand(points) }; // {points, band, color}
+}
+
+// simple client cache (1 minute)
+function makeRiskGetter() {
+  const cache = new Map(); // callsign -> {points, band, color, ts}
+  return async (cs) => {
+    const key = cs.trim().toUpperCase();
+    const hit = cache.get(key);
+    if (hit && Date.now() - hit.ts < 60_000) return hit;
+    try {
+      const info = await fetchRiskForCallsign(key);
+      const val = { ...info, ts: Date.now() };
+      cache.set(key, val);
+      return val;
+    } catch {
+      const fallback = { points: 0, band: "Low/No Risk", color: "#43A047", ts: Date.now() };
+      cache.set(key, fallback);
+      return fallback;
+    }
+  };
+}
+const getRiskInfo = makeRiskGetter();
+
+// (kept for fallback, unused now)
+const setRiskColor = (altitude) => {
+  if (altitude < 1000) return "#ff0000";
+  if (altitude < 2000) return "#ff8c00";
+  if (altitude < 3000) return "#ffff00";
+  return "#00ff00";
 };
 //default risk color that is reset to different colors
 //const riskColor = "#ff0000"; //later on add further implementation to change this value to other colors 
@@ -137,20 +182,7 @@ const setRiskCounter = (temerature, windSpeed, windGusts, precipitationType) =>{
   }
 }
 
-const setRiskColor =(altitude)=>{
-  if (altitude <1000) {
-    return "#ff0000"; //red "
-  }
-  else if (altitude < 2000){
-    return "#ff8c00"; //orange
-  }
-  else if (altitude < 3000){
-    return "#ffff00"; //yellow
-  }
-  else{
-    return "#00ff00";   //green 
-  }
-}
+
 
 // const setRiskColor =(riskCount)=>{
 //   if (riskCount > 11) {
@@ -169,23 +201,20 @@ const setRiskColor =(altitude)=>{
 
 //Guesses the destination is closest to based off of proximity and where it is pointing. 
 const setDestination = (heading, latitude, longitude) => {
-  let setdest = [[39.998, -82.891], "columbus"]; //the default airport is columbus
-  let dist = 1000000000;  //arbritrary max that is updated. 
-  DEMO_AIRPORTS.forEach(airport =>{
-    //apply the distance formula, if the distance is lower than dist, update setdest
-    let distFormula= Math.sqrt((latitude -airport.lat)**2 + (longitude - airport.lon)**2);
-    
-    if (distFormula < dist){  //add aditional check for heading
-      dist = distFormula;
+  let setdest = [[39.998, -82.891], "columbus"]; // default
+  let dist = 1000000000;
+  DEMO_AIRPORTS.forEach((airport) => {
+    const d = Math.sqrt((latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2);
+    if (d < dist) {
+      dist = d;
       setdest = [[airport.lat, airport.lon], airport.name];
     }
-  })
+  });
   return setdest;
-
-}
+};
 
 // Plane icon (SVG), rotated by heading
-const createAircraftIcon = (heading, color = riskColor) =>
+const createAircraftIcon = (heading, color = "#43A047") =>
   L.divIcon({
     className: "aircraft-marker",
     html: `
@@ -257,11 +286,12 @@ export default function MyMap({ filters = {} }) {
         const res = await fetch(PROXY_URL);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        updateAircraft(data.states || []);
+        await updateAircraft(data.states || []); 
       } catch (e) {
         console.error("flight fetch error:", e);
       }
     };
+
     const fakeRiskZone=()=>{
       return L.circle([24.245086, -74.936753],{
         color: 'red',
@@ -274,12 +304,13 @@ export default function MyMap({ filters = {} }) {
     const fakeZone = fakeRiskZone();
     fakeZone.addTo(map);
 
-    const updateAircraft = (states) => {
+    // make async so we can await risk per callsign
+    const updateAircraft = async (states) => {
       const current = new Set();
       const markers = markersRef.current;
       const paths = pathsRef.current;
 
-      states.forEach((s) => {
+      for (const s of states) {
         const [
           icao24,
           callsign,
@@ -294,16 +325,17 @@ export default function MyMap({ filters = {} }) {
           true_track,
           vertical_rate,
         ] = s;
-        // If the filter of Open sky flights are shown, it will only retun valid NetJets flights
-        const riskColor = setRiskColor(baro_altitude);
-        if (!callsign) return;
+
+        if (!callsign) continue;
         const cs = callsign.trim().toUpperCase();
         const isNJ = ["EJA", "NJE", "NJU", "NEJ"].some((p) => cs.startsWith(p));
-        if (!isNJ) return;
-        //if (cs !== "EJA240") return;
+        if (!isNJ) continue;
 
-        if (flight && !cs.includes(String(flight).trim().toUpperCase())) return;
-        if (typeof latitude !== "number" || typeof longitude !== "number") return;
+        if (flight && !cs.includes(String(flight).trim().toUpperCase())) continue;
+        if (typeof latitude !== "number" || typeof longitude !== "number") continue;
+
+        
+        const { points, band, color } = await getRiskInfo(cs);
 
         current.add(icao24);
         const pos = [latitude, longitude];
@@ -324,12 +356,12 @@ export default function MyMap({ filters = {} }) {
               <strong>Speed:</strong> ${
                 velocity ? msToKnots(velocity) + " kts" : "Unknown"
               }<br>
-              <strong>Heading:</strong> ${Math.round(heading)}°
+              <strong>Heading:</strong> ${Math.round(heading)}°<br>
               <div class="Risk-Flight-Details" style="margin-top:4px;">
-                <strong>Risk Status:</strong>
+                <strong>Risk:</strong> ${band} (score: ${points})
                 <span style="
                   display:inline-block;width:12px;height:12px;border-radius:50%;
-                  background-color:${riskColor};margin:0 5px;vertical-align:middle;
+                  background-color:${color};margin:0 5px;vertical-align:middle;
                 "></span>
               </div>
             </div>
@@ -339,7 +371,7 @@ export default function MyMap({ filters = {} }) {
         if (markers[icao24]) {
           const m = markers[icao24];
           m.setLatLng(pos);
-          m.setIcon(createAircraftIcon(heading, riskColor));
+          m.setIcon(createAircraftIcon(heading, color));
           m.setPopupContent(popup);
 
           const path = paths[icao24];
@@ -352,9 +384,8 @@ export default function MyMap({ filters = {} }) {
           //the prospective flight route path
           const destPaths = destinationPathRef.current;
           if (destPaths[icao24]) {
-            destPaths[icao24].setLatLngs([pos, destination[0]]);   //updated line
-          } 
-          else {  //new line
+            destPaths[icao24].setLatLngs([pos, destination[0]]);
+          } else {
             destPaths[icao24] = L.polyline([pos, destination[0]], {
               color: "black",
               dashArray: "5,5",
@@ -362,10 +393,9 @@ export default function MyMap({ filters = {} }) {
               opacity: 0.7,
             }).addTo(map);
           }
-        }
-        //handling for when new aircrafts are made 
-        else {
-          const m = L.marker(pos, { icon: createAircraftIcon(heading,riskColor) })
+        } else {
+          // new marker
+          const m = L.marker(pos, { icon: createAircraftIcon(heading, color) })
             .addTo(map)
             .bindPopup(popup);
           markers[icao24] = m;
@@ -374,7 +404,7 @@ export default function MyMap({ filters = {} }) {
             .addTo(map);
           paths[icao24] = path;
         }
-      });
+      }
 
       // Remove stale
       Object.keys(markers).forEach((id) => {
@@ -415,7 +445,6 @@ export default function MyMap({ filters = {} }) {
       const layers = Object.values(weatherLayersRef.current);
       if (layers.length) layers.forEach((lyr) => map.removeLayer(lyr));
       weatherLayersRef.current = {};
-      // Avoid infinite loop: only clear state if it actually changes
       setActiveWeatherLayers((prev) => (prev.length ? [] : prev));
     }
   }, [mapType]);
