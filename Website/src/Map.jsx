@@ -80,6 +80,63 @@ const getNetJetsRegion = (cs) => {
 //default risk color that is reset to different colors
 //const riskColor = "#ff0000"; //later on add further implementation to change this value to other colors 
 
+
+const setRiskCounter = (temerature, windSpeed, windGusts, precipitationType) =>{
+  const tempCelsius = temerature - 273.15;
+  let points = 0;   //more points --> more risks
+  if (tempCelsius >= 5 && tempCelsius <= 36 ){
+    count++;
+  }
+  else if (tempCelsius > 36 && tempCelsius <= 41){
+    count +=3;   //moderate risk
+  }
+  else if ((tempCelsius >= 41 && tempCelsius <= 48) || (tempCelsius >= -20 && tempCelsius <= 5)){
+    count +=5;  //high risk
+  }
+  else if (tempCelsius < -20 || tempCelsius > 48){  //could be an else statement but is good for readability
+    count += 8;   //critical risk
+  }
+//wind speed handling
+  if (windSpeed < 8){
+    count++;  //low risk
+  }
+  else if (windSpeed < 13 && windSpeed >= 8){
+    count +=3;    //moderate risks
+  }
+  else if (windSpeed >= 13 && windSpeed < 18 ){
+    count += 5; //high risk
+  }
+  else if (windSpeed >= 18){
+    count += 8; //critical risks
+  }
+  //wind gusts handling
+  if (windGusts < 5){
+    count++;  //low risks
+  }
+  else if (windGusts > 5 && windGusts<= 8){
+    count += 3; //moderate risks
+  }
+  else if (windGusts > 8 && windGusts <= 13){
+    count += 5; //high risks
+  }
+  else if (windGusts > 13){
+    count += 8;  //critical risks
+  }
+  //type of perciptation handling
+  if (precipitationType == "rain"){
+    count++;  //low risk
+  }
+  else if (precipitationType == "Heavy rain"){
+    count += 3; //moderate risks
+  }
+  else if (precipitationType == "Sleet" || precipitationType == "Snow" || precipitationType == "Freezing Rain"){
+    count +=5;  //high risks
+  }
+  else if (precipitationType == "Hail"){
+    count +=8;  //critical risks
+  }
+}
+
 const setRiskColor =(altitude)=>{
   if (altitude <1000) {
     return "#ff0000"; //red "
@@ -95,6 +152,22 @@ const setRiskColor =(altitude)=>{
   }
 }
 
+// const setRiskColor =(riskCount)=>{
+//   if (riskCount > 11) {
+//     return "#ff0000"; //red "
+//   }
+//   else if (riskCount >=8 && riskCount <=11){
+//     return "#ff8c00"; //orange
+//   }
+//   else if (riskCount >= 4 && riskCount <= 7){
+//     return "#ffff00"; //yellow
+//   }
+//   else{
+//     return "#00ff00";   //green 
+//   }
+// }
+
+//Guesses the destination is closest to based off of proximity and where it is pointing. 
 const setDestination = (heading, latitude, longitude) => {
   let setdest = [[39.998, -82.891], "columbus"]; //the default airport is columbus
   let dist = 1000000000;  //arbritrary max that is updated. 
@@ -235,7 +308,7 @@ export default function MyMap({ filters = {} }) {
         current.add(icao24);
         const pos = [latitude, longitude];
         const heading = true_track || 0;
-        const destination = setDestination(heading, latitude, longitude); //return is [lat, lon]
+        const destination = setDestination(heading, latitude, longitude); //return is [[lat, lon], name]
         const popup = `
           <div class="flight-info">
             <div class="flight-callsign"><strong>${cs}</strong></div>
@@ -276,6 +349,7 @@ export default function MyMap({ filters = {} }) {
             latLngs.push(pos);
             path.setLatLngs(latLngs);
           }
+          //the prospective flight route path
           const destPaths = destinationPathRef.current;
           if (destPaths[icao24]) {
             destPaths[icao24].setLatLngs([pos, destination[0]]);   //updated line
