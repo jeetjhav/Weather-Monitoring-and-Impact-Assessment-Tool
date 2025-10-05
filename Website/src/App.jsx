@@ -1,5 +1,5 @@
 // Website/src/App.jsx
-import { useState } from "react";
+import { useState, useRef } from "react";
 import "./App.css";
 import NavBar from "./Nav.jsx";
 import MyMap from "./Map.jsx";
@@ -10,16 +10,27 @@ export default function App() {
   const [filters, setFilters] = useState({ date: "", time: "", icao24: "" });
   const [showPlaneCards, setShowPlaneCards] = useState(false);
   const [targetIcao24, setTargetIcao24] = useState("");
+  
+  // Create a ref to hold the zoomToPlane function from Map component
+  const zoomToPlaneRef = useRef(null);
 
   const handleTodayDateSelected = (isToday, icao24) => {
     setShowPlaneCards(isToday);
     setTargetIcao24(icao24 || "");
   };
 
+  const handlePlaneCardClick = (icao24) => {
+    if (zoomToPlaneRef.current) {
+      zoomToPlaneRef.current(icao24);
+    } else {
+      console.error("zoomToPlane function not available");
+    }
+  };
+
   return (
     <div className="App">
       <NavBar />
-      <MyMap filters={filters} />
+      <MyMap filters={filters} onZoomToPlane={zoomToPlaneRef} />
       <FilterDrawer 
         onApply={(f) => setFilters(f)} 
         onTodayDateSelected={handleTodayDateSelected}
@@ -28,6 +39,7 @@ export default function App() {
         isOpen={showPlaneCards} 
         onClose={() => setShowPlaneCards(false)}
         targetIcao24={targetIcao24}
+        onPlaneCardClick={handlePlaneCardClick}
       />
     </div>
   );

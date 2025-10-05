@@ -7,15 +7,19 @@ export default function FilterDrawer({ onApply, onTodayDateSelected }) {
   const [time, setTime]   = useState("");
   const [icao24, setIcao24] = useState("");
 
-  // Helper function to get today's date in YYYY-MM-DD format
+  // Helper function to get today's date in YYYY-MM-DD format (local timezone)
   const getTodayDate = () => {
     const today = new Date();
-    return today.toISOString().split('T')[0];
+    const year = today.getFullYear();
+    const month = String(today.getMonth() + 1).padStart(2, '0');
+    const day = String(today.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
 
   const apply = () => {
     // Check if the selected date is today's date when Apply is clicked
-    const isToday = date === getTodayDate();
+    const todayDate = getTodayDate();
+    const isToday = date === todayDate;
     
     onApply?.({ date, time, icao24 });
     onTodayDateSelected?.(isToday, icao24); // Pass both isToday and icao24
@@ -39,7 +43,16 @@ export default function FilterDrawer({ onApply, onTodayDateSelected }) {
 
         <div className="filter-body">
           <label>
-            <div className="filter-label">Date</div>
+            <div className="filter-label">
+              Date 
+              <button 
+                type="button" 
+                onClick={() => setDate(getTodayDate())} 
+                style={{marginLeft: '8px', fontSize: '12px', padding: '2px 6px', background: '#333', color: '#e0e0e0', border: '1px solid #555', borderRadius: '3px', cursor: 'pointer'}}
+              >
+                Today
+              </button>
+            </div>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
 

@@ -215,7 +215,7 @@ const createAircraftIcon = (heading, color = "#43A047") =>
     iconAnchor: [10, 10],
   });
 
-export default function MyMap({ filters = {} }) {
+export default function MyMap({ filters = {}, onZoomToPlane }) {
   const { flight = "" } = filters;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -231,6 +231,78 @@ export default function MyMap({ filters = {} }) {
   const timerRef = useRef(null);
   const airportsLayerRef = useRef(null);
   const destinationPathRef = useRef({});
+
+  // Function to zoom to a specific plane by ICAO24
+  const zoomToPlane = async (icao24) => {
+    console.log("zoomToPlane called with ICAO24:", icao24);
+    
+    // First, try to find the plane in current markers
+    const marker = markersRef.current[icao24];
+    if (marker) {
+      const position = marker.getLatLng();
+      console.log("Found plane in markers, zooming to:", position);
+      
+      const map = mapRef.current;
+      // First zoom to the plane normally
+      map.setView([position.lat, position.lng], 15, { animate: true });
+      
+      // Then pan to offset for the drawer (200px right to account for 400px drawer)
+      setTimeout(() => {
+        map.panBy([200, 0], { animate: true, duration: 0.5 });
+        marker.openPopup(); // Open the popup to highlight the plane
+      }, 300); // Wait for zoom animation to mostly complete
+      return;
+    }
+
+    // If not found in current markers, fetch fresh data
+    console.log("Plane not found in markers, fetching fresh data...");
+    try {
+      const res = await fetch(PROXY_URL);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const states = data.states || [];
+      
+      // Find the specific plane in the fresh data
+      const planeState = states.find(state => state[0] === icao24);
+      if (planeState && typeof planeState[6] === "number" && typeof planeState[7] === "number") {
+        const [, , , , , longitude, latitude] = planeState;
+        console.log("Found plane in fresh data, zooming to:", latitude, longitude);
+        
+        const map = mapRef.current;
+        // First zoom to the plane normally
+        map.setView([latitude, longitude], 15, { animate: true });
+        
+        // Update the aircraft display with fresh data to ensure the marker appears
+        await zoomToPlane.updateAircraft(states);
+        
+        // Then pan to offset for the drawer (200px right to account for 400px drawer)
+        setTimeout(() => {
+          map.panBy([200, 0], { animate: true, duration: 0.5 });
+          
+          // Try to open popup after update and pan
+          setTimeout(() => {
+            const updatedMarker = markersRef.current[icao24];
+            if (updatedMarker) {
+              updatedMarker.openPopup();
+            }
+          }, 200);
+        }, 300); // Wait for zoom animation to mostly complete
+      } else {
+        console.log("Plane not found in fresh data");
+        alert("Plane not found or location unavailable");
+      }
+    } catch (error) {
+      console.error("Error fetching fresh plane data:", error);
+      alert("Error loading plane location");
+    }
+  };
+
+  // Expose zoomToPlane function to parent component
+  useEffect(() => {
+    if (onZoomToPlane) {
+      onZoomToPlane.current = zoomToPlane;
+    }
+  }, [onZoomToPlane]);
 
   // Build a base layer for the selected map type
   const buildBaseLayer = (type) => {
@@ -266,18 +338,6 @@ export default function MyMap({ filters = {} }) {
       demoAirportsLayer.addTo(map);
       airportsLayerRef.current = demoAirportsLayer;
     }
-
-    // Fetch + draw planes
-    const fetchFlightData = async () => {
-      try {
-        const res = await fetch(PROXY_URL);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        await updateAircraft(data.states || []); 
-      } catch (e) {
-        console.error("flight fetch error:", e);
-      }
-    };
 
     const fakeRiskZone=()=>{
       return L.circle([24.245086, -74.936753],{
@@ -401,6 +461,21 @@ export default function MyMap({ filters = {} }) {
           delete paths[id];
         }
       });
+    };
+
+    // Store updateAircraft function so zoomToPlane can access it
+    zoomToPlane.updateAircraft = updateAircraft;
+
+    // Fetch + draw planes
+    const fetchFlightData = async () => {
+      try {
+        const res = await fetch(PROXY_URL);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        await updateAircraft(data.states || []); 
+      } catch (e) {
+        console.error("flight fetch error:", e);
+      }
     };
 
     // initial + interval

@@ -14,7 +14,7 @@ const getNetJetsRegion = (cs) => {
   return "NetJets (Unknown Region)";
 };
 
-export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24 }) {
+export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24, onPlaneCardClick }) {
   const [planes, setPlanes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -111,7 +111,12 @@ export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24 }) {
   };
 
   const PlaneCard = ({ plane }) => (
-    <div className="plane-card">
+    <div 
+      className="plane-card" 
+      onClick={() => onPlaneCardClick?.(plane.icao24)}
+      style={{ cursor: 'pointer' }}
+      title="Click to zoom to this plane on the map"
+    >
       <div className="plane-card-header">
         <div className="plane-icao">{plane.icao24}</div>
         <div className="plane-status">
@@ -223,8 +228,7 @@ export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24 }) {
         </div>
       </div>
 
-      {/* Backdrop */}
-      {isOpen && <div className="plane-cards-backdrop" onClick={onClose} />}
+      {/* Removed backdrop to allow map interaction */}
     </>
   );
 }
