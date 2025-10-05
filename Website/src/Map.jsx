@@ -18,18 +18,28 @@ L.Marker.prototype.options.icon = L.icon({
 const SHOW_DEMO_AIRPORTS = true;
 const DEMO_AIRPORTS = [
   { code: "KCMH", name: "Columbus (NetJets HQ)", lat: 39.998, lon: -82.891 },
-  { code: "KTEB", name: "Teterboro (NYC Biz Aviation)", lat: 40.85, lon: -74.06 },
+  {
+    code: "KTEB",
+    name: "Teterboro (NYC Biz Aviation)",
+    lat: 40.85,
+    lon: -74.06,
+  },
   { code: "KAPA", name: "Centennial (Denver)", lat: 39.57, lon: -104.849 },
   { code: "KDAL", name: "Dallas Love Field", lat: 32.847, lon: -96.851 },
   { code: "KLAS", name: "Las Vegas", lat: 36.084, lon: -115.153 },
   { code: "EGGW", name: "London Luton", lat: 51.874, lon: -0.368 },
-  { code: "KHPN", name: "Westchester County Airport", lat: 41.0683, lon: -73.7087 },
-  { code: "KPBI", name: "Palm Beach Airport", lat:26.6857, lon: -80.0928 },
+  {
+    code: "KHPN",
+    name: "Westchester County Airport",
+    lat: 41.0683,
+    lon: -73.7087,
+  },
+  { code: "KPBI", name: "Palm Beach Airport", lat: 26.6857, lon: -80.0928 },
   { code: "KBOS", name: "Boston Logon Airport", lat: 42.3656, lon: -71.0096 },
   { code: "KJAC", name: "Jackson Hole Airport", lat: 43.6088, lon: -110.7376 },
-  { code: "KMDW", name: "Chicago Midway Airport", lat: 41.7868, lon: -87.7522},
+  { code: "KMDW", name: "Chicago Midway Airport", lat: 41.7868, lon: -87.7522 },
   { code: "KSDL", name: "Scottsdale Airport", lat: 33.6204, lon: -111.9153 },
-  { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.9170 }
+  { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.917 },
 ];
 
 // Small orange dot for airports
@@ -77,16 +87,17 @@ const getNetJetsRegion = (cs) => {
   return "NetJets (Unknown Region)";
 };
 
-
 function scoreToBand(points) {
-  if (points >= 70) return { band: "High Risk", color: "#E53935" };        // red
+  if (points >= 70) return { band: "High Risk", color: "#E53935" }; // red
   if (points >= 50) return { band: "High/Medium Risk", color: "#FB8C00" }; // orange
-  if (points >= 35) return { band: "Medium Risk", color: "#FFEB3B" };      // yellow
-  return { band: "Low/No Risk", color: "#43A047" };                         // green
+  if (points >= 35) return { band: "Medium Risk", color: "#FFEB3B" }; // yellow
+  return { band: "Low/No Risk", color: "#43A047" }; // green
 }
 
 async function fetchRiskForCallsign(cs) {
-  const url = `${API}/api/flight-risk?callsign=${encodeURIComponent(cs.trim().toUpperCase())}`;
+  const url = `${API}/api/flight-risk?callsign=${encodeURIComponent(
+    cs.trim().toUpperCase()
+  )}`;
   const r = await fetch(url);
   if (!r.ok) throw new Error(`risk ${r.status}`);
   const j = await r.json();
@@ -107,7 +118,12 @@ function makeRiskGetter() {
       cache.set(key, val);
       return val;
     } catch {
-      const fallback = { points: 0, band: "Low/No Risk", color: "#43A047", ts: Date.now() };
+      const fallback = {
+        points: 0,
+        band: "Low/No Risk",
+        color: "#43A047",
+        ts: Date.now(),
+      };
       cache.set(key, fallback);
       return fallback;
     }
@@ -122,26 +138,34 @@ const getRiskInfo = makeRiskGetter();
 //   if (altitude < 3000) return "#ffff00";
 //   return "#00ff00";
 //};
-const setRiskCounter = (temperature, windSpeed, windGusts, precipitationType) => {
+const setRiskCounter = (
+  temperature,
+  windSpeed,
+  windGusts,
+  precipitationType
+) => {
   const tempCelsius = temperature - 273.15;
-  let points = 0;   // more points --> more risks
+  let points = 0; // more points --> more risks
 
   // temperature handling
   if (tempCelsius >= 5 && tempCelsius <= 36) {
     points++;
   } else if (tempCelsius > 36 && tempCelsius <= 41) {
-    points += 3;   // moderate risk
-  } else if ((tempCelsius >= 41 && tempCelsius <= 48) || (tempCelsius >= -20 && tempCelsius <= 5)) {
-    points += 5;  // high risk
+    points += 3; // moderate risk
+  } else if (
+    (tempCelsius >= 41 && tempCelsius <= 48) ||
+    (tempCelsius >= -20 && tempCelsius <= 5)
+  ) {
+    points += 5; // high risk
   } else if (tempCelsius < -20 || tempCelsius > 48) {
-    points += 8;   // critical risk
+    points += 8; // critical risk
   }
 
   // wind speed handling
   if (windSpeed < 8) {
     points++;
   } else if (windSpeed < 13 && windSpeed >= 8) {
-    points += 3;    // moderate risk
+    points += 3; // moderate risk
   } else if (windSpeed >= 13 && windSpeed < 18) {
     points += 5; // high risk
   } else if (windSpeed >= 18) {
@@ -156,7 +180,7 @@ const setRiskCounter = (temperature, windSpeed, windGusts, precipitationType) =>
   } else if (windGusts > 8 && windGusts <= 13) {
     points += 5; // high risk
   } else if (windGusts > 13) {
-    points += 8;  // critical risk
+    points += 8; // critical risk
   }
 
   // precipitation handling
@@ -186,12 +210,13 @@ const setRiskColor = (riskCount) => {
   }
 };
 
-
 const setDestination = (heading, latitude, longitude) => {
   let setdest = [[39.998, -82.891], "columbus"]; // default
   let dist = 1000000000;
   DEMO_AIRPORTS.forEach((airport) => {
-    const d = Math.sqrt((latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2);
+    const d = Math.sqrt(
+      (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2
+    );
     if (d < dist) {
       dist = d;
       setdest = [[airport.lat, airport.lon], airport.name];
@@ -205,7 +230,9 @@ const createAircraftIcon = (heading, color = "#43A047") =>
   L.divIcon({
     className: "aircraft-marker",
     html: `
-      <div style="transform: rotate(${heading || 0}deg); width: 25px; height: 25px;">
+      <div style="transform: rotate(${
+        heading || 0
+      }deg); width: 25px; height: 25px;">
         <svg width="25" height="25" viewBox="0 0 25 25" fill="${color}" xmlns="http://www.w3.org/2000/svg">
           <path d="M9.02999 21.69L11.36 19.73C11.71 19.43 12.29 19.43 12.64 19.73L14.97 21.69C15.51 21.96 16.17 21.69 16.37 21.11L16.81 19.78C16.92 19.46 16.81 18.99 16.57 18.75L14.3 16.47C14.13 16.31 14 15.99 14 15.76V12.91C14 12.49 14.31 12.29 14.7 12.45L19.61 14.57C20.38 14.9 21.01 14.49 21.01 13.65V12.36C21.01 11.69 20.51 10.92 19.89 10.66L14.3 8.25C14.14 8.18 14 7.97 14 7.79V4.79C14 3.85 13.31 2.74 12.47 2.31c-.3-.15-.65-.15-.95 0-.84.43-1.53 1.55-1.53 2.49V7.8c0 .18-.14.39-.3.46L4.11 10.67C3.49 10.92 2.99 11.69 2.99 12.36v1.29c0 .84.63 1.25 1.4.92l4.91-2.12c.38-.17.7.04.7.47v2.85c0 .23-.13.55-.29.71l-2.27 2.28c-.24.24-.35.71-.24 1.02l.44 1.33c.18.58.84.85 1.35.58Z"/>
         </svg>
@@ -235,17 +262,17 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
     console.log("zoomToPlane called with ICAO24:", icao24);
-    
+
     // First, try to find the plane in current markers
     const marker = markersRef.current[icao24];
     if (marker) {
       const position = marker.getLatLng();
       console.log("Found plane in markers, zooming to:", position);
-      
+
       const map = mapRef.current;
       // First zoom to the plane normally
       map.setView([position.lat, position.lng], 15, { animate: true });
-      
+
       // Then pan to offset for the drawer (200px right to account for 400px drawer)
       setTimeout(() => {
         map.panBy([200, 0], { animate: true, duration: 0.5 });
@@ -261,24 +288,32 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
       const states = data.states || [];
-      
+
       // Find the specific plane in the fresh data
-      const planeState = states.find(state => state[0] === icao24);
-      if (planeState && typeof planeState[6] === "number" && typeof planeState[7] === "number") {
+      const planeState = states.find((state) => state[0] === icao24);
+      if (
+        planeState &&
+        typeof planeState[6] === "number" &&
+        typeof planeState[7] === "number"
+      ) {
         const [, , , , , longitude, latitude] = planeState;
-        console.log("Found plane in fresh data, zooming to:", latitude, longitude);
-        
+        console.log(
+          "Found plane in fresh data, zooming to:",
+          latitude,
+          longitude
+        );
+
         const map = mapRef.current;
         // First zoom to the plane normally
         map.setView([latitude, longitude], 15, { animate: true });
-        
+
         // Update the aircraft display with fresh data to ensure the marker appears
         await zoomToPlane.updateAircraft(states);
-        
+
         // Then pan to offset for the drawer (200px right to account for 400px drawer)
         setTimeout(() => {
           map.panBy([200, 0], { animate: true, duration: 0.5 });
-          
+
           // Try to open popup after update and pan
           setTimeout(() => {
             const updatedMarker = markersRef.current[icao24];
@@ -339,17 +374,14 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
       airportsLayerRef.current = demoAirportsLayer;
     }
 
-    const fakeRiskZone=()=>{
-      return L.circle([24.245086, -74.936753],{
-        color: 'red',
-        fillColor: '#f03',
-        fillOpacity: .5,
-        radius: 500000
+    const fakeRiskZone = () => {
+      return L.circle([24.245086, -74.936753], {
+        color: "red",
+        fillColor: "#f03",
+        fillOpacity: 0.5,
+        radius: 500000,
       });
     };
-    // call the fake zone
-    const fakeZone = fakeRiskZone();
-    fakeZone.addTo(map);
 
     // make async so we can await risk per callsign
     const updateAircraft = async (states) => {
@@ -378,10 +410,11 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
         const isNJ = ["EJA", "NJE", "NJU", "NEJ"].some((p) => cs.startsWith(p));
         if (!isNJ) continue;
 
-        if (flight && !cs.includes(String(flight).trim().toUpperCase())) continue;
-        if (typeof latitude !== "number" || typeof longitude !== "number") continue;
+        if (flight && !cs.includes(String(flight).trim().toUpperCase()))
+          continue;
+        if (typeof latitude !== "number" || typeof longitude !== "number")
+          continue;
 
-        
         const { points, band, color } = await getRiskInfo(cs);
 
         current.add(icao24);
@@ -396,7 +429,9 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
               <strong>Destination:</strong> ${destination[1]}<br>
               <strong>Country:</strong> ${origin_country || "Unknown"}<br>
               <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
-              <strong>Status:</strong> ${on_ground ? "On Ground" : "Airborne"}<br>
+              <strong>Status:</strong> ${
+                on_ground ? "On Ground" : "Airborne"
+              }<br>
               <strong>Altitude:</strong> ${
                 baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"
               }<br>
@@ -446,8 +481,11 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
             .bindPopup(popup);
           markers[icao24] = m;
 
-          const path = L.polyline([pos], { color: "#7cc7ff", weight: 2, opacity: 0.6 })
-            .addTo(map);
+          const path = L.polyline([pos], {
+            color: "#7cc7ff",
+            weight: 2,
+            opacity: 0.6,
+          }).addTo(map);
           paths[icao24] = path;
         }
       }
@@ -472,7 +510,7 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
         const res = await fetch(PROXY_URL);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
-        await updateAircraft(data.states || []); 
+        await updateAircraft(data.states || []);
       } catch (e) {
         console.error("flight fetch error:", e);
       }
@@ -546,7 +584,9 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
       {/* Map type buttons */}
       <div className="map-type-buttons">
         <button
-          className={`map-type-button ${mapType === "satellite" ? "active" : ""}`}
+          className={`map-type-button ${
+            mapType === "satellite" ? "active" : ""
+          }`}
           onClick={() => setMapType("satellite")}
         >
           Satellite
