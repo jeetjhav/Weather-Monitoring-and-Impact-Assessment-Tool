@@ -582,10 +582,14 @@ export default function MyMap({ filters = {} }) {
   const squareSize = 5; //<-- Imad Change this for super detailed. This is the US (non alaska). The smaller the more squares.
   zonePointMatrix(49, 26, -67, -124, squareSize); //US mainland
   zonePointMatrix(71, 51, -129, -188, squareSize); //alaska
+  zonePointMatrix(29, 17, -153,-179, squareSize); //hawaii
   zonePointMatrix(57,35,50,-11,10);  //Europe 
   
 const interval = setInterval(() => {
-  zonePointMatrix(49, 26, -67, -124, 5); zonePointMatrix(57,35,50,-11,10); zonePointMatrix(71, 51, -129, -188, squareSize);
+  zonePointMatrix(49, 26, -67, -124, 5); 
+  zonePointMatrix(57,35,50,-11,10); 
+  zonePointMatrix(71, 51, -129, -188, squareSize);
+  zonePointMatrix(29, 17, -179, -153, squareSize);
 }, 90000); // every 90s
 
 
