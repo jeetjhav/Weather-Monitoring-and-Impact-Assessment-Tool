@@ -573,16 +573,18 @@ export default function MyMap({ filters = {} }) {
           [point[0] - radius, point[1] - radius]
         ],{
           fillColor: riskColor,
-          fillOpacity: .5
+          fillOpacity: .5,
+          stroke: false
         }).addTo(zoneLayer);
       });
     });
   }
 
-  zonePointMatrix(49, 26, -67, -124, 5); //US grid 5 lat apart
+  zonePointMatrix(49, 26, -67, -124, 5); //Imad Change 5 for super detailed
+  zonePointMatrix(57,35,50,-11,10);
   
 const interval = setInterval(() => {
-  zonePointMatrix(49, 26, -67, -124, 5);
+  zonePointMatrix(49, 26, -67, -124, 5); zonePointMatrix(57,35,50,-11,10);
 }, 90000); // every 90s
 
 
