@@ -30,7 +30,8 @@ const DEMO_AIRPORTS = [
   { code: "KJAC", name: "Jackson Hole Airport", lat: 43.6088, lon: -110.7376 },
   { code: "KMDW", name: "Chicago Midway Airport", lat: 41.7868, lon: -87.7522 },
   { code: "KSDL", name: "Scottsdale Airport", lat: 33.6204, lon: -111.9153 },
-  { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.9170 }
+  { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.9170 },
+  { code: "LFPG", name: "Paris Charles de Gaulle Airport", lat:49.0079, lon: 2.5508 }
 ];
 
 // Small orange dot for airports
@@ -115,16 +116,7 @@ function makeRiskGetter() {
 }
 const getRiskInfo = makeRiskGetter();
 
-// ---- Zone grid helpers ----
-const zonePointMatrix = () => {
-  let points = [];
-  for (let lat = 26; lat <= 49; lat += 5){
-    for (let lon = -124; lon <= -67; lon += 5){
-      points.push([lat,lon]);
-    }
-  }
-  return points;
-};
+
 
 // ---- Risk scoring (your functions) ----
 const setRiskCounter = (temerature, windSpeed, windGusts, precipitationType) =>{
@@ -549,8 +541,18 @@ export default function MyMap({ filters = {} }) {
     let zoneLayer = L.layerGroup().addTo(map);
     zoneLayersRef.current = zoneLayer;
 
-    // points to sample
-    let points = zonePointMatrix();
+    // Zone grid helpers 
+  const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
+    zoneLayer.clearLayers();
+    let points = [];
+    for (let lat = minLat; lat <= maxLat; lat += size){
+      for (let lon = minLon; lon <= maxLon; lon += size){
+        points.push([lat,lon]);
+      }
+    }
+
+    //build the color matrix
+    const radius = size/2.0; //check for float
 
     // create tiles around the US that measure weather
     points.forEach(point => {
@@ -565,16 +567,26 @@ export default function MyMap({ filters = {} }) {
         let riskColor = setRiskColor(riskCount);
 
         L.polygon ([
-          [point[0] - 2.5, point[1] + 2.5],
-          [point[0] + 2.5, point[1] + 2.5],
-          [point[0] + 2.5, point[1] - 2.5],
-          [point[0] - 2.5, point[1] - 2.5]
+          [point[0] - radius, point[1] + radius],
+          [point[0] + radius, point[1] + radius],
+          [point[0] + radius, point[1] - radius],
+          [point[0] - radius, point[1] - radius]
         ],{
           fillColor: riskColor,
           fillOpacity: .5
         }).addTo(zoneLayer);
       });
     });
+  }
+
+  zonePointMatrix(49, 26, -67, -124, 5); //US grid 5 lat apart
+  
+const interval = setInterval(() => {
+  zonePointMatrix(49, 26, -67, -124, 5);
+}, 90000); // every 90s
+
+
+  return () => clearInterval(interval);
   }, [mapType]);
 
   return (
