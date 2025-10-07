@@ -574,17 +574,18 @@ export default function MyMap({ filters = {} }) {
         ],{
           fillColor: riskColor,
           fillOpacity: .5,
-          stroke: false
+          stroke: true
         }).addTo(zoneLayer);
       });
     });
   }
-
-  zonePointMatrix(49, 26, -67, -124, 5); //Imad Change 5 for super detailed
-  zonePointMatrix(57,35,50,-11,10);
+  const squareSize = 5; //<-- Imad Change this for super detailed. This is the US (non alaska). The smaller the more squares.
+  zonePointMatrix(49, 26, -67, -124, squareSize); //US mainland
+  zonePointMatrix(71, 51, -129, -188, squareSize); //alaska
+  zonePointMatrix(57,35,50,-11,10);  //Europe 
   
 const interval = setInterval(() => {
-  zonePointMatrix(49, 26, -67, -124, 5); zonePointMatrix(57,35,50,-11,10);
+  zonePointMatrix(49, 26, -67, -124, 5); zonePointMatrix(57,35,50,-11,10); zonePointMatrix(71, 51, -129, -188, squareSize);
 }, 90000); // every 90s
 
 
