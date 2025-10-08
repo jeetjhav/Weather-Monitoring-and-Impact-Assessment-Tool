@@ -39,7 +39,7 @@ const airportIcon = L.divIcon({
   className: "airport-dot",
   html: `<div style="
     width:12px;height:12px;border-radius:50%;
-    background:#ff8c00;border:2px solid #000;box-shadow:0 0 2px rgba(0,0,0,.4);
+    background:#ffffff;border:2px solid #000;box-shadow:0 0 2px rgba(0,0,0,.4);
   "></div>`,
   iconSize: [12, 12],
   iconAnchor: [6, 6],
@@ -464,7 +464,7 @@ export default function MyMap({ filters = {} }) {
 
     // initial + interval
     fetchFlightData();
-    timerRef.current = setInterval(fetchFlightData, 90_000);
+    timerRef.current = setInterval(fetchFlightData, 90000);
 
     return () => {
       clearInterval(timerRef.current);
@@ -589,7 +589,7 @@ export default function MyMap({ filters = {} }) {
       });
     };
 
-    const squareSize = 5; // US/AK/HI use 5°, Europe 10°
+    const squareSize = 5; // Imad change this for the detailed map. The smaller the number, the more detailed (and smaller squares)
     zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
     zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
     zonePointMatrix(29, 17, -153, -179, squareSize); // Hawaii
