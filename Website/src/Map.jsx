@@ -1,7 +1,7 @@
 // Website/src/Map.jsx
 import "./Map.css";
 import { useEffect, useRef, useState } from "react";
-import L, { latLng } from "leaflet";
+import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
@@ -31,7 +31,7 @@ const DEMO_AIRPORTS = [
   { code: "KMDW", name: "Chicago Midway Airport", lat: 41.7868, lon: -87.7522 },
   { code: "KSDL", name: "Scottsdale Airport", lat: 33.6204, lon: -111.9153 },
   { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.9170 },
-  { code: "LFPG", name: "Paris Charles de Gaulle Airport", lat:49.0079, lon: 2.5508 }
+  { code: "LFPG", name: "Paris Charles de Gaulle Airport", lat: 49.0079, lon: 2.5508 },
 ];
 
 // Small orange dot for airports
@@ -86,107 +86,95 @@ function scoreToBand(points) {
   return { band: "Low/No Risk", color: "#43A047" };                         // green
 }
 
-async function fetchRiskForCallsign(cs) {
-  const url = `${API}/api/flight-risk?callsign=${encodeURIComponent(cs.trim().toUpperCase())}`;
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`risk ${r.status}`);
-  const j = await r.json();
-  const points = j?.overall?.max_points ?? 0;
-  return { points, ...scoreToBand(points) }; // {points, band, color}
-}
-
-// simple client cache (1 minute)
-function makeRiskGetter() {
-  const cache = new Map(); // callsign -> {points, band, color, ts}
-  return async (cs) => {
-    const key = cs.trim().toUpperCase();
-    const hit = cache.get(key);
-    if (hit && Date.now() - hit.ts < 60_000) return hit;
-    try {
-      const info = await fetchRiskForCallsign(key);
-      const val = { ...info, ts: Date.now() };
-      cache.set(key, val);
-      return val;
-    } catch {
-      const fallback = { points: 0, band: "Low/No Risk", color: "#43A047", ts: Date.now() };
-      cache.set(key, fallback);
-      return fallback;
-    }
-  };
-}
-const getRiskInfo = makeRiskGetter();
-
-
-
-// ---- Risk scoring (your functions) ----
-const setRiskCounter = (temerature, windSpeed, windGusts, precipitationType) =>{
+// -------------------- Risk scoring used by zones & planes --------------------
+const setRiskCounter = (temerature, windSpeed, windGusts, precipitationType) => {
   const tempCelsius = temerature - 273.15;
   let count = 0;
-  if (tempCelsius >= 5 && tempCelsius <= 36 ){
-    count++;
-  }
-  else if (tempCelsius > 36 && tempCelsius <= 41){
-    count +=3;
-  }
-  else if ((tempCelsius >= 41 && tempCelsius <= 48) || (tempCelsius >= -20 && tempCelsius <= 5)){
-    count +=5;
-  }
-  else if (tempCelsius < -20 || tempCelsius > 48){
-    count += 8;
-  }
+  if (tempCelsius >= 5 && tempCelsius <= 36) count++;
+  else if (tempCelsius > 36 && tempCelsius <= 41) count += 3;
+  else if ((tempCelsius >= 41 && tempCelsius <= 48) || (tempCelsius >= -20 && tempCelsius <= 5)) count += 5;
+  else if (tempCelsius < -20 || tempCelsius > 48) count += 8;
 
-  if (windSpeed < 8) {
-    count++;
-  } else if (windSpeed < 13 && windSpeed >= 8) {
-    count += 3;
-  } else if (windSpeed >= 13 && windSpeed < 18) {
-    count += 5;
-  } else if (windSpeed >= 18) {
-    count += 8;
-  }
+  if (windSpeed < 8) count++;
+  else if (windSpeed < 13) count += 3;
+  else if (windSpeed < 18) count += 5;
+  else count += 8;
 
-  if (windGusts < 5) {
-    count++;
-  } else if (windGusts > 5 && windGusts <= 8) {
-    count += 3;
-  } else if (windGusts > 8 && windGusts <= 13) {
-    count += 5;
-  } else if (windGusts > 13) {
-    count += 8;
-  }
+  if (windGusts < 5) count++;
+  else if (windGusts <= 8) count += 3;
+  else if (windGusts <= 13) count += 5;
+  else count += 8;
 
-  if (precipitationType === "rain"){
-    count++;
-  }
-  else if (precipitationType === "Heavy rain"){
-    count += 3;
-  }
-  else if (["Sleet", "Snow", "Freezing Rain"].includes(precipitationType)){
-    count +=5;
-  }
-  else if (precipitationType === "Hail"){
-    count +=8;
-  }
+  if (precipitationType === "rain") count++;
+  else if (precipitationType === "Heavy rain") count += 3;
+  else if (["Sleet", "Snow", "Freezing Rain"].includes(precipitationType)) count += 5;
+  else if (precipitationType === "Hail") count += 8;
+
   return count;
 };
 
-const setRiskColor =(riskCount)=>{
-  if (riskCount > 11) {
-    return "#ff0000"; // red
-  }
-  else if (riskCount >=8 && riskCount <=11){
-    return "#ff8c00"; // orange
-  }
-  else if (riskCount >= 4 && riskCount <= 7){
-    return "#ffff00"; // yellow
-  }
-  else{
-    return "#00ff00";   // green
-  }
+const setRiskColor = (riskCount) => {
+  if (riskCount > 11) return "#ff0000";                  // red
+  if (riskCount >= 8 && riskCount <= 11) return "#ff8c00"; // orange
+  if (riskCount >= 4 && riskCount <= 7) return "#ffff00";  // yellow
+  return "#00ff00";                                        // green
 };
 
-// ──────────────────────────────────────────────────────────────
-// ---- Direction-based risk helpers (NEW) ----
+// -------------------- ALIGN PLANE SAMPLING WITH ZONE GRID --------------------
+
+// Which zone region a point falls in (origin + size)
+function regionForPoint(lat, lon) {
+  // Europe (10° grid)
+  if (lat >= 35 && lat <= 57 && lon >= -11 && lon <= 50) {
+    return { minLat: 35, minLon: -11, size: 10 };
+  }
+  // US mainland (5° grid)
+  if (lat >= 26 && lat <= 49 && lon >= -124 && lon <= -67) {
+    return { minLat: 26, minLon: -124, size: 5 };
+  }
+  // Alaska (5° grid)
+  if (lat >= 51 && lat <= 71 && lon >= -188 && lon <= -129) {
+    return { minLat: 51, minLon: -188, size: 5 };
+  }
+  // Hawaii (5° grid)
+  if (lat >= 17 && lat <= 29 && lon >= -179 && lon <= -153) {
+    return { minLat: 17, minLon: -179, size: 5 };
+  }
+  // Fallback: 5° anchored at 0
+  return { minLat: 0, minLon: 0, size: 5 };
+}
+
+// Snap to the *zone’s* grid center using that region’s origin
+function snapToZoneGridCenter(lat, lon, { minLat, minLon, size }) {
+  const latIdx = Math.round((lat - minLat) / size);
+  const lonIdx = Math.round((lon - minLon) / size);
+  return { lat: minLat + latIdx * size, lon: minLon + lonIdx * size };
+}
+
+// Haversine distance (km) between two points
+function distanceKmBetween(lat1, lon1, lat2, lon2) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+
+// Initial bearing (deg) from A -> B
+function bearingBetween(lat1, lon1, lat2, lon2) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const toDeg = (r) => (r * 180) / Math.PI;
+  const φ1 = toRad(lat1);
+  const φ2 = toRad(lat2);
+  const Δλ = toRad(lon2 - lon1);
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  const θ = Math.atan2(y, x);
+  return (toDeg(θ) + 360) % 360;
+}
 
 // Project a point D km ahead along a bearing from (lat, lon)
 function projectPoint(latDeg, lonDeg, bearingDeg, distanceKm) {
@@ -209,47 +197,48 @@ function projectPoint(latDeg, lonDeg, bearingDeg, distanceKm) {
   return { lat: (lat2 * 180) / Math.PI, lon: ((lon2 * 180) / Math.PI + 540) % 360 - 180 };
 }
 
-// Cache weather lookups so we don’t spam OpenWeather (2 min TTL)
-const aheadRiskCache = new Map(); // key -> { color, band, points, ts }
+// Cache weather lookups per snapped cell (2 min TTL)
+const aheadRiskCache = new Map();
 const CACHE_TTL_MS = 120_000;
 
 async function getRiskAtPoint(lat, lon) {
-  const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  const cfg = regionForPoint(lat, lon); // { minLat, minLon, size }
+  const { lat: gLat, lon: gLon } = snapToZoneGridCenter(lat, lon, cfg);
+  const key = `${gLat.toFixed(2)},${gLon.toFixed(2)},${cfg.size}`;
   const hit = aheadRiskCache.get(key);
   if (hit && Date.now() - hit.ts < CACHE_TTL_MS) return hit;
 
-  const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${OPENWEATHER_API_KEY}`;
+  const url = `https://api.openweathermap.org/data/2.5/weather?lat=${gLat}&lon=${gLon}&appid=${OPENWEATHER_API_KEY}`;
   try {
     const r = await fetch(url);
     if (!r.ok) throw new Error(`owm ${r.status}`);
     const j = await r.json();
 
-    const tempK = j?.main?.temp ?? 293.15;
-    const wind = j?.wind?.speed ?? 0;
-    const gust = j?.wind?.gust ?? 0;
-    const precip = j?.weather?.[0]?.main ?? "Clear";
+    const tempK  = j?.main?.temp;
+    const wind   = j?.wind?.speed;
+    const gust   = j?.wind?.gust;
+    const precip = j?.weather?.[0]?.main;
 
-    const pts = setRiskCounter(tempK, wind, gust, precip);
-    const color = setRiskColor(pts);
-    const band = pts > 11 ? "High" : pts >= 8 ? "High/Medium" : pts >= 4 ? "Medium" : "Low/No";
+    const points = setRiskCounter(tempK, wind, gust, precip);
+    const color  = setRiskColor(points);
+    const band   = points > 11 ? "High" : points >= 8 ? "High/Medium" : points >= 4 ? "Medium" : "Low/No";
 
-    const val = { color, band, points: pts, ts: Date.now() };
+    const val = { color, band, points, ts: Date.now(), gLat, gLon };
     aheadRiskCache.set(key, val);
     return val;
   } catch {
-    const val = { color: "#43A047", band: "Low/No", points: 0, ts: Date.now() };
+    const val = { color: "#00ff00", band: "Low/No", points: 0, ts: Date.now() };
     aheadRiskCache.set(key, val);
     return val;
   }
 }
-// ──────────────────────────────────────────────────────────────
 
-//Guesses the destination is closest to based off of proximity and where it is pointing.
+// Guess destination by closest demo airport
 const setDestination = (heading, latitude, longitude) => {
   let setdest = [[39.998, -82.891], "columbus"]; // default
-  let dist = 1000000000;
+  let dist = 1e9;
   DEMO_AIRPORTS.forEach((airport) => {
-    const d = Math.sqrt((latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2);
+    const d = (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2;
     if (d < dist) {
       dist = d;
       setdest = [[airport.lat, airport.lon], airport.name];
@@ -284,9 +273,9 @@ export default function MyMap({ filters = {} }) {
   const mapRef = useRef(null);
   const baseRef = useRef(null);
   const weatherLayersRef = useRef({});
-  const zoneLayersRef = useRef({}); // for the zone mode implementation.
+  const zoneLayersRef = useRef(null);
   const markersRef = useRef({}); // icao24 -> marker
-  const pathsRef = useRef({}); // icao24 -> polyline
+  const pathsRef = useRef({});   // icao24 -> polyline
   const timerRef = useRef(null);
   const airportsLayerRef = useRef(null);
   const destinationPathRef = useRef({});
@@ -295,8 +284,7 @@ export default function MyMap({ filters = {} }) {
   const buildBaseLayer = (type) => {
     if (type === "satellite") {
       return L.tileLayer(TILE_URLS.satellite, {
-        attribution:
-          '&copy; <a href="https://www.maptiler.com/">MapTiler</a> | &copy; OpenStreetMap',
+        attribution: '&copy; <a href="https://www.maptiler.com/">MapTiler</a> | &copy; OpenStreetMap',
         maxZoom: 18,
       });
     }
@@ -338,7 +326,7 @@ export default function MyMap({ filters = {} }) {
       }
     };
 
-    // make async so we can await risk per callsign
+    // make async so we can await risk per route sample
     const updateAircraft = async (states) => {
       const current = new Set();
       const markers = markersRef.current;
@@ -368,18 +356,29 @@ export default function MyMap({ filters = {} }) {
         if (flight && !cs.includes(String(flight).trim().toUpperCase())) continue;
         if (typeof latitude !== "number" || typeof longitude !== "number") continue;
 
-        // ── NEW: compute risk at a point ahead along current heading ─────────────
-        const distanceKm = 250; // tune as needed (can scale by speed)
-        const { lat: latAhead, lon: lonAhead } =
-          projectPoint(latitude, longitude, true_track || 0, distanceKm);
-        const { points, band, color } = await getRiskAtPoint(latAhead, lonAhead);
-        // (Optional) debug dot to see the sampled point:
-        // L.circleMarker([latAhead, lonAhead], { radius: 3, color, opacity: 0.9 }).addTo(map);
+        // Color by MAX risk across 3 zones: HERE, MID-ROUTE, DESTINATION
+        const heading = true_track || 0;
+        const destination = setDestination(heading, latitude, longitude);
+        const [destLat, destLon] = destination[0];
+
+        const routeBearing = bearingBetween(latitude, longitude, destLat, destLon);
+        const routeDistanceKm = distanceKmBetween(latitude, longitude, destLat, destLon);
+        const midPt = projectPoint(latitude, longitude, routeBearing, routeDistanceKm / 2);
+
+        const [hereRisk, midRisk, destRisk] = await Promise.all([
+          getRiskAtPoint(latitude, longitude),
+          getRiskAtPoint(midPt.lat, midPt.lon),
+          getRiskAtPoint(destLat, destLon),
+        ]);
+
+        const worst = [hereRisk, midRisk, destRisk].reduce((a, b) =>
+          b.points >= a.points ? b : a
+        );
+        const { points, band, color } = worst;
 
         current.add(icao24);
         const pos = [latitude, longitude];
-        const heading = true_track || 0;
-        const destination = setDestination(heading, latitude, longitude); // [[lat,lon], name]
+
         const popup = `
           <div class="flight-info">
             <div class="flight-callsign"><strong>${cs}</strong></div>
@@ -389,15 +388,11 @@ export default function MyMap({ filters = {} }) {
               <strong>Country:</strong> ${origin_country || "Unknown"}<br>
               <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
               <strong>Status:</strong> ${on_ground ? "On Ground" : "Airborne"}<br>
-              <strong>Altitude:</strong> ${
-                baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"
-              }<br>
-              <strong>Speed:</strong> ${
-                velocity ? msToKnots(velocity) + " kts" : "Unknown"
-              }<br>
+              <strong>Altitude:</strong> ${baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"}<br>
+              <strong>Speed:</strong> ${velocity ? msToKnots(velocity) + " kts" : "Unknown"}<br>
               <strong>Heading:</strong> ${Math.round(heading)}°<br>
               <div class="Risk-Flight-Details" style="margin-top:4px;">
-                <strong>Risk ahead (≈${distanceKm} km):</strong> ${band} (score: ${points})
+                <strong>Route risk (max of here/mid/dest):</strong> ${band} (score: ${points})
                 <span style="
                   display:inline-block;width:12px;height:12px;border-radius:50%;
                   background-color:${color};margin:0 5px;vertical-align:middle;
@@ -441,14 +436,26 @@ export default function MyMap({ filters = {} }) {
           const path = L.polyline([pos], { color: "#7cc7ff", weight: 2, opacity: 0.6 })
             .addTo(map);
           paths[icao24] = path;
+
+          // draw destination line on first sighting too
+          destinationPathRef.current[icao24] = L.polyline([pos, destination[0]], {
+            color: "black",
+            dashArray: "5,5",
+            weight: 2,
+            opacity: 0.7,
+          }).addTo(map);
         }
       }
 
-      // Remove stale
+      // Remove stale planes
       Object.keys(markers).forEach((id) => {
         if (!current.has(id)) {
           map.removeLayer(markers[id]);
           map.removeLayer(paths[id]);
+          if (destinationPathRef.current[id]) {
+            map.removeLayer(destinationPathRef.current[id]);
+            delete destinationPathRef.current[id];
+          }
           delete markers[id];
           delete paths[id];
         }
@@ -457,12 +464,13 @@ export default function MyMap({ filters = {} }) {
 
     // initial + interval
     fetchFlightData();
-    timerRef.current = setInterval(fetchFlightData, 90000);
+    timerRef.current = setInterval(fetchFlightData, 90_000);
 
     return () => {
       clearInterval(timerRef.current);
       Object.values(markersRef.current).forEach((m) => map.removeLayer(m));
       Object.values(pathsRef.current).forEach((p) => map.removeLayer(p));
+      Object.values(destinationPathRef.current).forEach((p) => map.removeLayer(p));
       markersRef.current = {};
       pathsRef.current = {};
       destinationPathRef.current = {};
@@ -487,7 +495,7 @@ export default function MyMap({ filters = {} }) {
       setActiveWeatherLayers((prev) => (prev.length ? [] : prev));
     }
     // Clear the zone layer if not on zone
-    if (mapType !== "zone" && zoneLayersRef.current){
+    if (mapType !== "zone" && zoneLayersRef.current) {
       map.removeLayer(zoneLayersRef.current);
       zoneLayersRef.current = null;
     }
@@ -523,77 +531,78 @@ export default function MyMap({ filters = {} }) {
   };
 
   // zone map implementation:
-  useEffect(() =>{
+  useEffect(() => {
     const map = mapRef.current;
-    if (!map || mapType !=="zone") return;
+    if (!map || mapType !== "zone") return;
 
     // remove weather layer in zone (weather --> zone)
     const layers = Object.values(weatherLayersRef.current);
-    if (layers.length){
-      layers.forEach(layer => map.removeLayer(layer));
-    }
+    if (layers.length) layers.forEach((layer) => map.removeLayer(layer));
     weatherLayersRef.current = {};
-    setActiveWeatherLayers((prev) => (prev.length ? [] : prev)); // reset weather layer
+    setActiveWeatherLayers((prev) => (prev.length ? [] : prev));
 
     if (zoneLayersRef.current) {
       map.removeLayer(zoneLayersRef.current);
     }
-    let zoneLayer = L.layerGroup().addTo(map);
+    const zoneLayer = L.layerGroup().addTo(map);
     zoneLayersRef.current = zoneLayer;
 
-    // Zone grid helpers 
-  const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
-    zoneLayer.clearLayers();
-    let points = [];
-    for (let lat = minLat; lat <= maxLat; lat += size){
-      for (let lon = minLon; lon <= maxLon; lon += size){
-        points.push([lat,lon]);
+    // Zone grid helpers
+    const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
+      zoneLayer.clearLayers();
+      const points = [];
+      for (let lat = minLat; lat <= maxLat; lat += size) {
+        for (let lon = minLon; lon <= maxLon; lon += size) {
+          points.push([lat, lon]);
+        }
       }
-    }
 
-    //build the color matrix
-    const radius = size/2.0; //check for float
+      const radius = size / 2.0;
 
-    // create tiles around the US that measure weather
-    points.forEach(point => {
-      let weatherCall=`https://api.openweathermap.org/data/2.5/weather?lat=${point[0]}&lon=${point[1]}&appid=${OPENWEATHER_API_KEY}`;
-      fetch(weatherCall).then(res => res.json()).then(data =>{
-        const temperatureCelsius = data.main.temp;
-        const windSpeed = data.wind.speed;
-        const windGusts = data.wind.gust;
-        const precipitationType = data.weather[0].main;
+      points.forEach((point) => {
+        const weatherCall = `https://api.openweathermap.org/data/2.5/weather?lat=${point[0]}&lon=${point[1]}&appid=${OPENWEATHER_API_KEY}`;
+        fetch(weatherCall)
+          .then((res) => res.json())
+          .then((data) => {
+            const temperatureK = data.main?.temp;
+            const windSpeed = data.wind?.speed;
+            const windGusts = data.wind?.gust;
+            const precipitationType = data.weather?.[0]?.main;
 
-        let riskCount = setRiskCounter(temperatureCelsius,windSpeed,windGusts,precipitationType);
-        let riskColor = setRiskColor(riskCount);
+            const riskCount = setRiskCounter(temperatureK, windSpeed, windGusts, precipitationType);
+            const riskColor = setRiskColor(riskCount);
 
-        L.polygon ([
-          [point[0] - radius, point[1] + radius],
-          [point[0] + radius, point[1] + radius],
-          [point[0] + radius, point[1] - radius],
-          [point[0] - radius, point[1] - radius]
-        ],{
-          fillColor: riskColor,
-          fillOpacity: .5,
-          stroke: true
-        }).addTo(zoneLayer);
+            L.polygon(
+              [
+                [point[0] - radius, point[1] + radius],
+                [point[0] + radius, point[1] + radius],
+                [point[0] + radius, point[1] - radius],
+                [point[0] - radius, point[1] - radius],
+              ],
+              {
+                fillColor: riskColor,
+                fillOpacity: 0.5,
+                stroke: true,
+              }
+            ).addTo(zoneLayer);
+          });
       });
-    });
-  }
-  const squareSize = 5; //<-- Imad Change this for super detailed. This is the US (non alaska). The smaller the more squares.
-  zonePointMatrix(49, 26, -67, -124, squareSize); //US mainland
-  zonePointMatrix(71, 51, -129, -188, squareSize); //alaska
-  zonePointMatrix(29, 17, -153,-179, squareSize); //hawaii
-  zonePointMatrix(57,35,50,-11,10);  //Europe 
-  
-const interval = setInterval(() => {
-  zonePointMatrix(49, 26, -67, -124, 5); 
-  zonePointMatrix(57,35,50,-11,10); 
-  zonePointMatrix(71, 51, -129, -188, squareSize);
-  zonePointMatrix(29, 17, -179, -153, squareSize);
-}, 90000); // every 90s
+    };
 
+    const squareSize = 5; // US/AK/HI use 5°, Europe 10°
+    zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
+    zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
+    zonePointMatrix(29, 17, -153, -179, squareSize); // Hawaii
+    zonePointMatrix(57, 35, 50, -11, 10);            // Europe
 
-  return () => clearInterval(interval);
+    const interval = setInterval(() => {
+      zonePointMatrix(49, 26, -67, -124, 5);
+      zonePointMatrix(57, 35, 50, -11, 10);
+      zonePointMatrix(71, 51, -129, -188, squareSize);
+      zonePointMatrix(29, 17, -179, -153, squareSize);
+    }, 90_000); // every 90s
+
+    return () => clearInterval(interval);
   }, [mapType]);
 
   return (
