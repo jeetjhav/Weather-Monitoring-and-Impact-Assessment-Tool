@@ -31,7 +31,7 @@ const DEMO_AIRPORTS = [
   { code: "KMDW", name: "Chicago Midway Airport", lat: 41.7868, lon: -87.7522 },
   { code: "KSDL", name: "Scottsdale Airport", lat: 33.6204, lon: -111.9153 },
   { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.9170 },
-  { code: "LFPG", name: "Paris Charles de Gaulle Airport", lat: 49.0079, lon: 2.5508 },
+  { code: "LFPG", name: "Paris Charles de Gaulle Airport", lat: 49.0079, lon: 2.5508 }
 ];
 
 // Small orange dot for airports
@@ -39,7 +39,7 @@ const airportIcon = L.divIcon({
   className: "airport-dot",
   html: `<div style="
     width:12px;height:12px;border-radius:50%;
-    background:#ffffff;border:2px solid #000;box-shadow:0 0 2px rgba(0,0,0,.4);
+    background:#8B4513;border:2px solid #000;box-shadow:0 0 2px rgba(0,0,0,.4);
   "></div>`,
   iconSize: [12, 12],
   iconAnchor: [6, 6],
@@ -79,12 +79,7 @@ const getNetJetsRegion = (cs) => {
   return "NetJets (Unknown Region)";
 };
 
-function scoreToBand(points) {
-  if (points >= 70) return { band: "High Risk", color: "#E53935" };        // red
-  if (points >= 50) return { band: "High/Medium Risk", color: "#FB8C00" }; // orange
-  if (points >= 35) return { band: "Medium Risk", color: "#FFEB3B" };      // yellow
-  return { band: "Low/No Risk", color: "#43A047" };                         // green
-}
+
 
 // -------------------- Risk scoring used by zones & planes --------------------
 const setRiskCounter = (temerature, windSpeed, windGusts, precipitationType) => {
@@ -305,10 +300,10 @@ export default function MyMap({ filters = {} }) {
     // Show demo airports under planes
     if (SHOW_DEMO_AIRPORTS) {
       const demoAirportsLayer = L.layerGroup();
-      DEMO_AIRPORTS.forEach((a) => {
-        L.marker([a.lat, a.lon], { icon: airportIcon, zIndexOffset: -50 })
+      DEMO_AIRPORTS.forEach((airport) => {
+        L.marker([airport.lat, airport.lon], { icon: airportIcon, zIndexOffset: -50 })
           .addTo(demoAirportsLayer)
-          .bindPopup(`<b>${a.code}</b><br>${a.name}`);
+          .bindPopup(`<b>${airport.code}</b><br>${airport.name}`);
       });
       demoAirportsLayer.addTo(map);
       airportsLayerRef.current = demoAirportsLayer;
