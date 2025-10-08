@@ -582,7 +582,7 @@ export default function MyMap({ filters = {} }) {
               {
                 fillColor: riskColor,
                 fillOpacity: 0.5,
-                stroke: true,
+                stroke: false,
               }
             ).addTo(zoneLayer);
           });
