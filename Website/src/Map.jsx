@@ -31,7 +31,9 @@ const DEMO_AIRPORTS = [
   { code: "KMDW", name: "Chicago Midway Airport", lat: 41.7868, lon: -87.7522 },
   { code: "KSDL", name: "Scottsdale Airport", lat: 33.6204, lon: -111.9153 },
   { code: "KEGE", name: "Eagle County Airport", lat: 39.6423, lon: -106.9170 },
-  { code: "LFPG", name: "Paris Charles de Gaulle Airport", lat: 49.0079, lon: 2.5508 }
+  { code: "LFPG", name: "Paris Charles de Gaulle Airport", lat: 49.0079, lon: 2.5508 },
+  { code: "LPPT", name: "Lisbon Humberto Delgado Airport", lat: 38.7742, lon: -9.1342 },
+  { code: "LIMC", name: "Milan Malpensa Airport", lat: 45.6301, lon: 8.7231 }
 ];
 
 // Small orange dot for airports
@@ -321,8 +323,7 @@ export default function MyMap({ filters = {} }) {
       }
     };
 
-    // make async so we can await risk per route sample
-    const updateAircraft = async (states) => {
+      const updateAircraft = async (states) => {
       const current = new Set();
       const markers = markersRef.current;
       const paths = pathsRef.current;
@@ -351,7 +352,7 @@ export default function MyMap({ filters = {} }) {
         if (flight && !cs.includes(String(flight).trim().toUpperCase())) continue;
         if (typeof latitude !== "number" || typeof longitude !== "number") continue;
 
-        // Color by MAX risk across 3 zones: HERE, MID-ROUTE, DESTINATION
+        //color planes by max risk along the route (current, mid, and destination)
         const heading = true_track || 0;
         const destination = setDestination(heading, latitude, longitude);
         const [destLat, destLon] = destination[0];
@@ -387,7 +388,7 @@ export default function MyMap({ filters = {} }) {
               <strong>Speed:</strong> ${velocity ? msToKnots(velocity) + " kts" : "Unknown"}<br>
               <strong>Heading:</strong> ${Math.round(heading)}°<br>
               <div class="Risk-Flight-Details" style="margin-top:4px;">
-                <strong>Route risk (max of here/mid/dest):</strong> ${band} (score: ${points})
+                <strong>Route risk:</strong> ${band} (score: ${points})
                 <span style="
                   display:inline-block;width:12px;height:12px;border-radius:50%;
                   background-color:${color};margin:0 5px;vertical-align:middle;
