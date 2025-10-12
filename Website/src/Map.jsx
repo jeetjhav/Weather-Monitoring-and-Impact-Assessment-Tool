@@ -231,9 +231,13 @@ async function getRiskAtPoint(lat, lon) {
 }
 
 // Guess destination by closest demo airport
-const setDestination = (heading, latitude, longitude) => {
+const setDestination = (heading, latitude, longitude, groundedStatus) => {
   let setdest = [[39.998, -82.891], "columbus"]; // default
   let dist = 1e9;
+   //if a flight is grounded, set the destination to its current loacation
+  if (groundedStatus === true){
+    return setdest = [[latitude, longitude], "Grounded Area"]; //The flight is not at a recognized airport, but it is clearly landed. 
+  }
   DEMO_AIRPORTS.forEach((airport) => {
     const d = (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2;
     if (d < dist) {
@@ -354,7 +358,7 @@ export default function MyMap({ filters = {} }) {
 
         //color planes by max risk along the route (current, mid, and destination)
         const heading = true_track || 0;
-        const destination = setDestination(heading, latitude, longitude);
+        const destination = setDestination(heading, latitude, longitude, on_ground);
         const [destLat, destLon] = destination[0];
 
         const routeBearing = bearingBetween(latitude, longitude, destLat, destLon);
