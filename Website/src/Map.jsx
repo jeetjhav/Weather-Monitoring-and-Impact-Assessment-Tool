@@ -104,7 +104,7 @@ const setRiskCounter = (temerature, windSpeed, windGusts, precipitationType) => 
 
   if (precipitationType === "Rain") count++; 
   else if (precipitationType === "Heavy rain", "Drizzle") count += 3;
-  else if (["Sleet", "Snow", "Freezing Rain", "Thunderstorm","Tornado", ].includes(precipitationType)) count += 5;
+  else if (["Sleet", "Snow", "Freezing Rain", "Thunderstorm","Tornado", "Squall" ].includes(precipitationType)) count += 5;
   else if (precipitationType === "Hail") count += 8;
 
   return count;
