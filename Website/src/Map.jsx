@@ -117,6 +117,7 @@ const setRiskColor = (riskCount) => {
   return "#00ff00";                                        // green
 };
 
+
 // -------------------- ALIGN PLANE SAMPLING WITH ZONE GRID --------------------
 
 // Which zone region a point falls in (origin + size)
@@ -253,7 +254,10 @@ const createAircraftIcon = (heading, color = "#43A047") =>
   L.divIcon({
     className: "aircraft-marker",
     html: `
-      <div style="transform: rotate(${heading || 0}deg); width: 25px; height: 25px;">
+      <div style="transform: rotate(${heading || 0}deg);
+      width: 25px;
+      height: 25px;
+      filter: drop-shadow(0 0 8px rgba(0,0,0,0.9));">
         <svg width="25" height="25" viewBox="0 0 25 25" fill="${color}" xmlns="http://www.w3.org/2000/svg">
           <path d="M9.02999 21.69L11.36 19.73C11.71 19.43 12.29 19.43 12.64 19.73L14.97 21.69C15.51 21.96 16.17 21.69 16.37 21.11L16.81 19.78C16.92 19.46 16.81 18.99 16.57 18.75L14.3 16.47C14.13 16.31 14 15.99 14 15.76V12.91C14 12.49 14.31 12.29 14.7 12.45L19.61 14.57C20.38 14.9 21.01 14.49 21.01 13.65V12.36C21.01 11.69 20.51 10.92 19.89 10.66L14.3 8.25C14.14 8.18 14 7.97 14 7.79V4.79C14 3.85 13.31 2.74 12.47 2.31c-.3-.15-.65-.15-.95 0-.84.43-1.53 1.55-1.53 2.49V7.8c0 .18-.14.39-.3.46L4.11 10.67C3.49 10.92 2.99 11.69 2.99 12.36v1.29c0 .84.63 1.25 1.4.92l4.91-2.12c.38-.17.7.04.7.47v2.85c0 .23-.13.55-.29.71l-2.27 2.28c-.24.24-.35.71-.24 1.02l.44 1.33c.18.58.84.85 1.35.58Z"/>
         </svg>
@@ -387,17 +391,17 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
       airportsLayerRef.current = demoAirportsLayer;
     }
 
-    const fakeRiskZone=()=>{
-      return L.circle([24.245086, -74.936753],{
-        color: 'red',
-        fillColor: '#f03',
-        fillOpacity: .5,
-        radius: 500000
-      });
-    };
+    // const fakeRiskZone=()=>{
+    //   return L.circle([24.245086, -74.936753],{
+    //     color: 'red',
+    //     fillColor: '#f03',
+    //     fillOpacity: .5,
+    //     radius: 500000
+    //   });
+    //};
     // call the fake zone
-    const fakeZone = fakeRiskZone();
-    fakeZone.addTo(map);
+    //const fakeZone = fakeRiskZone();
+    //fakeZone.addTo(map);
 
     // make async so we can await risk per callsign
     const updateAircraft = async (states) => {
@@ -669,7 +673,7 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
               ],
               {
                 fillColor: riskColor,
-                fillOpacity: 0.5,
+                fillOpacity: 0.25,
                 stroke: false,
               }
             ).addTo(zoneLayer);
