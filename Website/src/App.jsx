@@ -38,24 +38,7 @@ export default function App() {
   return (
     <div className="App">
       <NavBar />
-      <MyMap 
-        filters={filters} 
-        onZoomToPlane={zoomToPlaneRef}
-        onPlanesUpdate={handlePlanesUpdate}
-      />
-      <FilterDrawer 
-        onApply={(f) => setFilters(f)} 
-        onTodayDateSelected={handleTodayDateSelected}
-      />
-      <PlaneCardsDrawer 
-        isOpen={showPlaneCards} 
-        onClose={() => setShowPlaneCards(false)}
-        targetIcao24={targetIcao24}
-        riskZone={riskZone}
-        planesData={planesData}
-        onPlaneCardClick={handlePlaneCardClick}
-      />
-
+      
       <div style={{ padding: "1rem", background: "#eee", display: "flex", gap: "1rem" }}>
         <button onClick={() => setActivePage("map")}>Map View</button>
         <button onClick={() => setActivePage("weather")}>Weather Playback</button>
@@ -63,17 +46,23 @@ export default function App() {
 
       {activePage === "map" ? (
         <>
-          <MyMap filters={filters} onZoomToPlane={zoomToPlaneRef} />
-          <FilterDrawer 
-            onApply={(f) => setFilters(f)} 
-            onTodayDateSelected={handleTodayDateSelected}
-          />
-          <PlaneCardsDrawer 
-            isOpen={showPlaneCards} 
-            onClose={() => setShowPlaneCards(false)}
-            targetIcao24={targetIcao24}
-            onPlaneCardClick={handlePlaneCardClick}
-          />
+        <MyMap 
+        filters={filters} 
+        onZoomToPlane={zoomToPlaneRef}
+        onPlanesUpdate={handlePlanesUpdate}
+        />
+        <FilterDrawer 
+        onApply={(f) => setFilters(f)} 
+        onTodayDateSelected={handleTodayDateSelected}
+        />
+        <PlaneCardsDrawer 
+        isOpen={showPlaneCards} 
+        onClose={() => setShowPlaneCards(false)}
+        targetIcao24={targetIcao24}
+        riskZone={riskZone}
+        planesData={planesData}
+        onPlaneCardClick={handlePlaneCardClick}
+        />
         </>
 
       ) : 
