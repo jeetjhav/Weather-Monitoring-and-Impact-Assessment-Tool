@@ -10,13 +10,14 @@ export default function App() {
   const [filters, setFilters] = useState({ date: "", time: "", icao24: "" });
   const [showPlaneCards, setShowPlaneCards] = useState(false);
   const [targetIcao24, setTargetIcao24] = useState("");
+  const [riskZone, setRiskZone] = useState("all");
   
-  // Create a ref to hold the zoomToPlane function from Map component
   const zoomToPlaneRef = useRef(null);
 
-  const handleTodayDateSelected = (isToday, icao24) => {
+  const handleTodayDateSelected = (isToday, icao24, riskZoneFilter) => {
     setShowPlaneCards(isToday);
     setTargetIcao24(icao24 || "");
+    setRiskZone(riskZoneFilter || "all");
   };
 
   const handlePlaneCardClick = (icao24) => {
@@ -39,6 +40,7 @@ export default function App() {
         isOpen={showPlaneCards} 
         onClose={() => setShowPlaneCards(false)}
         targetIcao24={targetIcao24}
+        riskZone={riskZone}
         onPlaneCardClick={handlePlaneCardClick}
       />
     </div>

@@ -3,11 +3,15 @@ import "./filter-drawer.css";
 
 export default function FilterDrawer({ onApply, onTodayDateSelected }) {
   const [open, setOpen] = useState(false);
-  const [date, setDate]   = useState("");
-  const [time, setTime]   = useState("");
-  const [icao24, setIcao24] = useState("");
+  const [selectedSection, setSelectedSection] = useState("realtime");
+  
+  const [realtimeIcao24, setRealtimeIcao24] = useState("");
+  const [riskZone, setRiskZone] = useState("all");
+  
+  const [historicalDate, setHistoricalDate] = useState("");
+  const [historicalTime, setHistoricalTime] = useState("");
+  const [historicalIcao24, setHistoricalIcao24] = useState("");
 
-  // Helper function to get today's date in YYYY-MM-DD format (local timezone)
   const getTodayDate = () => {
     const today = new Date();
     const year = today.getFullYear();
@@ -17,24 +21,26 @@ export default function FilterDrawer({ onApply, onTodayDateSelected }) {
   };
 
   const apply = () => {
-    // Check if the selected date is today's date when Apply is clicked
-    const todayDate = getTodayDate();
-    const isToday = date === todayDate;
-    
-    onApply?.({ date, time, icao24 });
-    onTodayDateSelected?.(isToday, icao24); // Pass both isToday and icao24
+    if (selectedSection === "realtime") {
+      onTodayDateSelected?.(true, realtimeIcao24, riskZone);
+    } else {
+      onTodayDateSelected?.(false, "", "all");
+    }
     setOpen(false);
   };
 
   const reset = () => {
-    setDate(""); setTime(""); setIcao24("");
-    onApply?.({ date: "", time: "", icao24: "" });
-    onTodayDateSelected?.(false, ""); // Close plane cards drawer when resetting
+    setRealtimeIcao24("");
+    setRiskZone("all");
+    setHistoricalDate("");
+    setHistoricalTime("");
+    setHistoricalIcao24("");
+    setSelectedSection("realtime");
+    onTodayDateSelected?.(false, "", "all");
   };
 
   return (
     <>
-      {/* Right drawer */}
       <div className={`filter-drawer ${open ? "open" : ""}`} role="dialog" aria-modal="true">
         <div className="filter-header">
           <span>Records Filter</span>
@@ -42,34 +48,80 @@ export default function FilterDrawer({ onApply, onTodayDateSelected }) {
         </div>
 
         <div className="filter-body">
-          <label>
-            <div className="filter-label">
-              Date 
-              <button 
-                type="button" 
-                onClick={() => setDate(getTodayDate())} 
-                style={{marginLeft: '8px', fontSize: '12px', padding: '2px 6px', background: '#333', color: '#e0e0e0', border: '1px solid #555', borderRadius: '3px', cursor: 'pointer'}}
-              >
-                Today
-              </button>
+          <div 
+            className={`filter-section ${selectedSection === "realtime" ? "selected" : ""}`}
+            onClick={() => setSelectedSection("realtime")}
+          >
+            <div className="section-header">Real-Time Plane Data</div>
+            <div className="section-content">
+              <label>
+                <div className="filter-label">ICAO 24 #</div>
+                <input
+                  type="text"
+                  placeholder="e.g. a1b2c3"
+                  value={realtimeIcao24}
+                  onChange={(e) => setRealtimeIcao24(e.target.value)}
+                  disabled={selectedSection !== "realtime"}
+                />
+              </label>
+
+              <label>
+                <div className="filter-label">Risk Zone</div>
+                <select
+                  value={riskZone}
+                  onChange={(e) => setRiskZone(e.target.value)}
+                  disabled={selectedSection !== "realtime"}
+                >
+                  <option value="all">All</option>
+                  <option value="green">Green (Low/No Risk)</option>
+                  <option value="yellow">Yellow (Medium Risk)</option>
+                  <option value="orange">Orange (High/Medium Risk)</option>
+                  <option value="red">Red (High Risk)</option>
+                </select>
+              </label>
             </div>
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
+          </div>
 
-          <label>
-            <div className="filter-label">Time</div>
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
-          </label>
+          <div className="section-divider"></div>
 
-          <label>
-            <div className="filter-label">ICAO 24 #</div>
-            <input
-              type="text"
-              placeholder="e.g. a1b2c3"
-              value={icao24}
-              onChange={(e) => setIcao24(e.target.value)}
-            />
-          </label>
+          <div 
+            className={`filter-section ${selectedSection === "historical" ? "selected" : ""}`}
+            onClick={() => setSelectedSection("historical")}
+          >
+            <div className="section-header">Historical Plane Data</div>
+            <div className="section-content">
+              <label>
+                <div className="filter-label">Date</div>
+                <input 
+                  type="date" 
+                  value={historicalDate} 
+                  onChange={(e) => setHistoricalDate(e.target.value)} 
+                  disabled={selectedSection !== "historical"}
+                />
+              </label>
+
+              <label>
+                <div className="filter-label">Time</div>
+                <input 
+                  type="time" 
+                  value={historicalTime} 
+                  onChange={(e) => setHistoricalTime(e.target.value)} 
+                  disabled={selectedSection !== "historical"}
+                />
+              </label>
+
+              <label>
+                <div className="filter-label">ICAO 24 #</div>
+                <input
+                  type="text"
+                  placeholder="e.g. a1b2c3"
+                  value={historicalIcao24}
+                  onChange={(e) => setHistoricalIcao24(e.target.value)}
+                  disabled={selectedSection !== "historical"}
+                />
+              </label>
+            </div>
+          </div>
         </div>
 
         <div className="filter-footer">
@@ -78,7 +130,6 @@ export default function FilterDrawer({ onApply, onTodayDateSelected }) {
         </div>
       </div>
 
-      {/* Floating action button */}
       <button
         className={`filter-fab ${open ? "hidden" : ""}`}
         aria-label="Open filters"
@@ -87,7 +138,6 @@ export default function FilterDrawer({ onApply, onTodayDateSelected }) {
         +
       </button>
 
-      {/* click-away backdrop */}
       {open && <div className="filter-backdrop" onClick={() => setOpen(false)} />}
     </>
   );
