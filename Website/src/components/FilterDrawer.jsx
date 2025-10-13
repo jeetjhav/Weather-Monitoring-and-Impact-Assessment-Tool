@@ -55,10 +55,10 @@ export default function FilterDrawer({ onApply, onTodayDateSelected }) {
             <div className="section-header">Real-Time Plane Data</div>
             <div className="section-content">
               <label>
-                <div className="filter-label">ICAO 24 #</div>
+                <div className="filter-label">Callsign / ICAO 24 #</div>
                 <input
                   type="text"
-                  placeholder="e.g. a1b2c3"
+                  placeholder="e.g. EJA123 or a1b2c3"
                   value={realtimeIcao24}
                   onChange={(e) => setRealtimeIcao24(e.target.value)}
                   disabled={selectedSection !== "realtime"}
@@ -111,10 +111,10 @@ export default function FilterDrawer({ onApply, onTodayDateSelected }) {
               </label>
 
               <label>
-                <div className="filter-label">ICAO 24 #</div>
+                <div className="filter-label">Callsign / ICAO 24 #</div>
                 <input
                   type="text"
-                  placeholder="e.g. a1b2c3"
+                  placeholder="e.g. EJA123 or a1b2c3"
                   value={historicalIcao24}
                   onChange={(e) => setHistoricalIcao24(e.target.value)}
                   disabled={selectedSection !== "historical"}

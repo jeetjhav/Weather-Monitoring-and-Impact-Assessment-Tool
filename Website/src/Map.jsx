@@ -267,11 +267,11 @@ const createAircraftIcon = (heading, color = "#43A047") =>
     iconAnchor: [10, 10],
   });
 
-export default function MyMap({ filters = {}, onZoomToPlane }) {
+export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   const { flight = "" } = filters;
 
   const [isOpen, setIsOpen] = useState(false);
-  const [mapType, setMapType] = useState("satellite"); // 'satellite' | 'weather' | 'zone'
+  const [mapType, setMapType] = useState("satellite");
   const [activeWeatherLayers, setActiveWeatherLayers] = useState([]);
 
   const mapDivRef = useRef(null);
@@ -403,11 +403,11 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
     //const fakeZone = fakeRiskZone();
     //fakeZone.addTo(map);
 
-    // make async so we can await risk per callsign
     const updateAircraft = async (states) => {
       const current = new Set();
       const markers = markersRef.current;
       const paths = pathsRef.current;
+      const planesData = [];
 
       for (const s of states) {
         const [
@@ -455,6 +455,24 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
 
         current.add(icao24);
         const pos = [latitude, longitude];
+
+        planesData.push({
+          icao24,
+          callsign: cs,
+          origin_country: origin_country || "Unknown",
+          region: getNetJetsRegion(cs),
+          status: on_ground ? "On Ground" : "Airborne",
+          altitude_ft: baro_altitude ? metersToFeet(baro_altitude) : null,
+          speed_kts: velocity ? msToKnots(velocity) : null,
+          heading: Math.round(heading),
+          latitude,
+          longitude,
+          last_contact,
+          riskPoints: points,
+          riskBand: band,
+          riskColor: color,
+          destination: destination[1],
+        });
 
         const popup = `
           <div class="flight-info">
@@ -524,7 +542,6 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
         }
       }
 
-      // Remove stale planes
       Object.keys(markers).forEach((id) => {
         if (!current.has(id)) {
           map.removeLayer(markers[id]);
@@ -537,6 +554,10 @@ export default function MyMap({ filters = {}, onZoomToPlane }) {
           delete paths[id];
         }
       });
+
+      if (onPlanesUpdate) {
+        onPlanesUpdate(planesData);
+      }
     };
 
     // Store updateAircraft function so zoomToPlane can access it

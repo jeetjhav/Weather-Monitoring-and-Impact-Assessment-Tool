@@ -11,8 +11,13 @@ export default function App() {
   const [showPlaneCards, setShowPlaneCards] = useState(false);
   const [targetIcao24, setTargetIcao24] = useState("");
   const [riskZone, setRiskZone] = useState("all");
+  const [planesData, setPlanesData] = useState([]);
   
   const zoomToPlaneRef = useRef(null);
+
+  const handlePlanesUpdate = (planes) => {
+    setPlanesData(planes);
+  };
 
   const handleTodayDateSelected = (isToday, icao24, riskZoneFilter) => {
     setShowPlaneCards(isToday);
@@ -31,7 +36,11 @@ export default function App() {
   return (
     <div className="App">
       <NavBar />
-      <MyMap filters={filters} onZoomToPlane={zoomToPlaneRef} />
+      <MyMap 
+        filters={filters} 
+        onZoomToPlane={zoomToPlaneRef}
+        onPlanesUpdate={handlePlanesUpdate}
+      />
       <FilterDrawer 
         onApply={(f) => setFilters(f)} 
         onTodayDateSelected={handleTodayDateSelected}
@@ -41,6 +50,7 @@ export default function App() {
         onClose={() => setShowPlaneCards(false)}
         targetIcao24={targetIcao24}
         riskZone={riskZone}
+        planesData={planesData}
         onPlaneCardClick={handlePlaneCardClick}
       />
     </div>
