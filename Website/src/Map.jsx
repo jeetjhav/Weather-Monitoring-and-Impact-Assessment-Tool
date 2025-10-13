@@ -15,7 +15,7 @@ L.Marker.prototype.options.icon = L.icon({
   iconAnchor: [12, 41],
 });
 
-// --- Demo airports (hardcoded) ---
+// Demo airports (hardcoded)
 const SHOW_DEMO_AIRPORTS = true;
 const DEMO_AIRPORTS = [
   { code: "KCMH", name: "Columbus (NetJets HQ)", lat: 39.998, lon: -82.891 },
@@ -83,7 +83,7 @@ const getNetJetsRegion = (cs) => {
 
 
 
-// -------------------- Risk scoring used by zones & planes --------------------
+// Risk scoring used by zones & planes 
 const setRiskCounter = (temerature, windSpeed, windGusts, precipitationType) => {
   const tempCelsius = temerature - 273.15;
   let count = 0;
@@ -118,7 +118,7 @@ const setRiskColor = (riskCount) => {
 };
 
 
-// -------------------- ALIGN PLANE SAMPLING WITH ZONE GRID --------------------
+
 
 // Which zone region a point falls in (origin + size)
 function regionForPoint(lat, lon) {
@@ -142,7 +142,7 @@ function regionForPoint(lat, lon) {
   return { minLat: 0, minLon: 0, size: 5 };
 }
 
-// Snap to the *zone’s* grid center using that region’s origin
+// Snap to the zone’s grid center using that region’s origin
 function snapToZoneGridCenter(lat, lon, { minLat, minLon, size }) {
   const latIdx = Math.round((lat - minLat) / size);
   const lonIdx = Math.round((lon - minLon) / size);
@@ -379,16 +379,44 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
 
     baseRef.current = buildBaseLayer(mapType).addTo(map);
 
+    let airportTimer = null;
+
     // Show demo airports under planes
+    // Airport markers with risk popups
     if (SHOW_DEMO_AIRPORTS) {
-      const demoAirportsLayer = L.layerGroup();
-      DEMO_AIRPORTS.forEach((airport) => {
-        L.marker([airport.lat, airport.lon], { icon: airportIcon, zIndexOffset: -50 })
-          .addTo(demoAirportsLayer)
-          .bindPopup(`<b>${airport.code}</b><br>${airport.name}`);
-      });
-      demoAirportsLayer.addTo(map);
+      const demoAirportsLayer = L.layerGroup().addTo(map);
       airportsLayerRef.current = demoAirportsLayer;
+
+      async function renderAirports() {
+        demoAirportsLayer.clearLayers();
+
+        for (const airport of DEMO_AIRPORTS) {
+          const { color, band, points} = await getRiskAtPoint(airport.lat, airport.lon);
+
+          const setPopupContent =  `
+            <div style="font-family:Arial, sans-serif; line-height:1.4;">
+              <strong>${airport.code}</strong><br>
+              ${airport.name}<br>
+              <div style="margin-top:6px;">
+                <strong>Risk:</strong> ${band} (score: ${points})
+                <span style="
+                  display:inline-block;width:12px;height:12px;border-radius:50%;
+                  background-color:${color};border:1px solid #000;margin-left:6px;
+                  vertical-align:middle;
+                "></span>
+              </div>
+            </div>
+          `;
+          
+          L.marker([airport.lat, airport.lon], { icon: airportIcon, zIndexOffset: -50 })
+            .addTo(demoAirportsLayer)
+            .bindPopup(setPopupContent);
+        }
+        
+      }
+
+      renderAirports();
+      airportTimer = setInterval(renderAirports, 90_000); // refresh every 90sec
     }
 
     // const fakeRiskZone=()=>{
@@ -581,6 +609,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
 
     return () => {
       clearInterval(timerRef.current);
+      if (airportTimer) clearInterval(airportTimer);
       Object.values(markersRef.current).forEach((m) => map.removeLayer(m));
       Object.values(pathsRef.current).forEach((p) => map.removeLayer(p));
       Object.values(destinationPathRef.current).forEach((p) => map.removeLayer(p));
@@ -589,10 +618,8 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       destinationPathRef.current = {};
       map.remove();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []); // init once
-
-  // Swap basemap when mapType changes (and clear weather if leaving it)
+  }, []); // init once  
+    // Swap basemap when mapType changes (and clear weather if leaving it)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
