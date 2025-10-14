@@ -319,6 +319,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   const [isOpen, setIsOpen] = useState(false);
   const [mapType, setMapType] = useState("satellite");
   const [activeWeatherLayers, setActiveWeatherLayers] = useState([]);
+  const [hasRisky, setHasRisky] = useState(false);
 
   const mapDivRef = useRef(null);
   const mapRef = useRef(null);
@@ -678,6 +679,12 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
         }
       });
 
+      // Alert if planes are orange or red
+      const anyRisky = planesData.some(
+        (p) => p.riskColor === "#ff8c00" || p.riskColor === "#ff0000"
+      );
+      setHasRisky(anyRisky);
+
       if (onPlanesUpdate) {
         onPlanesUpdate(planesData);
       }
@@ -923,6 +930,14 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
         </button>
       </div>
 
+      {/* Risk alert */}
+       {hasRisky && (
+        <div className="risk-alert">
+           ⚠️ Weather risk detected on active flights
+        </div>
+      )}
+
+          
       {/* Weather controls only on Weather map */}
       {mapType === "weather" && (
         <div className="weather-controls">
