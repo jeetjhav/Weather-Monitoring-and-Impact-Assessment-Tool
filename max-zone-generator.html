@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Max Detail Zone</title>
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    />
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        overflow: hidden;
+      }
+
+      #map {
+        width: 100vw;
+        height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="map"></div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+      const OPENWEATHER_API_KEY = "b0719be4bbe6d169ce11f68da94c9e35";
+
+      // risk calculation function from Map.jsx
+      const setRiskCounter = (
+        temperature,
+        windSpeed,
+        windGusts,
+        precipitationType
+      ) => {
+        const tempCelsius = temperature - 273.15;
+        let count = 0;
+
+        if (tempCelsius >= 5 && tempCelsius <= 36) count++;
+        else if (tempCelsius > 36 && tempCelsius <= 41) count += 3;
+        else if (
+          (tempCelsius >= 41 && tempCelsius <= 48) ||
+          (tempCelsius >= -20 && tempCelsius <= 5)
+        )
+          count += 5;
+        else if (tempCelsius < -20 || tempCelsius > 48) count += 8;
+
+        if (windSpeed < 8) count++;
+        else if (windSpeed < 13) count += 3;
+        else if (windSpeed < 18) count += 5;
+        else count += 8;
+
+        if (windGusts < 5) count++;
+        else if (windGusts <= 8) count += 3;
+        else if (windGusts <= 13) count += 5;
+        else count += 8;
+
+        if (["Rain", "drizzle"].includes(precipitationType)) count++;
+        else if (precipitationType === "Heavy rain") count += 3;
+        else if (
+          [
+            "Sleet",
+            "Snow",
+            "Freezing Rain",
+            "Thunderstorm",
+            "Tornado",
+            "Squall",
+          ].includes(precipitationType)
+        )
+          count += 5;
+        else if (precipitationType === "Hail") count += 8;
+
+        return count;
+      };
+
+      const setRiskColor = (riskCount) => {
+        if (riskCount > 11) return "#ff0000";
+        if (riskCount >= 8 && riskCount <= 11) return "#ff8c00";
+        if (riskCount >= 4 && riskCount <= 7) return "#ffff00";
+        return "#00ff00";
+      };
+
+      // center map on US
+      const map = L.map("map").setView([37.5, -95.5], 5);
+
+      // map base layer
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap contributors",
+        maxZoom: 18,
+      }).addTo(map);
+
+      const zoneLayer = L.layerGroup().addTo(map);
+
+      // zone generation function from Map.jsx
+      const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
+        const points = [];
+        for (let lat = minLat; lat <= maxLat; lat += size) {
+          for (let lon = minLon; lon <= maxLon; lon += size) {
+            points.push([lat, lon]);
+          }
+        }
+
+        totalCalls = points.length;
+
+        const radius = size / 2.0;
+
+        points.forEach((point, index) => {
+          // Remove the setTimeout wrapper entirely
+          const weatherCall = `https://api.openweathermap.org/data/2.5/weather?lat=${point[0]}&lon=${point[1]}&appid=${OPENWEATHER_API_KEY}`;
+
+          fetch(weatherCall)
+            .then((res) => res.json())
+            .then((data) => {
+              const temperatureK = data.main?.temp || 288;
+              const windSpeed = data.wind?.speed || 0;
+              const windGusts = data.wind?.gust || 0;
+              const precipitationType = data.weather?.[0]?.main || "Clear";
+
+              const riskCount = setRiskCounter(
+                temperatureK,
+                windSpeed,
+                windGusts,
+                precipitationType
+              );
+              const riskColor = setRiskColor(riskCount);
+
+              L.polygon(
+                [
+                  [point[0] - radius, point[1] + radius],
+                  [point[0] + radius, point[1] + radius],
+                  [point[0] + radius, point[1] - radius],
+                  [point[0] - radius, point[1] - radius],
+                ],
+                {
+                  fillColor: riskColor,
+                  fillOpacity: 0.25,
+                  stroke: true,
+                  color: "#000000",
+                  weight: 1,
+                  opacity: 0.8,
+                }
+              ).addTo(zoneLayer);
+
+              completedCalls++;
+            })
+            .catch((error) => {
+              console.error(`Error fetching weather for ${point}:`, error);
+              completedCalls++;
+            });
+        });
+      };
+
+      // generate max zones
+      const maxDetailSize = 1.2;
+
+      // focus on the US
+      zonePointMatrix(49, 26, -67, -124, maxDetailSize);
+    </script>
+  </body>
+</html>
