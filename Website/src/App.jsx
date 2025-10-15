@@ -6,6 +6,7 @@ import MyMap from "./Map.jsx";
 import FilterDrawer from "./components/FilterDrawer.jsx";
 import PlaneCardsDrawer from "./components/PlaneCardsDrawer.jsx";
 import WeatherPlayBack from "./components/weatherPlayback.jsx";
+import HistoricalFlightPlayback from "./components/HistoricalFlightsPlayback.jsx";
 
 export default function App() {
   const [filters, setFilters] = useState({ date: "", time: "", icao24: "" });
@@ -42,37 +43,34 @@ export default function App() {
       <div style={{ padding: "1rem", background: "#eee", display: "flex", gap: "1rem" }}>
         <button onClick={() => setActivePage("map")}>Map View</button>
         <button onClick={() => setActivePage("weather")}>Weather Playback</button>
+        <button onClick={() => setActivePage("historical")}>Historical Flight</button>
       </div>
 
       {activePage === "map" ? (
         <>
-        <MyMap 
-        filters={filters} 
-        onZoomToPlane={zoomToPlaneRef}
-        onPlanesUpdate={handlePlanesUpdate}
-        />
-        <FilterDrawer 
-        onApply={(f) => setFilters(f)} 
-        onTodayDateSelected={handleTodayDateSelected}
-        />
-        <PlaneCardsDrawer 
-        isOpen={showPlaneCards} 
-        onClose={() => setShowPlaneCards(false)}
-        targetIcao24={targetIcao24}
-        riskZone={riskZone}
-        planesData={planesData}
-        onPlaneCardClick={handlePlaneCardClick}
-        />
+          <MyMap 
+            filters={filters} 
+            onZoomToPlane={zoomToPlaneRef}
+            onPlanesUpdate={handlePlanesUpdate}
+          />
+          <FilterDrawer 
+            onApply={(f) => setFilters(f)} 
+            onTodayDateSelected={handleTodayDateSelected}
+          />
+          <PlaneCardsDrawer 
+            isOpen={showPlaneCards} 
+            onClose={() => setShowPlaneCards(false)}
+            targetIcao24={targetIcao24}
+            riskZone={riskZone}
+            planesData={planesData}
+            onPlaneCardClick={handlePlaneCardClick}
+          />
         </>
-
-      ) : 
-      //Weather play back component
-      (
+      ) : activePage === "weather" ? (
         <WeatherPlayBack />
-      )
-      }
-
+      ) : activePage === "historical" ? (
+        <HistoricalFlightPlayback />
+      ) : null}
     </div>
   );
 }
-
