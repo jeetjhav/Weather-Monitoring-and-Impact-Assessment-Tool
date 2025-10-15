@@ -38,7 +38,7 @@ export default function App() {
   return (
     <div className="App">
       <NavBar />
-      
+
       <div style={{ padding: "1rem", background: "#eee", display: "flex", gap: "1rem" }}>
         <button onClick={() => setActivePage("map")}>Map View</button>
         <button onClick={() => setActivePage("weather")}>Weather Playback</button>
