@@ -242,6 +242,7 @@ const CACHE_TTL_MS = 120_000;
 async function getRiskAtPoint(lat, lon) {
   const cfg = regionForPoint(lat, lon); // { minLat, minLon, size }
   const { lat: gLat, lon: gLon } = snapToZoneGridCenter(lat, lon, cfg);
+  //store the snapped location of a grid center. 
   const key = `${gLat.toFixed(2)},${gLon.toFixed(2)},${cfg.size}`;
   const hit = aheadRiskCache.get(key);
   if (hit && Date.now() - hit.ts < CACHE_TTL_MS) return hit;
@@ -268,7 +269,7 @@ async function getRiskAtPoint(lat, lon) {
         ? "Medium"
         : "Low/No";
 
-    const val = { color, band, points, ts: Date.now(), gLat, gLon };
+    const val = { color, band, points, ts: Date.now(), gLat, gLon, tempK, wind, gust, precip };
     aheadRiskCache.set(key, val);
     return val;
   } catch {
@@ -560,15 +561,21 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           getRiskAtPoint(midPt.lat, midPt.lon),
           getRiskAtPoint(destLat, destLon),
         ]);
-
+        //
         const worst = [hereRisk, midRisk, destRisk].reduce((a, b) =>
           b.points >= a.points ? b : a
         );
         const { points, band, color } = worst;
+        //of the worst point. The values of the risk parameters is returned
+        const worstTempC = (worst.tempK - 273.15).toFixed(2);
+        
+        const worstWindSpeed = worst.wind;
+        const worstWindGust = worst.gust;
+        const worstPercipitation = worst.precipitationType;
 
         current.add(icao24);
         const pos = [latitude, longitude];
-
+       
         planesData.push({
           icao24,
           callsign: cs,
@@ -605,12 +612,20 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
                 velocity ? msToKnots(velocity) + " kts" : "Unknown"
               }<br>
               <strong>Heading:</strong> ${Math.round(heading)}°<br>
+
               <div class="Risk-Flight-Details" style="margin-top:4px;">
                 <strong>Route risk:</strong> ${band} (score: ${points})
                 <span style="
                   display:inline-block;width:12px;height:12px;border-radius:50%;
                   background-color:${color};margin:0 5px;vertical-align:middle;
                 "></span>
+                <br>
+                <div style ="font-size: 12px;">
+                Temperature: ${worstTempC} °C <br>
+                WindSpeed: ${worstWindSpeed} m/s <br>
+                WindGust: ${worstWindGust} m/s <br>
+                Percipitation: ${worstPercipitation}<br>
+                </div>
               </div>
             </div>
           </div>
