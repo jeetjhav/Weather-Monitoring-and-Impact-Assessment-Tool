@@ -1,0 +1,124 @@
+.flight-playback-container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.flight-playback-header {
+    padding: 1rem;
+    background: #2c3e50;
+    color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.flight-playback-header h2 {
+    margin: 0 0 1rem 0;
+}
+
+.flight-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.flight-input {
+    padding: 0.5rem;
+    border-radius: 4px;
+    border: none;
+    min-width: 200px;
+}
+
+.speed-select {
+    padding: 0.5rem;
+    border-radius: 4px;
+    border: none;
+}
+
+.btn {
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.btn-primary {
+    background: #3498db;
+}
+
+.btn-success {
+    background: #27ae60;
+    min-width: 100px;
+    padding: 0.5rem 1.5rem;
+}
+
+.btn-secondary {
+    background: #95a5a6;
+}
+
+.playback-controls {
+    margin-bottom: 1rem;
+}
+
+.playback-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.playback-counter {
+    margin-left: 1rem;
+}
+
+.playback-slider {
+    width: 100%;
+    cursor: pointer;
+}
+
+.info-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    background: #34495e;
+    padding: 1rem;
+    border-radius: 4px;
+}
+
+.risk-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-left: 5px;
+    vertical-align: middle;
+}
+
+.error-message {
+    color: #e74c3c;
+    background: #fadbd8;
+    padding: 0.5rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+}
+
+.map-container {
+    flex: 1;
+}
+
+.flight-popup {
+    min-width: 200px;
+}
+
+.aircraft-marker {
+    background: transparent !important;
+    border: none !important;
+}
