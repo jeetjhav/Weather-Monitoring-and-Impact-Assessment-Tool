@@ -555,23 +555,37 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           routeBearing,
           routeDistanceKm / 2
         );
-
+        
         const [hereRisk, midRisk, destRisk] = await Promise.all([
           getRiskAtPoint(latitude, longitude),
           getRiskAtPoint(midPt.lat, midPt.lon),
           getRiskAtPoint(destLat, destLon),
         ]);
-        //
+        
         const worst = [hereRisk, midRisk, destRisk].reduce((a, b) =>
           b.points >= a.points ? b : a
         );
         const { points, band, color } = worst;
-        //of the worst point. The values of the risk parameters is returned
-        const worstTempC = (worst.tempK - 273.15).toFixed(2);
         
-        const worstWindSpeed = worst.wind;
-        const worstWindGust = worst.gust;
-        const worstPercipitation = worst.precipitationType;
+        const riskPoints = [hereRisk, midRisk, destRisk];
+        let tempList = [];
+        let windSpeedList =[];
+        let windGustList=[];
+        let precipSet = new Set();
+        riskPoints.forEach((riskPoint) => {
+          //gather each points parameter in an array, take the maximum
+          tempList.push((riskPoint.tempK - 273.15).toFixed(2));
+          windSpeedList.push(riskPoint.wind);
+          windGustList.push(riskPoint.gust);
+          //store the percipitation into a set
+          //What weather will the flight encounter (no repeats)
+          if (riskPoint.precip) precipSet.add(riskPoint.precip);
+        });
+        //what is the critical factors for the flight 
+        const worstTempC = Math.max(...tempList);
+        const worstWindSpeed = Math.max(...windSpeedList);
+        const worstWindGust = Math.max(...windGustList)
+        const worstPercipitation = [...precipSet];  //an array of percipitation encountered. 
 
         current.add(icao24);
         const pos = [latitude, longitude];
