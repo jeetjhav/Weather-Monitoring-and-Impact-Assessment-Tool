@@ -56,12 +56,13 @@ const DEMO_AIRPORTS = [
   { code: "LIMC", name: "Milan Malpensa Airport", lat: 45.6301, lon: 8.7231 },
 ];
 
-// Small orange dot for airports
-const airportIcon = L.divIcon({
+// Small dot for airports
+const makeairportIcon = (hex) =>
+  L.divIcon({
   className: "airport-dot",
   html: `<div style="
     width:12px;height:12px;border-radius:50%;
-    background:#8B4513;border:2px solid #000;box-shadow:0 0 2px rgba(0,0,0,.4);
+    background:${hex};border:2px solid #000;box-shadow:0 0 2px rgba(0,0,0,.4);
   "></div>`,
   iconSize: [12, 12],
   iconAnchor: [6, 6],
@@ -469,7 +470,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           `;
 
           L.marker([airport.lat, airport.lon], {
-            icon: airportIcon,
+            icon: makeairportIcon(color),
             zIndexOffset: -50,
           })
             .addTo(demoAirportsLayer)
