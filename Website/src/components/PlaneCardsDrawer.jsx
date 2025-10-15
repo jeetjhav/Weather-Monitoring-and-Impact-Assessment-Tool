@@ -1,113 +1,50 @@
 import { useState, useEffect } from "react";
 import "./plane-cards-drawer.css";
 
-// Helper functions (same as in Map.jsx)
-const msToKnots = (ms) => Math.round(ms * 1.94384);
-const metersToFeet = (m) => Math.round(m * 3.28084);
-
-const getNetJetsRegion = (cs) => {
-  if (!cs) return "NetJets (Unknown Region)";
-  if (cs.startsWith("EJA")) return "NetJets US";
-  if (cs.startsWith("NJE")) return "NetJets Europe";
-  if (cs.startsWith("NJU")) return "NetJets UK";
-  if (cs.startsWith("NEJ")) return "NetJets China";
-  return "NetJets (Unknown Region)";
+const getRiskZone = (riskPoints) => {
+  if (riskPoints > 11) return "red";
+  if (riskPoints >= 8 && riskPoints <= 11) return "orange";
+  if (riskPoints >= 4 && riskPoints <= 7) return "yellow";
+  return "green";
 };
 
-export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24, onPlaneCardClick }) {
+export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24, riskZone, planesData, onPlaneCardClick }) {
   const [planes, setPlanes] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
   const [icaoError, setIcaoError] = useState(false);
 
-  // API endpoint (same as Map.jsx)
-  const API = import.meta.env.VITE_API_BASE_URL || "http://localhost:3001";
-  const PROXY_URL = `${API}/api/flights`;
-
-  // Fetch plane data when drawer opens or targetIcao24 changes
   useEffect(() => {
-    if (isOpen) {
-      fetchPlaneData();
+    if (!isOpen || !planesData) {
+      return;
     }
-  }, [isOpen, targetIcao24]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fetchPlaneData = async () => {
-    setLoading(true);
-    setError(null);
+    filterPlanes();
+  }, [isOpen, targetIcao24, riskZone, planesData]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const filterPlanes = () => {
     setIcaoError(false);
     
-    try {
-      const response = await fetch(PROXY_URL);
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      
-      const data = await response.json();
-      const states = data.states || [];
-      
-      // Filter and process NetJets planes
-      let netJetsPlanes = states
-        .filter(state => {
-          const callsign = state[1];
-          if (!callsign) return false;
-          const cs = callsign.trim().toUpperCase();
-          return ["EJA", "NJE", "NJU", "NEJ"].some(prefix => cs.startsWith(prefix));
-        })
-        .map(state => {
-          const [
-            icao24,
-            callsign,
-            origin_country,
-            time_position,
-            last_contact,
-            longitude,
-            latitude,
-            baro_altitude,
-            on_ground,
-            velocity,
-            true_track,
-            vertical_rate,
-          ] = state;
+    let filteredPlanes = [...planesData];
 
-          return {
-            icao24,
-            callsign: callsign?.trim() || "Unknown",
-            origin_country: origin_country || "Unknown",
-            region: getNetJetsRegion(callsign?.trim()),
-            status: on_ground ? "On Ground" : "Airborne",
-            altitude_ft: baro_altitude ? metersToFeet(baro_altitude) : null,
-            speed_kts: velocity ? msToKnots(velocity) : null,
-            heading: true_track ? Math.round(true_track) : 0,
-            latitude,
-            longitude,
-            last_contact,
-          };
-        })
-        .filter(plane => plane.latitude && plane.longitude); // Only include planes with valid coordinates
-
-      // Handle ICAO 24 filtering
-      if (targetIcao24 && targetIcao24.trim() !== "") {
-        const targetIcao = targetIcao24.trim().toLowerCase();
-        const filteredPlanes = netJetsPlanes.filter(plane => 
-          plane.icao24 && plane.icao24.toLowerCase() === targetIcao
-        );
-        
-        if (filteredPlanes.length === 0) {
-          // ICAO 24 not found - show error
-          setIcaoError(true);
-          setPlanes([]);
-        } else {
-          // ICAO 24 found - show only that plane
-          setPlanes(filteredPlanes);
-        }
-      } else {
-        // No ICAO 24 filter - show all planes
-        setPlanes(netJetsPlanes);
+    if (targetIcao24 && targetIcao24.trim() !== "") {
+      const searchTerm = targetIcao24.trim().toLowerCase();
+      filteredPlanes = filteredPlanes.filter(plane => 
+        (plane.icao24 && plane.icao24.toLowerCase() === searchTerm) ||
+        (plane.callsign && plane.callsign.toLowerCase().includes(searchTerm))
+      );
+      
+      if (filteredPlanes.length === 0) {
+        setIcaoError(true);
+        setPlanes([]);
+        return;
       }
-    } catch (err) {
-      setError(err.message);
-      console.error("Error fetching plane data:", err);
-    } finally {
-      setLoading(false);
+    } else if (riskZone && riskZone !== "all") {
+      filteredPlanes = filteredPlanes.filter(plane => {
+        const planeRiskZone = getRiskZone(plane.riskPoints);
+        return planeRiskZone === riskZone;
+      });
     }
+
+    setPlanes(filteredPlanes);
   };
 
   const PlaneCard = ({ plane }) => (
@@ -134,6 +71,13 @@ export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24, onPlan
             <span className="detail-label">Country:</span>
             <span className="detail-value">{plane.origin_country}</span>
           </div>
+
+          {plane.destination && (
+            <div className="detail-row">
+              <span className="detail-label">Destination:</span>
+              <span className="detail-value">{plane.destination}</span>
+            </div>
+          )}
           
           {plane.altitude_ft && (
             <div className="detail-row">
@@ -162,6 +106,24 @@ export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24, onPlan
               </span>
             </div>
           )}
+
+          {plane.riskBand && plane.riskColor && (
+            <div className="detail-row" style={{ marginTop: '8px' }}>
+              <span className="detail-label">Route risk:</span>
+              <span className="detail-value">
+                {plane.riskBand} (score: {plane.riskPoints})
+                <span style={{
+                  display: 'inline-block',
+                  width: '12px',
+                  height: '12px',
+                  borderRadius: '50%',
+                  backgroundColor: plane.riskColor,
+                  margin: '0 5px',
+                  verticalAlign: 'middle'
+                }}></span>
+              </span>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -169,51 +131,40 @@ export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24, onPlan
 
   return (
     <>
-      {/* Left drawer */}
       <div className={`plane-cards-drawer ${isOpen ? "open" : ""}`} role="dialog" aria-modal="true">
         <div className="plane-cards-header">
-          <span>Today's NetJets Flights</span>
+          <span>
+            {targetIcao24 && targetIcao24.trim() !== "" 
+              ? "Real-Time Plane Data" 
+              : riskZone && riskZone !== "all"
+              ? `Real-Time Plane Data (${riskZone === "orange" ? "Orange" : riskZone.charAt(0).toUpperCase() + riskZone.slice(1)} Zone)`
+              : "Today's NetJets Flights"}
+          </span>
           <button className="plane-cards-close" onClick={onClose}>✕</button>
         </div>
 
         <div className="plane-cards-body">
-          {loading && (
-            <div className="loading-state">
-              <div className="loading-spinner"></div>
-              <p>Loading flight data...</p>
-            </div>
-          )}
-
-          {error && (
-            <div className="error-state">
-              <p>Error loading flights: {error}</p>
-              <button onClick={fetchPlaneData} className="retry-button">
-                Retry
-              </button>
-            </div>
-          )}
-
-          {!loading && !error && icaoError && (
+          {icaoError && (
             <div className="icao-error-state">
               <div className="error-icon">⚠️</div>
-              <p className="error-text">Incorrect ICAO 24</p>
+              <p className="error-text">Plane Not Found</p>
               <p className="error-subtext">
-                The ICAO 24 "{targetIcao24}" was not found among current NetJets flights.
+                No plane matching "{targetIcao24}" was found among current NetJets flights.
               </p>
             </div>
           )}
 
-          {!loading && !error && !icaoError && planes.length === 0 && (
+          {!icaoError && planes.length === 0 && (
             <div className="empty-state">
-              <p>No NetJets flights found for today.</p>
+              <p>No NetJets flights found.</p>
             </div>
           )}
 
-          {!loading && !error && !icaoError && planes.length > 0 && (
+          {!icaoError && planes.length > 0 && (
             <>
               <div className="planes-count">
                 {targetIcao24 && targetIcao24.trim() !== "" ? (
-                  <>Flight found for ICAO 24: {targetIcao24}</>
+                  <>{planes.length} flight{planes.length !== 1 ? 's' : ''} found for: {targetIcao24}</>
                 ) : (
                   <>{planes.length} NetJets flight{planes.length !== 1 ? 's' : ''} found</>
                 )}

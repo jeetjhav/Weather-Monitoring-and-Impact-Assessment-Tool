@@ -11,14 +11,20 @@ export default function App() {
   const [filters, setFilters] = useState({ date: "", time: "", icao24: "" });
   const [showPlaneCards, setShowPlaneCards] = useState(false);
   const [targetIcao24, setTargetIcao24] = useState("");
+  const [riskZone, setRiskZone] = useState("all");
+  const [planesData, setPlanesData] = useState([]);
   const [activePage, setActivePage] = useState("map");
   
-  // Create a ref to hold the zoomToPlane function from Map component
   const zoomToPlaneRef = useRef(null);
 
-  const handleTodayDateSelected = (isToday, icao24) => {
+  const handlePlanesUpdate = (planes) => {
+    setPlanesData(planes);
+  };
+
+  const handleTodayDateSelected = (isToday, icao24, riskZoneFilter) => {
     setShowPlaneCards(isToday);
     setTargetIcao24(icao24 || "");
+    setRiskZone(riskZoneFilter || "all");
   };
 
   const handlePlaneCardClick = (icao24) => {
@@ -40,17 +46,23 @@ export default function App() {
 
       {activePage === "map" ? (
         <>
-          <MyMap filters={filters} onZoomToPlane={zoomToPlaneRef} />
-          <FilterDrawer 
-            onApply={(f) => setFilters(f)} 
-            onTodayDateSelected={handleTodayDateSelected}
-          />
-          <PlaneCardsDrawer 
-            isOpen={showPlaneCards} 
-            onClose={() => setShowPlaneCards(false)}
-            targetIcao24={targetIcao24}
-            onPlaneCardClick={handlePlaneCardClick}
-          />
+        <MyMap 
+        filters={filters} 
+        onZoomToPlane={zoomToPlaneRef}
+        onPlanesUpdate={handlePlanesUpdate}
+        />
+        <FilterDrawer 
+        onApply={(f) => setFilters(f)} 
+        onTodayDateSelected={handleTodayDateSelected}
+        />
+        <PlaneCardsDrawer 
+        isOpen={showPlaneCards} 
+        onClose={() => setShowPlaneCards(false)}
+        targetIcao24={targetIcao24}
+        riskZone={riskZone}
+        planesData={planesData}
+        onPlaneCardClick={handlePlaneCardClick}
+        />
         </>
 
       ) : 

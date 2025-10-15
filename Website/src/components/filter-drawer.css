@@ -68,30 +68,99 @@
 }
 
 .filter-body { 
-  padding: 16px; 
-  gap: 12px; 
-  display: grid; 
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   background: #1a1a1a;
+  overflow-y: auto;
 }
+
+.filter-section {
+  flex: 1;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  margin: 8px;
+}
+
+.filter-section:hover {
+  background: #1f1f1f;
+  border-color: #555;
+}
+
+.filter-section.selected {
+  background: #252525;
+  border-color: #fff;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.3);
+}
+
+.section-header {
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.section-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  pointer-events: none;
+  align-items: center;
+}
+
+.section-content label {
+  width: 85%;
+  display: flex;
+  flex-direction: column;
+}
+
+.filter-section.selected .section-content {
+  pointer-events: auto;
+}
+
+.section-divider {
+  height: 2px;
+  background: #333;
+  margin: 0 8px;
+}
+
 .filter-label { 
   font-size: 12px; 
   color: #b0b0b0; 
   margin-bottom: 4px; 
 }
-.filter-body input {
-  width: 100%; 
+
+.filter-body input,
+.filter-body select {
+  width: 100%;
   padding: 10px 12px; 
   border: 1px solid #444; 
   border-radius: 6px;
   background: #2a2a2a;
   color: #e0e0e0;
-  transition: border-color 0.2s;
+  transition: border-color 0.2s, opacity 0.2s;
+  box-sizing: border-box;
 }
-.filter-body input:focus {
+
+.filter-body input:disabled,
+.filter-body select:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.filter-body input:not(:disabled):focus,
+.filter-body select:not(:disabled):focus {
   outline: none;
   border-color: #555;
   background: #333;
 }
+
 .filter-body input::placeholder {
   color: #888;
 }
