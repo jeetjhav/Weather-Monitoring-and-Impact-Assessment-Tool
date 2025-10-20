@@ -235,6 +235,39 @@ function projectPoint(latDeg, lonDeg, bearingDeg, distanceKm) {
   };
 }
 
+// Estimate when aircraft will reach orange/red zone along route
+async function estimateRiskETA(lat, lon, Destlat, Destlon, groundspeedMps) {
+  const totalKm = distanceKmBetween(lat, lon, Destlat, Destlon);
+  const brg  = bearingBetween(lat, lon, Destlat, Destlon);
+  const kmPerSec = Math.max(groundspeedMps || 0,1) / 1000;
+  const STEP_KM = 50;         
+  const MAX_LOOKAHEAD_KM = 2000;
+
+  const here = await getRiskAtPoint(lat, lon);
+  if (here.points >= 8) {
+    return { ts: Date.now(), atKm: 0, band: here.band, color: here.color };
+  }
+
+  let traveled = 0;
+  const limit = Math.min(totalKm, MAX_LOOKAHEAD_KM);
+
+  while (traveled < limit) {
+    traveled += STEP_KM;
+    const p = projectPoint(lat, lon, brg, traveled);
+    const risk = await getRiskAtPoint(p.lat, p.lon);
+    if (risk.points >= 8) {
+      const seconds = traveled / kmPerSec;
+      return {
+        ts: Date.now() + Math.round(seconds * 1000),
+        atKm: Math.round(traveled),
+        band: risk.band,
+        color: risk.color,
+      };
+    }
+  }
+  return null; 
+}
+
 // Cache weather lookups per snapped cell (2 min TTL)
 const aheadRiskCache = new Map();
 const CACHE_TTL_MS = 120_000;
@@ -322,6 +355,9 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   const [mapType, setMapType] = useState("satellite");
   const [activeWeatherLayers, setActiveWeatherLayers] = useState([]);
   const [hasRisky, setHasRisky] = useState(false);
+  const [riskyPlanes, setRiskyPlanes] = useState([]);
+  const [showRiskPanel, setShowRiskPanel] = useState(false);
+
 
   const mapDivRef = useRef(null);
   const mapRef = useRef(null);
@@ -555,7 +591,16 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           routeBearing,
           routeDistanceKm / 2
         );
+
+        const etaRisk = await estimateRiskETA(
+          latitude,
+          longitude,
+          destLat,
+          destLon,
+          velocity || 0   
+        );
         
+        // Find the first risk zone along the route
         const [hereRisk, midRisk, destRisk] = await Promise.all([
           getRiskAtPoint(latitude, longitude),
           getRiskAtPoint(midPt.lat, midPt.lon),
@@ -565,7 +610,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
         const worst = [hereRisk, midRisk, destRisk].reduce((a, b) =>
           b.points >= a.points ? b : a
         );
-        const { points, band, color } = worst;
+        const { points, band, color, ts: riskTs } = worst;
         
         const riskPoints = [hereRisk, midRisk, destRisk];
         let tempList = [];
@@ -605,8 +650,20 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           riskPoints: points,
           riskBand: band,
           riskColor: color,
+          riskTs,
+          riskEtaTs: etaRisk?.ts || null,    
+          riskEtaKm: etaRisk?.atKm || null,   
+          riskEtaBand: etaRisk?.band || null,
           destination: destination[1],
         });
+
+        const formatUTC = (ts) => 
+          new Date(ts).toLocalTimeString("en-GB", {
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+            timezone: 'UTC',
+          }) + " UTC";
 
         const popup = `
           <div class="flight-info">
@@ -710,10 +767,11 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       });
 
       // Alert if planes are orange or red
-      const anyRisky = planesData.some(
+      const risky = planesData.filter(
         (p) => p.riskColor === "#ff8c00" || p.riskColor === "#ff0000"
       );
-      setHasRisky(anyRisky);
+      setHasRisky(risky.length > 0);
+      setRiskyPlanes(risky);
 
       if (onPlanesUpdate) {
         onPlanesUpdate(planesData);
@@ -962,67 +1020,61 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
 
       {/* Risk alert */}
        {hasRisky && (
-        <div className="risk-alert">
+        <div 
+          className="risk-alert"
+          title="Click to view risky flights"
+          onClick={() => setShowRiskPanel(true)}
+          >
            ⚠️ Weather risk detected on active flights
         </div>
       )}
 
-          
-      {/* Weather controls only on Weather map */}
-      {mapType === "weather" && (
-        <div className="weather-controls">
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("precipitation")}
-                onChange={() => toggleWeatherLayer("precipitation")}
-              />
-              Precipitation
-            </label>
+      {showRiskPanel && (
+  <div className="risk-panel">
+    <div className="risk-panel-header">
+      <strong>Risk Alerts</strong>
+      <button className="risk-close" onClick={() => setShowRiskPanel(false)}>✕</button>
+    </div>
+
+    <div className="risk-list">
+      {riskyPlanes.map((p) => (
+        <div key={p.icao24} className="risk-card">
+          <div className="risk-chip" style={{ backgroundColor: p.riskColor }} />
+          <div className="risk-info">
+            <div className="risk-line-1">
+              <strong>{p.callsign}</strong> • {p.riskBand} (score {p.riskPoints})
+            </div>
+            <div className="risk-line-2">
+              Dest: {p.destination} • {p.status} • Alt: {p.altitude_ft ? `${p.altitude_ft} ft` : "—"} • Speed: {p.speed_kts ? `${p.speed_kts} kts` : "—"}
+            </div>
+            <div className="risk-line-3">
+              {p.riskEtaTs
+                ? <>Weather risk estimated at {new Date(p.riskEtaTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                   {p.riskEtaKm ? <> (≈{p.riskEtaKm} km ahead)</> : null}</>
+                : <>Weather risk estimated at {new Date(p.riskTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} (current)</>
+              }
+            </div>
           </div>
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("clouds")}
-                onChange={() => toggleWeatherLayer("clouds")}
-              />
-              Clouds
-            </label>
-          </div>
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("wind")}
-                onChange={() => toggleWeatherLayer("wind")}
-              />
-              Wind
-            </label>
-          </div>
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("temp")}
-                onChange={() => toggleWeatherLayer("temp")}
-              />
-              Temperature
-            </label>
-          </div>
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("pressure")}
-                onChange={() => toggleWeatherLayer("pressure")}
-              />
-              Pressure
-            </label>
-          </div>
+
+          <button
+            className="zoom-btn"
+            onClick={() => {
+              setShowRiskPanel(false);
+              zoomToPlane(p.icao24);
+            }}
+          >
+            Zoom
+          </button>
         </div>
+      ))}
+
+      {riskyPlanes.length === 0 && (
+        <div className="risk-empty">No risky flights.</div>
       )}
+    </div>
+  </div>
+)}
+
 
       {/* Atlas drawer (static legend for now) */}
       <div className={`atlas ${isOpen ? "open" : ""}`}>
