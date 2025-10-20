@@ -1029,11 +1029,73 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
         </div>
       )}
 
-      {showRiskPanel && (
+       {/* Weather controls only on Weather map */}
+      {mapType === "weather" && (
+        <div className="weather-controls">
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("precipitation")}
+                onChange={() => toggleWeatherLayer("precipitation")}
+              />
+              Precipitation
+            </label>
+          </div>
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("clouds")}
+                onChange={() => toggleWeatherLayer("clouds")}
+              />
+              Clouds
+            </label>
+          </div>
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("wind")}
+                onChange={() => toggleWeatherLayer("wind")}
+              />
+              Wind
+            </label>
+          </div>
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("temp")}
+                onChange={() => toggleWeatherLayer("temp")}
+              />
+              Temperature
+            </label>
+          </div>
+          <div className="weather-control-item">
+            <label>
+              <input
+                type="checkbox"
+                checked={activeWeatherLayers.includes("pressure")}
+                onChange={() => toggleWeatherLayer("pressure")}
+              />
+              Pressure
+            </label>
+            </div> 
+        </div> 
+      )}
+      
+
+{showRiskPanel && (
   <div className="risk-panel">
     <div className="risk-panel-header">
       <strong>Risk Alerts</strong>
-      <button className="risk-close" onClick={() => setShowRiskPanel(false)}>✕</button>
+      <button
+        className="risk-close"
+        onClick={() => setShowRiskPanel(false)}
+      >
+        ✕
+      </button>
     </div>
 
     <div className="risk-list">
@@ -1048,11 +1110,27 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
               Dest: {p.destination} • {p.status} • Alt: {p.altitude_ft ? `${p.altitude_ft} ft` : "—"} • Speed: {p.speed_kts ? `${p.speed_kts} kts` : "—"}
             </div>
             <div className="risk-line-3">
-              {p.riskEtaTs
-                ? <>Weather risk estimated at {new Date(p.riskEtaTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                   {p.riskEtaKm ? <> (≈{p.riskEtaKm} km ahead)</> : null}</>
-                : <>Weather risk estimated at {new Date(p.riskTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} (current)</>
-              }
+              {p.riskEtaTs ? (
+                <>
+                  Weather risk estimated at{" "}
+                  {new Date(p.riskEtaTs).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false, 
+                  })}
+                  {p.riskEtaKm ? <> (≈{p.riskEtaKm} km ahead)</> : null}
+                </>
+              ) : (
+                <>
+                  Weather risk estimated at{" "}
+                  {new Date(p.riskTs).toLocaleTimeString([], {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  })}{" "}
+                  (current)
+                </>
+              )}
             </div>
           </div>
 
@@ -1073,7 +1151,8 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       )}
     </div>
   </div>
-)}
+)}  {}
+
 
 
       {/* Atlas drawer (static legend for now) */}
