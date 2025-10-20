@@ -15,6 +15,7 @@ export default function App() {
   const [riskZone, setRiskZone] = useState("all");
   const [planesData, setPlanesData] = useState([]);
   const [activePage, setActivePage] = useState("map");
+  const [menuOpen, setMenuOpen] = useState(false);
   
   const zoomToPlaneRef = useRef(null);
 
@@ -36,14 +37,51 @@ export default function App() {
     }
   };
 
+  const handlePageChange = (page) => {
+    setActivePage(page);
+    setMenuOpen(false);
+  };
+
   return (
     <div className="App">
-      <NavBar />
+      {/* adding hamburger menu to navbar for changing screens */}
+      <NavBar 
+        onMenuToggle={() => setMenuOpen(!menuOpen)} 
+        menuOpen={menuOpen}
+      />
 
-      <div style={{ padding: "1rem", background: "#eee", display: "flex", gap: "1rem" }}>
-        <button onClick={() => setActivePage("map")}>Map View</button>
-        <button onClick={() => setActivePage("weather")}>Weather Playback</button>
-        <button onClick={() => setActivePage("historical")}>Historical Flight</button>
+      <div className={`navigation-menu ${menuOpen ? 'open' : ''}`}>
+        <div className="menu-header">
+          <h3>Navigation</h3>
+          <button 
+            className="close-menu-button" 
+            onClick={() => setMenuOpen(false)}
+            aria-label="Close menu"
+          >
+            ×
+          </button>
+        </div>
+        
+        <div className="menu-section">
+          <button 
+            className={`nav-menu-button ${activePage === "map" ? "active" : ""}`}
+            onClick={() => handlePageChange("map")}
+          >
+            Map View
+          </button>
+          <button 
+            className={`nav-menu-button ${activePage === "weather" ? "active" : ""}`}
+            onClick={() => handlePageChange("weather")}
+          >
+            Weather Playback
+          </button>
+          <button 
+            className={`nav-menu-button ${activePage === "historical" ? "active" : ""}`}
+            onClick={() => handlePageChange("historical")}
+          >
+            Historical Flight
+          </button>
+        </div>
       </div>
 
       {activePage === "map" ? (
