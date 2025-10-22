@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
+import { getFlightByCallsign, getAirportInfo } from "./services/aviationStackService";
 
 L.Marker.prototype.options.icon = L.icon({
   iconUrl,
@@ -467,6 +468,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
     });
   };
 
+
   // Init map once
   useEffect(() => {
     const map = L.map(mapDivRef.current).setView([39.8283, -98.5795], 4); // US-centered
@@ -665,6 +667,50 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
             timezone: 'UTC',
           }) + " UTC";
 
+        // build popup - will fetch airport data on click
+        const buildPopupContent = async () => {
+          const flight = await getFlightByCallsign(cs);
+          const airports = getAirportInfo(flight);
+          
+          return `
+            <div class="flight-info">
+              <div class="flight-callsign"><strong>${cs}</strong></div>
+              <div class="flight-details">
+                <strong>ICAO24:</strong> ${icao24}<br>
+                ${airports ? `<strong>Origin:</strong> ${airports.departure.airport} ${airports.departure.icao ? `(${airports.departure.icao})` : ''}<br>` : ''}
+                ${airports ? `<strong>Destination:</strong> ${airports.arrival.airport} ${airports.arrival.icao ? `(${airports.arrival.icao})` : ''}<br>` : `<strong>Destination:</strong> ${destination[1]}<br>`}
+                <strong>Country:</strong> ${origin_country || "Unknown"}<br>
+                <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
+                <strong>Status:</strong> ${
+                  on_ground ? "On Ground" : "Airborne"
+                }<br>
+                <strong>Altitude:</strong> ${
+                  baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"
+                }<br>
+                <strong>Speed:</strong> ${
+                  velocity ? msToKnots(velocity) + " kts" : "Unknown"
+                }<br>
+                <strong>Heading:</strong> ${Math.round(heading)}°<br>
+
+                <div class="Risk-Flight-Details" style="margin-top:4px;">
+                  <strong>Route risk:</strong> ${band} (score: ${points})
+                  <span style="
+                    display:inline-block;width:12px;height:12px;border-radius:50%;
+                    background-color:${color};margin:0 5px;vertical-align:middle;
+                  "></span>
+                  <br>
+                  <div style ="font-size: 12px;">
+                  Temperature: ${worstTempC} °C <br>
+                  WindSpeed: ${worstWindSpeed} m/s <br>
+                  WindGust: ${worstWindGust} m/s <br>
+                  Percipitation: ${worstPercipitation}<br>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        };
+
         const popup = `
           <div class="flight-info">
             <div class="flight-callsign"><strong>${cs}</strong></div>
@@ -707,6 +753,13 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           m.setLatLng(pos);
           m.setIcon(createAircraftIcon(heading, color));
           m.setPopupContent(popup);
+          
+          // update popup with airport data when opened
+          m.off('popupopen');
+          m.on('popupopen', async () => {
+            const updatedContent = await buildPopupContent();
+            m.setPopupContent(updatedContent);
+          });
 
           const path = paths[icao24];
           if (path) {
@@ -732,6 +785,12 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
             .addTo(map)
             .bindPopup(popup);
           markers[icao24] = m;
+          
+          // update popup with airport data when opened
+          m.on('popupopen', async () => {
+            const updatedContent = await buildPopupContent();
+            m.setPopupContent(updatedContent);
+          });
 
           const path = L.polyline([pos], {
             color: "#7cc7ff",
