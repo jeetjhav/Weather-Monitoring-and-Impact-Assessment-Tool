@@ -1,0 +1,256 @@
+.combined-playback-container {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.combined-playback-header {
+    padding: 1rem;
+    background: #2c3e50;
+    color: white;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    max-height: 50vh;
+    overflow-y: auto;
+}
+
+.combined-playback-header h2 {
+    margin: 0 0 1rem 0;
+    font-size: 1.5rem;
+}
+
+.controls-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.control-section {
+    padding: 1rem;
+    background: #34495e;
+    border-radius: 8px;
+}
+
+.control-section.full-width {
+    margin-bottom: 1.5rem;
+    grid-column: 1 / -1;
+}
+
+.control-section h3 {
+    margin: 0 0 0.75rem 0;
+    font-size: 1.1rem;
+    color: #3498db;
+}
+
+.flight-controls {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.weather-controls {
+    #display: flex;
+    #gap: 0.5rem;
+    #align-items: center;
+    #margin-bottom: 1rem;
+    #flex-wrap: wrap;
+}
+
+.flight-input {
+    padding: 0.5rem;
+    border-radius: 4px;
+    border: none;
+    min-width: 200px;
+    font-size: 14px;
+}
+
+.speed-select {
+    padding: 0.5rem;
+    border-radius: 4px;
+    border: none;
+    font-size: 14px;
+}
+
+.btn {
+    padding: 0.5rem 1rem;
+    border-radius: 4px;
+    border: none;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.btn-primary {
+    background: #3498db;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: #2980b9;
+}
+
+.btn-success {
+    background: #27ae60;
+    min-width: 100px;
+    padding: 0.5rem 1.5rem;
+}
+
+.btn-success:hover:not(:disabled) {
+    background: #229954;
+}
+
+.btn-secondary {
+    background: #95a5a6;
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: #7f8c8d;
+}
+
+.playback-controls {
+    margin-bottom: 1rem;
+}
+
+.playback-buttons {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.playback-counter {
+    margin-left: 1rem;
+    font-size: 14px;
+    color: #ecf0f1;
+}
+
+.playback-slider {
+    width: 100%;
+    cursor: pointer;
+    height: 6px;
+    border-radius: 3px;
+    background: #34495e;
+    outline: none;
+}
+
+.playback-slider::-webkit-slider-thumb {
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #3498db;
+    cursor: pointer;
+}
+
+.playback-slider::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #3498db;
+    cursor: pointer;
+    border: none;
+}
+
+.sync-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.sync-checkbox input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
+}
+
+.info-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    background: #34495e;
+    padding: 1rem;
+    border-radius: 4px;
+    font-size: 14px;
+}
+
+.info-section {
+    padding: 0.5rem;
+}
+
+.risk-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-left: 5px;
+    vertical-align: middle;
+}
+
+.error-message {
+    color: #e74c3c;
+    background: #fadbd8;
+    padding: 0.5rem;
+    border-radius: 4px;
+    margin-top: 0.5rem;
+    font-size: 14px;
+}
+
+.map-container {
+    flex: 1;
+    position: relative;
+}
+
+.flight-popup {
+    min-width: 200px;
+    font-size: 13px;
+}
+
+.aircraft-marker {
+    background: transparent !important;
+    border: none !important;
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .combined-playback-header h2 {
+        font-size: 1.2rem;
+    }
+
+    .control-section h3 {
+        font-size: 1rem;
+    }
+
+    .controls-row {
+        grid-template-columns: 1fr;
+    }
+
+    .flight-controls,
+    .weather-controls {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .flight-input,
+    .btn {
+        width: 100%;
+    }
+
+    .info-panel {
+        grid-template-columns: 1fr;
+    }
+}
