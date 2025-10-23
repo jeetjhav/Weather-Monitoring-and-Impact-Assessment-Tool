@@ -150,9 +150,9 @@ const setRiskCounter = (
 
 const setRiskColor = (riskCount) => {
   if (riskCount > 11) return "#ff0000"; // red
-  if (riskCount >= 8 && riskCount <= 11) return "#ff8c00"; // orange
-  if (riskCount >= 4 && riskCount <= 7) return "#ffff00"; // yellow
-  return "#00ff00"; // green
+  else if (riskCount >= 8 && riskCount <= 11) return "#ff8c00"; // orange
+  else if (riskCount >= 4 && riskCount <= 7) return "#ffff00"; // yellow
+  else return "#00ff00"; // green
 };
 
 // Which zone region a point falls in (origin + size)
@@ -270,7 +270,7 @@ async function estimateRiskETA(lat, lon, Destlat, Destlon, groundspeedMps) {
 
 // Cache weather lookups per snapped cell (2 min TTL)
 const aheadRiskCache = new Map();
-const CACHE_TTL_MS = 120_000;
+const CACHE_TTL_MS = 300_000;
 
 async function getRiskAtPoint(lat, lon) {
   const cfg = regionForPoint(lat, lon); // { minLat, minLon, size }
@@ -942,7 +942,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       zonePointMatrix(57, 35, 50, -11, 10);
       zonePointMatrix(71, 51, -129, -188, squareSize);
       zonePointMatrix(29, 17, -179, -153, squareSize);
-    }, 90_000); // every 90s
+    },300_000); // every 5 minutes
 
     return () => clearInterval(interval);
   }, [mapType]);
@@ -951,6 +951,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || mapType !== "max") return;
+    
 
     // remove weather layers
     const weatherLayers = Object.values(weatherLayersRef.current);
@@ -964,22 +965,117 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       zoneLayersRef.current = null;
     }
 
-    const imageUrl = "../public/map2.png";
-    const imageBounds = [
-      [26, -124],
-      [49, -67],
-    ];
+    
+    //implement a zone point matrix that reads the daily weather and adds it to maxImageLayer:
+    const maxLayer = L.layerGroup().addTo(map);
+    maxImageLayerRef.current = maxLayer;
+    let listofGridReadings= {}; //{point, risk color}
+    const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
+      //maxLayer.clearLayers();
+      const points = [];
+      for (let lat = minLat; lat <= maxLat; lat += size) {
+        for (let lon = minLon; lon <= maxLon; lon += size) {
+          points.push([lat, lon]);
+        }
+      }
+      const radius = size / 2.0;
+      maxLayer.clearLayers()
+      points.forEach((point) => {
+        //using open Weather's One call instead of the other call. Gives daily reads
+        const weatherCall = `https://api.openweathermap.org/data/3.0/onecall?lat=${point[0]}&lon=${point[1]}&exclude=minutely,hourly,alerts&appid=${OPENWEATHER_API_KEY}`;
+        fetch(weatherCall)
+          .then((res) => res.json())
+          .then((data) => {
+            const temperatureK = data.daily?.[0]?.temp?.day;  //might want to take the averages, see what they think. 
+            const windSpeed = data.daily?.[0].wind_speed;
+            const windGusts = data.daily?.[0].wind_gust;
+            const precipitationType = data.daily?.[0]?.weather?.[0]?.main;  //no daily precipitation. Instead use condition
 
-    // add image overlay
-    maxImageLayerRef.current = L.imageOverlay(imageUrl, imageBounds, {
-      opacity: 0.6,
-      interactive: false,
-    }).addTo(map);
+            const riskCount = setRiskCounter(
+              temperatureK, //converted to C in the function
+              windSpeed,
+              windGusts,
+              precipitationType
+            );
+            const riskColor = setRiskColor(riskCount);
+            listofGridReadings[`${point[0]},${point[1]}`] = riskColor;
+
+            L.polygon(
+              [
+                [point[0] - radius, point[1] + radius],
+                [point[0] + radius, point[1] + radius],
+                [point[0] + radius, point[1] - radius],
+                [point[0] - radius, point[1] - radius],
+              ],
+              {
+                fillColor: riskColor,
+                fillOpacity: 0.25,
+                stroke: false,
+              }
+            ).addTo(maxLayer);
+            
+          });
+      });
+     
+    };
+    
+    //Put a layer in storage
+    const lastUpdate = Number(localStorage.getItem('maxMapLastUpdate'));
+    const now = Date.now();
+   // const maxLayerInStorage= localStorage.setItem("layer", JSON.stringify(maxLayer));
+    //if 24 hours past, or first time openeing, load the graph
+    if (!lastUpdate || now - lastUpdate > 90_000) {
+      listofGridReadings= {}; //reset the dictionary for a new layer
+      zonePointMatrix(49, 26, -67, -124, 20);
+      maxImageLayerRef.current = null;
+      console.log('Grid created from function call');
+      localStorage.setItem('maxMapLastUpdate', now);
+    }
+    
+    else{
+      let latestReading = localStorage.getItem("latest layer"); 
+      if (latestReading){
+        //Create the zones with the given grid
+        maxLayer.clearLayers();
+        
+        let grid = JSON.parse(latestReading);
+        Object.entries(grid).forEach(([point, color]) => {
+          const [lat, lon] = point.split(",").map(Number);
+          let radius = 10; //change and set later
+          L.polygon(
+              [
+                [lat - radius, lon + radius],
+                [lat + radius, lon + radius],
+                [lat+ radius, lon - radius],
+                [lat - radius, lon - radius],
+              ],
+              {
+                fillColor: color,
+                fillOpacity: 0.25,
+                stroke: false,
+              }
+            ).addTo(maxLayer);
+        })
+        console.log("Gid created from cache");
+        
+      }
+    }
+
+    
+    // const interval = setInterval(() => {
+    //   zonePointMatrix(49, 26, -67, -124, 5);
+    //   console.log('grid reset after 90 seconds');
+    // },90_000); // every 5 minutes
+
+
 
     return () => {
+      map.removeLayer(maxLayer);
       if (maxImageLayerRef.current) {
         map.removeLayer(maxImageLayerRef.current);
         maxImageLayerRef.current = null;
+        console.log("Grid from functiopn call removed");
+
       }
     };
   }, [mapType]);
