@@ -951,8 +951,6 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || mapType !== "max") return;
-    
-
     // remove weather layers
     const weatherLayers = Object.values(weatherLayersRef.current);
     if (weatherLayers.length)
@@ -965,11 +963,13 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       zoneLayersRef.current = null;
     }
 
-    
+    const MaxMapReloadTime = 90_000;  //time for the map to reload data. Set to 24hours later
+    let listofGridReadings= {}; //{point, risk color}
+    const size = 20;
     //implement a zone point matrix that reads the daily weather and adds it to maxImageLayer:
     const maxLayer = L.layerGroup().addTo(map);
     maxImageLayerRef.current = maxLayer;
-    let listofGridReadings= {}; //{point, risk color}
+ 
     const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
       //maxLayer.clearLayers();
       const points = [];
@@ -986,7 +986,8 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
         fetch(weatherCall)
           .then((res) => res.json())
           .then((data) => {
-            const temperatureK = data.daily?.[0]?.temp?.day;  //might want to take the averages, see what they think. 
+            //Ensure handling if values are null. 
+            const temperatureK = (data.daily?.[0]?.temp?.morn + data.daily?.[0]?.temp?.day + data.daily?.[0]?.temp?.eve + data.daily?.[0]?.temp?.night)/4;  //Average of all 4 temps. 
             const windSpeed = data.daily?.[0].wind_speed;
             const windGusts = data.daily?.[0].wind_gust;
             const precipitationType = data.daily?.[0]?.weather?.[0]?.main;  //no daily precipitation. Instead use condition
@@ -998,6 +999,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
               precipitationType
             );
             const riskColor = setRiskColor(riskCount);
+            //each element is {[lat, lon], risk color}
             listofGridReadings[`${point[0]},${point[1]}`] = riskColor;
 
             L.polygon(
@@ -1019,29 +1021,15 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
      
     };
     
-    //Put a layer in storage
-    const lastUpdate = Number(localStorage.getItem('maxMapLastUpdate'));
-    const now = Date.now();
-   // const maxLayerInStorage= localStorage.setItem("layer", JSON.stringify(maxLayer));
-    //if 24 hours past, or first time openeing, load the graph
-    if (!lastUpdate || now - lastUpdate > 90_000) {
-      listofGridReadings= {}; //reset the dictionary for a new layer
-      zonePointMatrix(49, 26, -67, -124, 20);
-      maxImageLayerRef.current = null;
-      console.log('Grid created from function call');
-      localStorage.setItem('maxMapLastUpdate', now);
-    }
-    
-    else{
-      let latestReading = localStorage.getItem("latest layer"); 
-      if (latestReading){
-        //Create the zones with the given grid
-        maxLayer.clearLayers();
-        
-        let grid = JSON.parse(latestReading);
+    //helper function to create the grid from Cache
+    const CacheGridMaker = (listofGridReadings, size) =>{
+      //check if the grid exists
+      if (listofGridReadings){
+        //grid is reread as a json after it was stringified in local storage
+        let grid = JSON.parse(listofGridReadings);
         Object.entries(grid).forEach(([point, color]) => {
           const [lat, lon] = point.split(",").map(Number);
-          let radius = 10; //change and set later
+          const radius = size / 2.0
           L.polygon(
               [
                 [lat - radius, lon + radius],
@@ -1057,24 +1045,36 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
             ).addTo(maxLayer);
         })
         console.log("Gid created from cache");
-        
+      }
+      else{
+        console.log('list of points read from function call not found')
       }
     }
 
+    //Put a layer in storage
+    const lastUpdate = Number(localStorage.getItem('maxMapLastUpdate'));
+    const now = Date.now();
+   // const maxLayerInStorage= localStorage.setItem("layer", JSON.stringify(maxLayer));
+    //if 24 hours past, or first time openeing, load the graph
+    if (!lastUpdate || now - lastUpdate > MaxMapReloadTime) {
+      listofGridReadings= {}; //reset the dictionary for a new layer
+      zonePointMatrix(49, 26, -67, -124, size);
+      maxImageLayerRef.current = null;
+      console.log('Grid created from function call');
+      localStorage.setItem('maxMapLastUpdate', now);
+    }
     
-    // const interval = setInterval(() => {
-    //   zonePointMatrix(49, 26, -67, -124, 5);
-    //   console.log('grid reset after 90 seconds');
-    // },90_000); // every 5 minutes
-
-
+    else{
+      let listofGridReadings = localStorage.getItem("latest layer"); 
+      CacheGridMaker(listofGridReadings,size);      
+    }
 
     return () => {
       map.removeLayer(maxLayer);
       if (maxImageLayerRef.current) {
         map.removeLayer(maxImageLayerRef.current);
         maxImageLayerRef.current = null;
-        console.log("Grid from functiopn call removed");
+        //console.log("Grid from functiopn call removed");
 
       }
     };
