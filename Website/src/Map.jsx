@@ -272,7 +272,7 @@ async function estimateRiskETA(lat, lon, Destlat, Destlon, groundspeedMps) {
 const aheadRiskCache = new Map();
 const CACHE_TTL_MS = 300_000;
 
-async function getRiskAtPoint(lat, lon) {
+async function getRiskAtPoint(lat, lon, speed) {
   const cfg = regionForPoint(lat, lon); // { minLat, minLon, size }
   const { lat: gLat, lon: gLon } = snapToZoneGridCenter(lat, lon, cfg);
   //store the snapped location of a grid center. 
@@ -311,8 +311,44 @@ async function getRiskAtPoint(lat, lon) {
     return val;
   }
 }
+/*
+Determines midpoints based on a flights prospective route. The function returns the position of midpoints. 
+Longer flights have more midpoints. Roughtly 1 midpoint for hours taken to get to destination. Used to make
+routePointMatrix.
+*/
+//Generate points along a route in a dictionary of a given flight based off of its origin and destination for routePointMatrix
+ function routePointRead(origin, destination, speed)  {
+  const [originLat, originLon] = origin;
+  const [destLat, destLon] = destination;
+  //determine the angle between the two points
+  const angle = bearingBetween(originLat,originLon, destLat, destLon)
+  const speedKmHr= speed * 3.6;  //convert m/s to km/hr
+  let listofRoutePoints = [];
+  //add the flights origin and destination to the list
+  listofRoutePoints.push([originLat, originLon]);
+  //listofRoutePoints += destination;
+  //compute the haversine distance
+  const distance = distanceKmBetween(originLat, originLon, destLat, destLon);
+  if (distance){
+    //const midpointAmnt = distance / speedKmHr //point for each hour traveled
+    const midpointAmnt = 3;
+    //let midpointDistance = distance/midpointAmnt;
+    const step = distance / midpointAmnt;
+    //determine location of each point and store in list
+    for (let i =1; i < midpointAmnt + 1; i++){
+      //break into section and add the sections up incrementally
+      const d = step * i;
+      //find the lat, lon of the new distance in the angle
+      const p = projectPoint(originLat, originLon, angle, d);
+      listofRoutePoints.push([p.lat, p.lon]);
+      console.log("point added in routePoint ahead:", [p.lat, p.lon] );
+    }
+}
+  //list of lat and lon of mid points [[lat,lon], [lat,lon]]
+  return listofRoutePoints;
+}
 
-// Guess destination by closest demo airport
+// Guess des tination by closest demo airport
 const setDestination = (heading, latitude, longitude, groundedStatus) => {
   let setdest = [[39.998, -82.891], "columbus"]; // default
   let dist = 1e9;
@@ -370,6 +406,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   const timerRef = useRef(null);
   const airportsLayerRef = useRef(null);
   const destinationPathRef = useRef({});
+  const midpointsRef = useRef([]); //list of midpoints for zone route zone matrix
 
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
@@ -519,18 +556,6 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       airportTimer = setInterval(renderAirports, 90_000); // refresh every 90sec
     }
 
-    // const fakeRiskZone=()=>{
-    //   return L.circle([24.245086, -74.936753],{
-    //     color: 'red',
-    //     fillColor: '#f03',
-    //     fillOpacity: .5,
-    //     radius: 500000
-    //   });
-    //};
-    // call the fake zone
-    //const fakeZone = fakeRiskZone();
-    //fakeZone.addTo(map);
-
     const updateAircraft = async (states) => {
       const current = new Set();
       const markers = markersRef.current;
@@ -572,6 +597,10 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           on_ground
         );
         const [destLat, destLon] = destination[0];
+
+        midpointsRef.current.push(
+          routePointRead([latitude, longitude], destination[0], velocity)
+        );
 
         const routeBearing = bearingBetween(
           latitude,
@@ -893,7 +922,6 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           points.push([lat, lon]);
         }
       }
-
       const radius = size / 2.0;
 
       points.forEach((point) => {
@@ -931,17 +959,71 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       });
     };
 
+    const isPointWithinCircle = (lat, lon, listofCircles, radius) => {
+      const radiusKm = radius / 1000; //convert m to km 
+      return listofCircles.some(([cLat, cLon]) => {
+        const distance = distanceKmBetween(lat, lon, cLat, cLon);
+        return distance <= (radiusKm * 2); 
+  });
+};
+    
+    //console.log("midpointsforZones:", midpointsRef);
+    const routePointMatrix = (routePointsDict, circleRadius)=> {
+      let currentCircles =[];
+      Object.values(routePointsDict).forEach((routepoint) => {
+        const lat = routepoint[0];
+        const lon = routepoint[1];
+
+        //if routepoint is within a circle, than skip that point.
+        if (!isPointWithinCircle(lat,lon,currentCircles, circleRadius)){
+          //add a valid circle to the list:
+          currentCircles.push(routepoint);
+          const weatherCall = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${OPENWEATHER_API_KEY}`;
+          fetch(weatherCall)
+          .then((res) => res.json())
+            .then((data) => {
+              const temperatureK = data.main?.temp;
+              const windSpeed = data.wind?.speed;
+              const windGusts = data.wind?.gust;
+              const precipitationType = data.weather?.[0]?.main;
+
+              const riskCount = setRiskCounter(
+                temperatureK,
+                windSpeed,
+                windGusts,
+                precipitationType
+              );
+              const riskColor = setRiskColor(riskCount);
+              //build a circle at reach point
+              L.circle(routepoint, {
+                radius: circleRadius,
+                fillColor: riskColor,
+                color: riskColor
+              }).addTo(zoneLayer);
+              
+          });
+        }
+       
+      });
+      
+      //});
+    };
+    const allRoutePoints = midpointsRef.current.flat();
+    
+
     const squareSize = 5; // Imad change this for the detailed map. The smaller the number, the more detailed (and smaller squares)
-    zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
-    zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
-    zonePointMatrix(29, 17, -179, -153, squareSize); // Hawaii
-    zonePointMatrix(57, 35, 50, -11, 10); // Europe
+    //zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
+    //zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
+    //zonePointMatrix(29, 17, -179, -153, squareSize); // Hawaii
+    //zonePointMatrix(57, 35, 50, -11, 10); // Europe
+    routePointMatrix(allRoutePoints, 50000);
 
     const interval = setInterval(() => {
-      zonePointMatrix(49, 26, -67, -124, 5);
-      zonePointMatrix(57, 35, 50, -11, 10);
-      zonePointMatrix(71, 51, -129, -188, squareSize);
-      zonePointMatrix(29, 17, -179, -153, squareSize);
+      //zonePointMatrix(49, 26, -67, -124, 5);
+      //zonePointMatrix(57, 35, 50, -11, 10);
+      //zonePointMatrix(71, 51, -129, -188, squareSize);
+      //zonePointMatrix(29, 17, -179, -153, squareSize);
+      routePointMatrix(allRoutePoints, 50000);
     },300_000); // every 5 minutes
 
     return () => clearInterval(interval);
