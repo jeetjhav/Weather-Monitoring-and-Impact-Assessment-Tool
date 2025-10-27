@@ -444,6 +444,20 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
     }
   };
 
+  const fetchAllTiles = async (layer) => {
+    try {
+      const res = await fetch(
+        `https://qja07quu3g.execute-api.us-east-2.amazonaws.com/tile?layer=${layer}`
+      );
+      if (!res.ok) throw new Error(`Failed to fetch tiles for ${layer}`);
+      const data = await res.json();
+      return data.url
+      }
+      catch (err) {
+      console.error(err);
+    }
+  };
+
   // Expose zoomToPlane function to parent component
   useEffect(() => {
     if (onZoomToPlane) {
@@ -838,12 +852,47 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
     }
   }, [mapType]);
 
+  useEffect(() => {
+    if (!map){
+      return;
+    }
+
+    const refreshWeatherLayers = async () => {
+      for (const name of Object.keys(WEATHER_LAYERS)){
+        try {
+          const url = await fetchAllTiles(name);
+
+          if(!url){
+            continue;
+          }
+
+          const cleanUrl = url.replace(/^'|'$/g, "");
+
+          if(weatherLayersRef.current[name]){
+            weatherLayersRef.current[name].setUrl(cleanUrl);
+          }
+
+          WEATHER_LAYERS[name] = cleanUrl;
+        } catch (err){
+          console.error(`Could not fetch layer: ${layer}`, err);
+        }
+      }
+    };
+
+    refreshWeatherLayers();
+
+    const interval = setInterval(refreshWeatherLayers, 60000);
+
+    return () => clearInterval(interval);
+
+  }, [mapType]);
+
   // Apply/remove weather overlays when the set changes (only on weather map)
   useEffect(() => {
     const map = mapRef.current;
     if (!map || mapType !== "weather") return;
 
-    // remove unchecked
+    // remove unchecked layers
     Object.keys(weatherLayersRef.current).forEach((name) => {
       if (!activeWeatherLayers.includes(name)) {
         map.removeLayer(weatherLayersRef.current[name]);
@@ -851,12 +900,23 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       }
     });
 
-    // add newly checked
+    // add newly checked layers
     activeWeatherLayers.forEach((name) => {
       if (!weatherLayersRef.current[name] && WEATHER_LAYERS[name]) {
-        weatherLayersRef.current[name] = L.tileLayer(WEATHER_LAYERS[name], {
-          opacity: 0.65,
-        }).addTo(map);
+        (async () => {
+          try {
+            const url = WEATHER_LAYERS[name];
+            if (!url) return;
+
+            const overlay = L.imageOverlay(cleanUrl, [[-90, -180], [90, 180]], {
+              opacity: 0.65,
+            }).addTo(map);
+
+            weatherLayersRef.current[name] = overlay;
+          } catch (err) {
+            console.error(`Failed to add weather layer ${name}:`, err);
+          }
+        })();
       }
     });
   }, [activeWeatherLayers, mapType]);
