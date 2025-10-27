@@ -7,6 +7,7 @@ import FilterDrawer from "./components/FilterDrawer.jsx";
 import PlaneCardsDrawer from "./components/PlaneCardsDrawer.jsx";
 import WeatherPlayBack from "./components/weatherPlayback.jsx";
 import HistoricalFlightPlayback from "./components/HistoricalFlightsPlayback.jsx";
+import HistoricalRecordsPlayback from "./components/HistoricalRecordsPlayback.jsx"
 
 export default function App() {
   const [filters, setFilters] = useState({ date: "", time: "", icao24: "" });
@@ -61,37 +62,43 @@ export default function App() {
             ×
           </button>
         </div>
-        
+
         <div className="menu-section">
-          <button 
-            className={`nav-menu-button ${activePage === "map" ? "active" : ""}`}
-            onClick={() => handlePageChange("map")}
+          <button
+              className={`nav-menu-button ${activePage === "map" ? "active" : ""}`}
+              onClick={() => handlePageChange("map")}
           >
             Map View
           </button>
-          <button 
-            className={`nav-menu-button ${activePage === "weather" ? "active" : ""}`}
-            onClick={() => handlePageChange("weather")}
+          <button
+              className={`nav-menu-button ${activePage === "weather" ? "active" : ""}`}
+              onClick={() => handlePageChange("weather")}
           >
-            Weather Playback
+            Weather Playback [TEST ONLY]
           </button>
-          <button 
-            className={`nav-menu-button ${activePage === "historical" ? "active" : ""}`}
-            onClick={() => handlePageChange("historical")}
+          <button
+              className={`nav-menu-button ${activePage === "historical" ? "active" : ""}`}
+              onClick={() => handlePageChange("historical")}
           >
-            Historical Flight
+            Historical Flight [TEST ONLY]
+          </button>
+          <button
+              className={`nav-menu-button ${activePage === "combined" ? "active" : ""}`}
+              onClick={() => handlePageChange("combined")}
+          >
+            Historical Records
           </button>
         </div>
       </div>
 
       {activePage === "map" ? (
-        <>
-          <MyMap 
-            filters={filters} 
-            onZoomToPlane={zoomToPlaneRef}
-            onPlanesUpdate={handlePlanesUpdate}
-          />
-          <FilterDrawer 
+          <>
+            <MyMap
+                filters={filters}
+                onZoomToPlane={zoomToPlaneRef}
+                onPlanesUpdate={handlePlanesUpdate}
+            />
+            <FilterDrawer
             onApply={(f) => setFilters(f)} 
             onTodayDateSelected={handleTodayDateSelected}
           />
@@ -105,9 +112,11 @@ export default function App() {
           />
         </>
       ) : activePage === "weather" ? (
-        <WeatherPlayBack />
+          <WeatherPlayBack />
       ) : activePage === "historical" ? (
-        <HistoricalFlightPlayback />
+          <HistoricalFlightPlayback />
+      ) : activePage === "combined" ? (
+          <HistoricalRecordsPlayback />
       ) : null}
     </div>
   );

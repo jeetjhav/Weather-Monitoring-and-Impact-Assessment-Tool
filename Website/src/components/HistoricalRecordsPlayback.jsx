@@ -1,0 +1,568 @@
+import React, { useState, useEffect, useRef } from "react";
+import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap } from "react-leaflet";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import "./HistoricalRecordsPlayback.css";
+
+// This draws the plane icon
+const createAircraftIcon = (heading, color = "#43A047") =>
+    L.divIcon({
+        className: "aircraft-marker",
+        html: `
+      <div style="transform: rotate(${heading || 0}deg);
+      width: 25px;
+      height: 25px;
+      filter: drop-shadow(0 0 8px rgba(0,0,0,0.9));">
+        <svg width="25" height="25" viewBox="0 0 25 25" fill="${color}" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9.02999 21.69L11.36 19.73C11.71 19.43 12.29 19.43 12.64 19.73L14.97 21.69C15.51 21.96 16.17 21.69 16.37 21.11L16.81 19.78C16.92 19.46 16.81 18.99 16.57 18.75L14.3 16.47C14.13 16.31 14 15.99 14 15.76V12.91C14 12.49 14.31 12.29 14.7 12.45L19.61 14.57C20.38 14.9 21.01 14.49 21.01 13.65V12.36C21.01 11.69 20.51 10.92 19.89 10.66L14.3 8.25C14.14 8.18 14 7.97 14 7.79V4.79C14 3.85 13.31 2.74 12.47 2.31c-.3-.15-.65-.15-.95 0-.84.43-1.53 1.55-1.53 2.49V7.8c0 .18-.14.39-.3.46L4.11 10.67C3.49 10.92 2.99 11.69 2.99 12.36v1.29c0 .84.63 1.25 1.4.92l4.91-2.12c.38-.17.7.04.7.47v2.85c0 .23-.13.55-.29.71l-2.27 2.28c-.24.24-.35.71-.24 1.02l.44 1.33c.18.58.84.85 1.35.58Z"/>
+        </svg>
+      </div>
+    `,
+        iconSize: [25, 25],
+        iconAnchor: [12, 12],
+    });
+
+const getRiskColor = (riskPoints) => {
+    if (riskPoints > 11) return "#ff0000";
+    if (riskPoints >= 8) return "#ff8c00";
+    if (riskPoints >= 4) return "#ffff00";
+    return "#00ff00";
+};
+
+function WeatherTiles({ tilesData }) {
+    const map = useMap();
+    const overlaysRef = useRef([]);
+
+    useEffect(() => {
+        overlaysRef.current.forEach((o) => map.removeLayer(o));
+        overlaysRef.current = [];
+
+        if (!tilesData || !tilesData.tiles || tilesData.tiles.length === 0) return;
+
+        const { tiles } = tilesData;
+
+        tiles.forEach((tile) => {
+            const { x, y, zoom, url } = tile;
+            const nw = tile2latlng(x, y, zoom);
+            const se = tile2latlng(x + 1, y + 1, zoom);
+            const overlay = L.imageOverlay(url, [nw, se], { opacity: 0.6 }).addTo(map);
+            overlaysRef.current.push(overlay);
+        });
+
+        return () => {
+            overlaysRef.current.forEach((o) => map.removeLayer(o));
+            overlaysRef.current = [];
+        };
+    }, [tilesData, map]);
+
+    return null;
+}
+
+function tile2latlng(x, y, z) {
+    const n = Math.pow(2, z);
+    const lon_deg = (x / n) * 360 - 180;
+    const lat_rad = Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n)));
+    const lat_deg = (lat_rad * 180) / Math.PI;
+    return [lat_deg, lon_deg];
+}
+
+// Auto fit bounds for flight data
+function AutoFitBounds({ positions }) {
+    const map = useMap();
+
+    useEffect(() => {
+        if (positions && positions.length > 0) {
+            const bounds = L.latLngBounds(positions.map(p => [p.latitude, p.longitude]));
+            map.fitBounds(bounds, { padding: [50, 50] });
+        }
+    }, [positions, map]);
+
+    return null;
+}
+
+export default function HistoricalRecordPlayback() {
+    // Flight Data
+    const [icao24, setIcao24] = useState("aae34c");
+    const [flightData, setFlightData] = useState([]);
+    const [flightIndex, setFlightIndex] = useState(0);
+    const [isFlightPlaying, setIsFlightPlaying] = useState(false);
+    const [flightLoading, setFlightLoading] = useState(false);
+    const [flightError, setFlightError] = useState("");
+    const [flightSpeed, setFlightSpeed] = useState(1000);
+    const flightIntervalRef = useRef(null);
+
+    // Weather Data
+    const [weatherTimestamps, setWeatherTimestamps] = useState([]);
+    const [tilesData, setTilesData] = useState(null);
+    const [weatherIndex, setWeatherIndex] = useState(0);
+    const [weatherLoading, setWeatherLoading] = useState(false);
+    const [weatherError, setWeatherError] = useState("");
+    const [isWeatherPlaying, setIsWeatherPlaying] = useState(false);
+    const [selectedTime, setSelectedTime] = useState("");
+    const weatherIntervalRef = useRef(null);
+
+    const [syncMode, setSyncMode] = useState(false);
+
+    const parseTimestamp = (str) => {
+        const year = parseInt(str.slice(0, 4));
+        const month = parseInt(str.slice(4, 6)) - 1;
+        const day = parseInt(str.slice(6, 8));
+        const hour = parseInt(str.slice(9, 11));
+        const minute = parseInt(str.slice(11, 13));
+        return new Date(year, month, day, hour, minute);
+    };
+
+    const formatTimestamp = (d) => {
+        const pad = (n) => String(n).padStart(2, "0");
+        return (
+            d.getFullYear() +
+            pad(d.getMonth() + 1) +
+            pad(d.getDate()) +
+            "T" +
+            pad(d.getHours()) +
+            pad(d.getMinutes())
+        );
+    };
+
+    const generateNextTimestamps = (baseTimestamp) => {
+        const result = [];
+        const base = parseTimestamp(baseTimestamp);
+        for (let i = 0; i < 10; i++) {
+            const next = new Date(base.getTime() + i * 30 * 60 * 1000);
+            result.push(formatTimestamp(next));
+        }
+        return result;
+    };
+
+    const fetchFlightData = async () => {
+        if (!icao24.trim()) {
+            return;
+        }
+
+        setFlightLoading(true);
+        setFlightError("");
+
+        try {
+            // Mock data for testing replace with DynamoDB call
+            const data = [
+                {
+                    timestamp: "2025-10-04T18:06:58.000Z",
+                    altitude: 7620,
+                    latitude: 36.7423,
+                    longitude: -121.3615,
+                    risk: 4,
+                    temperature_c: 15.56,
+                    weather_precipitation_type: "none",
+                    wind_gust_ms: 20.372,
+                    wind_speed_ms: 12.964
+                },
+                {
+                    timestamp: "2025-10-04T18:14:46.000Z",
+                    altitude: 7620,
+                    latitude: 35.8261,
+                    longitude: -120.8256,
+                    risk: 4,
+                    temperature_c: 16.11,
+                    weather_precipitation_type: "none",
+                    wind_gust_ms: 48.152,
+                    wind_speed_ms: 25.928
+                },
+                {
+                    timestamp: "2025-10-04T18:21:11.000Z",
+                    altitude: 6355.08,
+                    latitude: 35.0873,
+                    longitude: -120.4033,
+                    risk: 25,
+                    temperature_c: 8.89,
+                    weather_precipitation_type: "none",
+                    wind_gust_ms: 11.112,
+                    wind_speed_ms: 9.26
+                },
+                {
+                    timestamp: "2025-10-04T18:26:50.000Z",
+                    altitude: 2621.28,
+                    latitude: 34.5272,
+                    longitude: -120.1391,
+                    risk: 10,
+                    temperature_c: 12.22,
+                    weather_precipitation_type: "none",
+                    wind_gust_ms: 29.632,
+                    wind_speed_ms: 22.224
+                },
+                {
+                    timestamp: "2025-10-04T18:56:00.000Z",
+                    altitude: 2500,
+                    latitude: 34,
+                    longitude: -120,
+                    risk: 4,
+                    temperature_c: 15,
+                    weather_precipitation_type: "none",
+                    wind_gust_ms: 25,
+                    wind_speed_ms: 10
+                },
+                {
+                    timestamp: "2025-10-04T19:26:50.000Z",
+                    altitude: 2500,
+                    latitude: 33.5,
+                    longitude: -119,
+                    risk: 4,
+                    temperature_c: 15,
+                    weather_precipitation_type: "none",
+                    wind_gust_ms: 25,
+                    wind_speed_ms: 10
+                }
+            ];
+
+            const sortedData = data.sort((a, b) =>
+                new Date(a.timestamp) - new Date(b.timestamp)
+            );
+
+            setFlightData(sortedData);
+            setFlightIndex(0);
+            setIsFlightPlaying(false);
+
+            if (sortedData.length === 0) {
+                setFlightError("No flight data found for this aircraft");
+            }
+        } catch (err) {
+            console.error("Error fetching flight data:", err);
+            setFlightError(err.message);
+        } finally {
+            setFlightLoading(false);
+        }
+    };
+
+    const fetchAllTiles = async (timestamps) => {
+        try {
+            setWeatherLoading(true);
+            const allData = {};
+            for (const ts of timestamps) {
+                const res = await fetch(
+                    `https://a95scbudnj.execute-api.us-east-2.amazonaws.com/getWeatherTiles?timestamp=${ts}`
+                );
+                if (!res.ok) throw new Error(`Failed to fetch tiles for ${ts}`);
+                const data = await res.json();
+                allData[ts] = data;
+            }
+            setTilesData(allData);
+            setWeatherError("");
+        } catch (err) {
+            console.error(err);
+            setWeatherError(err.message);
+        } finally {
+            setWeatherLoading(false);
+        }
+    };
+
+    const handleWeatherSubmit = () => {
+        if (!selectedTime) return alert("Please select a date and time first!");
+        const baseTimestamp = selectedTime.replace(/[-:]/g, "").slice(0, 13);
+        const newTimestamps = generateNextTimestamps(baseTimestamp);
+        setWeatherTimestamps(newTimestamps);
+        fetchAllTiles(newTimestamps);
+        setIsWeatherPlaying(false);
+        setWeatherIndex(0);
+    };
+
+    // Flight playback control
+    useEffect(() => {
+        if (isFlightPlaying && flightData.length > 0) {
+            flightIntervalRef.current = setInterval(() => {
+                setFlightIndex((prev) => {
+                    if (prev >= flightData.length - 1) {
+                        setIsFlightPlaying(false);
+                        return prev;
+                    }
+                    return prev + 1;
+                });
+            }, flightSpeed);
+        } else if (flightIntervalRef.current) {
+            clearInterval(flightIntervalRef.current);
+        }
+
+        return () => {
+            if (flightIntervalRef.current) {
+                clearInterval(flightIntervalRef.current);
+            }
+        };
+    }, [isFlightPlaying, flightData.length, flightSpeed]);
+
+    // Weather playback control
+    useEffect(() => {
+        if (isWeatherPlaying && weatherTimestamps.length > 0) {
+            weatherIntervalRef.current = setInterval(() => {
+                setWeatherIndex((prev) => (prev + 1) % weatherTimestamps.length);
+            }, 1500);
+        } else if (weatherIntervalRef.current) {
+            clearInterval(weatherIntervalRef.current);
+        }
+        return () => {
+            if (weatherIntervalRef.current) {
+                clearInterval(weatherIntervalRef.current);
+            }
+        };
+    }, [isWeatherPlaying, weatherTimestamps.length]);
+
+    // Synced playback - work in progress
+    useEffect(() => {
+        if (syncMode && isFlightPlaying) {
+            setIsWeatherPlaying(true);
+        }
+    }, [syncMode, isFlightPlaying]);
+
+    const handleFlightPlayPause = () => {
+        if (flightData.length === 0) return;
+        if (flightIndex >= flightData.length - 1) {
+            setFlightIndex(0);
+        }
+        setIsFlightPlaying(!isFlightPlaying);
+    };
+
+    const handleFlightReset = () => {
+        setIsFlightPlaying(false);
+        setFlightIndex(0);
+    };
+
+    const handleWeatherPlayPause = () => {
+        setIsWeatherPlaying((prev) => !prev);
+    };
+
+    const calculateHeading = (index) => {
+        if (index >= flightData.length - 1) return 0;
+        const current = flightData[index];
+        const next = flightData[index + 1];
+        const lat1 = current.latitude * Math.PI / 180;
+        const lat2 = next.latitude * Math.PI / 180;
+        const dLon = (next.longitude - current.longitude) * Math.PI / 180;
+        const y = Math.sin(dLon) * Math.cos(lat2);
+        const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
+        const heading = Math.atan2(y, x) * 180 / Math.PI;
+        return (heading + 360) % 360;
+    };
+
+    const formatTime = (timestamp) => {
+        const date = new Date(timestamp);
+        return date.toLocaleTimeString('en-US', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        });
+    };
+
+    const formatDate = (timestamp) => {
+        const date = new Date(timestamp);
+        return date.toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+        });
+    };
+
+    const currentPoint = flightData[flightIndex];
+    const heading = currentPoint ? calculateHeading(flightIndex) : 0;
+    const pathUpToNow = flightData.slice(0, flightIndex + 1).map(p => [p.latitude, p.longitude]);
+    const currentWeatherTimestamp = weatherTimestamps[weatherIndex];
+    const currentTiles = tilesData ? tilesData[currentWeatherTimestamp] : null;
+
+    return (
+        <div className="combined-playback-container">
+            <div className="combined-playback-header">
+                {/*<h2>Historical Records Playback</h2>*/}
+
+                {/* Flight and Weather Controls - Side by Side */}
+                <div className="controls-row">
+                    {/* Flight Controls */}
+                    <div className="control-section">
+                        <h3>Flight Selector</h3>
+                        <div className="flight-controls">
+                            <input
+                                type="text"
+                                value={icao24}
+                                onChange={(e) => setIcao24(e.target.value)}
+                                placeholder="Enter ICAO24 (e.g., aae34c)"
+                                className="flight-input"
+                            />
+                            <button
+                                onClick={fetchFlightData}
+                                disabled={flightLoading}
+                                className="btn btn-primary"
+                            >
+                                {flightLoading ? "Loading..." : "Load Flight"}
+                            </button>
+
+                            <select
+                                value={flightSpeed}
+                                onChange={(e) => setFlightSpeed(Number(e.target.value))}
+                                className="speed-select"
+                            >
+                                <option value={2000}>0.5x Speed</option>
+                                <option value={1000}>1x Speed</option>
+                                <option value={500}>2x Speed</option>
+                                <option value={250}>4x Speed</option>
+                            </select>
+                        </div>
+
+                        {flightData.length > 0 && (
+                            <div className="playback-controls">
+                                <div className="playback-buttons">
+                                    <button onClick={handleFlightPlayPause} className="btn btn-success">
+                                        {isFlightPlaying ? "⏸ Pause" : "▶ Play"}
+                                    </button>
+                                    <button onClick={handleFlightReset} className="btn btn-secondary">
+                                        ⏮ Reset
+                                    </button>
+                                    <span className="playback-counter">
+                      Point {flightIndex + 1} of {flightData.length}
+                    </span>
+                                </div>
+                                <input
+                                    type="range"
+                                    min="0"
+                                    max={flightData.length - 1}
+                                    value={flightIndex}
+                                    onChange={(e) => {
+                                        setFlightIndex(parseInt(e.target.value));
+                                        setIsFlightPlaying(false);
+                                    }}
+                                    className="playback-slider"
+                                />
+                            </div>
+                        )}
+
+                        {flightError && <div className="error-message">Error: {flightError}</div>}
+                    </div>
+
+                    {/* Weather Controls */}
+                    <div className="control-section">
+                        <h3>Weather Radar Controls</h3>
+
+                        <div className="flight-controls">
+                            <input
+                                type="datetime-local"
+                                step="1800"
+                                onChange={(e) => setSelectedTime(e.target.value)}
+                                className="flight-input"
+                            />
+                            <button onClick={handleWeatherSubmit} className="btn btn-primary">
+                                Load Weather
+                            </button>
+                            <button
+                                onClick={handleWeatherPlayPause}
+                                disabled={!tilesData || weatherLoading}
+                                className="btn btn-success"
+                            >
+                                {isWeatherPlaying ? "⏸ Pause Weather" : "▶ Play Weather"}
+                            </button>
+                        </div>
+
+
+                        {currentWeatherTimestamp && (
+                            <p>Weather timestamp: {currentWeatherTimestamp}</p>
+                        )}
+                        {weatherLoading && <p>Loading weather tiles...</p>}
+                        {weatherError && <div className="error-message">Error: {weatherError}</div>}
+                    </div>
+                </div>
+
+                {/* Sync Control - Full Width
+
+                <div className="control-section full-width">
+                    <label className="sync-checkbox">
+                        <input
+                            type="checkbox"
+                            checked={syncMode}
+                            onChange={(e) => setSyncMode(e.target.checked)}
+                        />
+                        <span>Sync weather with flight playback</span>
+                    </label>
+                </div>
+                *\}
+
+                {/* Flight Info Panel */}
+                {currentPoint && (
+                    <div className="info-panel">
+                        <div className="info-section">
+                            <strong>Time:</strong> {formatTime(currentPoint.timestamp)}
+                            <br />
+                            <strong>Date:</strong> {formatDate(currentPoint.timestamp)}
+                        </div>
+                        <div className="info-section">
+                            <strong>Altitude:</strong> {currentPoint.altitude?.toLocaleString() || 0}m
+                            <br />
+                            <strong>Position:</strong> {currentPoint.latitude.toFixed(4)}, {currentPoint.longitude.toFixed(4)}
+                        </div>
+                        <div className="info-section">
+                            <strong>Temperature:</strong> {currentPoint.temperature_c?.toFixed(1) || 0}°C
+                            <br />
+                            <strong>Wind:</strong> {currentPoint.wind_speed_ms?.toFixed(1) || 0} m/s
+                        </div>
+                        <div className="info-section">
+                            <strong>Precipitation:</strong> {currentPoint.weather_precipitation_type || "none"}
+                            <br />
+                            <strong>Risk:</strong>
+                            <span
+                                className="risk-indicator"
+                                style={{ backgroundColor: getRiskColor(currentPoint.risk) }}
+                            ></span>{" "}
+                            {currentPoint.risk}
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <div className="map-container">
+                <MapContainer
+                    center={[37.8, -96]}
+                    zoom={4}
+                    style={{ height: "100%", width: "100%" }}
+                >
+                    <TileLayer
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        attribution="&copy; OpenStreetMap contributors"
+                    />
+
+                    {/* Weather tiles layer */}
+                    {currentTiles && <WeatherTiles tilesData={currentTiles} />}
+
+                    {/* Flight path and aircraft */}
+                    {flightData.length > 0 && <AutoFitBounds positions={flightData} />}
+
+                    {pathUpToNow.length > 1 && (
+                        <Polyline
+                            positions={pathUpToNow}
+                            color="#3498db"
+                            weight={3}
+                            opacity={0.9}
+                        />
+                    )}
+
+                    {currentPoint && (
+                        <Marker
+                            position={[currentPoint.latitude, currentPoint.longitude]}
+                            icon={createAircraftIcon(heading, getRiskColor(currentPoint.risk))}
+                        >
+                            <Popup>
+                                <div className="flight-popup">
+                                    <strong>ICAO24:</strong> {icao24}
+                                    <br />
+                                    <strong>Time:</strong> {formatTime(currentPoint.timestamp)}
+                                    <br />
+                                    <strong>Altitude:</strong> {currentPoint.altitude?.toLocaleString() || 0}m
+                                    <br />
+                                    <strong>Temp:</strong> {currentPoint.temperature_c?.toFixed(1)}°C
+                                    <br />
+                                    <strong>Wind:</strong> {currentPoint.wind_speed_ms?.toFixed(1)} m/s
+                                    <br />
+                                    <strong>Precipitation:</strong> {currentPoint.weather_precipitation_type}
+                                    <br />
+                                    <strong>Risk Score:</strong> {currentPoint.risk}
+                                </div>
+                            </Popup>
+                        </Marker>
+                    )}
+                </MapContainer>
+            </div>
+        </div>
+    );
+}
