@@ -1159,10 +1159,10 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   }, [mapType, zoneArea]);
 
   // max map implementation
+// max map implementation
   useEffect(() => {
     const map = mapRef.current;
     if (!map || mapType !== "max") return;
-
     // remove weather layers
     const weatherLayers = Object.values(weatherLayersRef.current);
     if (weatherLayers.length)
@@ -1232,7 +1232,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       });
      
     };
-
+    
     //helper function to create the grid from Cache
     const CacheGridMaker = (listofGridReadings, size) =>{
       //check if the grid exists
@@ -1280,25 +1280,18 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       let listofGridReadings = localStorage.getItem("latest layer"); 
       CacheGridMaker(listofGridReadings,size);      
     }
-    const imageUrl = "../public/map2.png";
-    const imageBounds = [
-      [26, -124],
-      [49, -67],
-    ];
-
-    // add image overlay
-    maxImageLayerRef.current = L.imageOverlay(imageUrl, imageBounds, {
-      opacity: 0.6,
-      interactive: false,
-    }).addTo(map);
 
     return () => {
+      map.removeLayer(maxLayer);
       if (maxImageLayerRef.current) {
         map.removeLayer(maxImageLayerRef.current);
         maxImageLayerRef.current = null;
+        //console.log("Grid from functiopn call removed");
+
       }
     };
   }, [mapType]);
+
 
     const filteredPlanes = riskyPlanes.filter((p) =>
       flightFilter === "all"
