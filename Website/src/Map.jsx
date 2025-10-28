@@ -326,12 +326,12 @@ routePointMatrix.
   let listofRoutePoints = [];
   //add the flights origin and destination to the list
   listofRoutePoints.push([originLat, originLon]);
-  //listofRoutePoints += destination;
   //compute the haversine distance
   const distance = distanceKmBetween(originLat, originLon, destLat, destLon);
   if (distance){
-    //const midpointAmnt = distance / speedKmHr //point for each hour traveled
-    const midpointAmnt = 3;
+    let flightHours = distance / speedKmHr; //point for each hour traveled
+    const midpointAmnt = Math.max(1, Math.floor(flightHours));
+    //const midpointAmnt = 3;
     //let midpointDistance = distance/midpointAmnt;
     const step = distance / midpointAmnt;
     //determine location of each point and store in list
@@ -393,6 +393,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   const [hasRisky, setHasRisky] = useState(false);
   const [riskyPlanes, setRiskyPlanes] = useState([]);
   const [showRiskPanel, setShowRiskPanel] = useState(false);
+  const [zoneArea, setZoneArea] = useState("US")
 
 
   const mapDivRef = useRef(null);
@@ -999,7 +1000,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
                 radius: circleRadius,
                 fillColor: riskColor,
                 color: riskColor
-              }).addTo(zoneLayer);
+              }).addTo(zoneLayer).bindPopup(`Risk Score: ${riskCount}`);
               
           });
         }
@@ -1012,22 +1013,42 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
     
 
     const squareSize = 5; // Imad change this for the detailed map. The smaller the number, the more detailed (and smaller squares)
-    //zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
-    //zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
-    //zonePointMatrix(29, 17, -179, -153, squareSize); // Hawaii
-    //zonePointMatrix(57, 35, 50, -11, 10); // Europe
-    routePointMatrix(allRoutePoints, 50000);
+    
+    if (zoneArea == 'US'){
+    zoneLayer.clearLayers;
+    zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
+    zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
+    zonePointMatrix(29, 17, -179, -153, squareSize); // Hawaii
+    }
+
+    if (zoneArea =='Europe'){
+      zoneLayer.clearLayers;
+      zonePointMatrix(57, 35, 50, -11, 10); // Europe
+    }
+    
+    if (zoneArea == 'Current Flights') {
+      zoneLayer.clearLayers;
+      routePointMatrix(allRoutePoints, 50000);
+    }
 
     const interval = setInterval(() => {
-      //zonePointMatrix(49, 26, -67, -124, 5);
-      //zonePointMatrix(57, 35, 50, -11, 10);
-      //zonePointMatrix(71, 51, -129, -188, squareSize);
-      //zonePointMatrix(29, 17, -179, -153, squareSize);
-      routePointMatrix(allRoutePoints, 50000);
+      if (zoneArea == 'US'){
+      zonePointMatrix(49, 26, -67, -124, squareSize);
+      zonePointMatrix(71, 51, -129, -188, squareSize);
+      zonePointMatrix(29, 17, -179, -153, squareSize);
+      }
+
+      if (zoneArea == 'Europe'){
+        zonePointMatrix(57, 35, 50, -11, 10);
+      }
+      
+      if (zoneArea == 'Current Flights')  {
+        routePointMatrix(allRoutePoints, 50000);
+      }
     },300_000); // every 5 minutes
 
     return () => clearInterval(interval);
-  }, [mapType]);
+  }, [mapType, zoneArea]);
 
   // max map implementation
   useEffect(() => {
@@ -1262,6 +1283,27 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
             </div> 
         </div> 
       )}
+      {/*Zone method/ area selection on the zone map only. */}
+      {mapType === 'zone' && (
+        <div className="zone-controls">
+          <label>
+            <div className="filter-label">Select the area to build a zone</div>
+            <select
+                  value={zoneArea}
+                  onChange = {(selected) => setZoneArea(selected.target.value)}
+                >
+                  <option value="US">United States</option>
+                  <option value="Europe">Europe</option>
+                  <option value="North Africa">North Africa</option>
+                  <option value="Trans-Atlantic">Trans Atlantic Ocean</option>
+                  <option value="South America"> South America</option>
+                  <option value="Current Flights">Current Flights</option>
+            </select>
+            
+          </label>
+          </div>
+      )}
+
       
 
 {showRiskPanel && (
