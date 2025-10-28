@@ -84,24 +84,21 @@ export default function HistoricalRecordPlayback() {
     // Flight Data
     const [icao24, setIcao24] = useState("aae34c");
     const [flightData, setFlightData] = useState([]);
-    const [flightIndex, setFlightIndex] = useState(0);
-    const [isFlightPlaying, setIsFlightPlaying] = useState(false);
     const [flightLoading, setFlightLoading] = useState(false);
     const [flightError, setFlightError] = useState("");
-    const [flightSpeed, setFlightSpeed] = useState(1000);
-    const flightIntervalRef = useRef(null);
 
     // Weather Data
     const [weatherTimestamps, setWeatherTimestamps] = useState([]);
     const [tilesData, setTilesData] = useState(null);
-    const [weatherIndex, setWeatherIndex] = useState(0);
     const [weatherLoading, setWeatherLoading] = useState(false);
     const [weatherError, setWeatherError] = useState("");
-    const [isWeatherPlaying, setIsWeatherPlaying] = useState(false);
     const [selectedTime, setSelectedTime] = useState("");
-    const weatherIntervalRef = useRef(null);
 
-    const [syncMode, setSyncMode] = useState(false);
+    // Combined Playback Controls
+    const [playbackIndex, setPlaybackIndex] = useState(0);
+    const [isPlaying, setIsPlaying] = useState(false);
+    const [playbackSpeed, setPlaybackSpeed] = useState(1000);
+    const playbackIntervalRef = useRef(null);
 
     const parseTimestamp = (str) => {
         const year = parseInt(str.slice(0, 4));
@@ -218,8 +215,8 @@ export default function HistoricalRecordPlayback() {
             );
 
             setFlightData(sortedData);
-            setFlightIndex(0);
-            setIsFlightPlaying(false);
+            setPlaybackIndex(0);
+            setIsPlaying(false);
 
             if (sortedData.length === 0) {
                 setFlightError("No flight data found for this aircraft");
@@ -260,72 +257,48 @@ export default function HistoricalRecordPlayback() {
         const newTimestamps = generateNextTimestamps(baseTimestamp);
         setWeatherTimestamps(newTimestamps);
         fetchAllTiles(newTimestamps);
-        setIsWeatherPlaying(false);
-        setWeatherIndex(0);
+        setIsPlaying(false);
+        setPlaybackIndex(0);
     };
 
-    // Flight playback control
+    // Combined playback controls
+    const handlePlayPause = () => {
+        setIsPlaying(!isPlaying);
+    };
+
+    const handleReset = () => {
+        setPlaybackIndex(0);
+        setIsPlaying(false);
+    };
+
+    // Combined playback effect
     useEffect(() => {
-        if (isFlightPlaying && flightData.length > 0) {
-            flightIntervalRef.current = setInterval(() => {
-                setFlightIndex((prev) => {
-                    if (prev >= flightData.length - 1) {
-                        setIsFlightPlaying(false);
-                        return prev;
+        if (isPlaying) {
+            playbackIntervalRef.current = setInterval(() => {
+                setPlaybackIndex((prev) => {
+                    const maxIndex = Math.max(
+                        flightData.length - 1,
+                        weatherTimestamps.length - 1
+                    );
+                    if (prev >= maxIndex) {
+                        setIsPlaying(false);
+                        return maxIndex;
                     }
                     return prev + 1;
                 });
-            }, flightSpeed);
-        } else if (flightIntervalRef.current) {
-            clearInterval(flightIntervalRef.current);
+            }, playbackSpeed);
+        } else {
+            if (playbackIntervalRef.current) {
+                clearInterval(playbackIntervalRef.current);
+            }
         }
 
         return () => {
-            if (flightIntervalRef.current) {
-                clearInterval(flightIntervalRef.current);
+            if (playbackIntervalRef.current) {
+                clearInterval(playbackIntervalRef.current);
             }
         };
-    }, [isFlightPlaying, flightData.length, flightSpeed]);
-
-    // Weather playback control
-    useEffect(() => {
-        if (isWeatherPlaying && weatherTimestamps.length > 0) {
-            weatherIntervalRef.current = setInterval(() => {
-                setWeatherIndex((prev) => (prev + 1) % weatherTimestamps.length);
-            }, 1500);
-        } else if (weatherIntervalRef.current) {
-            clearInterval(weatherIntervalRef.current);
-        }
-        return () => {
-            if (weatherIntervalRef.current) {
-                clearInterval(weatherIntervalRef.current);
-            }
-        };
-    }, [isWeatherPlaying, weatherTimestamps.length]);
-
-    // Synced playback - work in progress
-    useEffect(() => {
-        if (syncMode && isFlightPlaying) {
-            setIsWeatherPlaying(true);
-        }
-    }, [syncMode, isFlightPlaying]);
-
-    const handleFlightPlayPause = () => {
-        if (flightData.length === 0) return;
-        if (flightIndex >= flightData.length - 1) {
-            setFlightIndex(0);
-        }
-        setIsFlightPlaying(!isFlightPlaying);
-    };
-
-    const handleFlightReset = () => {
-        setIsFlightPlaying(false);
-        setFlightIndex(0);
-    };
-
-    const handleWeatherPlayPause = () => {
-        setIsWeatherPlaying((prev) => !prev);
-    };
+    }, [isPlaying, playbackSpeed, flightData.length, weatherTimestamps.length]);
 
     const calculateHeading = (index) => {
         if (index >= flightData.length - 1) return 0;
@@ -353,17 +326,25 @@ export default function HistoricalRecordPlayback() {
     const formatDate = (timestamp) => {
         const date = new Date(timestamp);
         return date.toLocaleDateString('en-US', {
+            year: 'numeric',
             month: 'short',
-            day: 'numeric',
-            year: 'numeric'
+            day: 'numeric'
         });
     };
 
-    const currentPoint = flightData[flightIndex];
-    const heading = currentPoint ? calculateHeading(flightIndex) : 0;
-    const pathUpToNow = flightData.slice(0, flightIndex + 1).map(p => [p.latitude, p.longitude]);
-    const currentWeatherTimestamp = weatherTimestamps[weatherIndex];
-    const currentTiles = tilesData ? tilesData[currentWeatherTimestamp] : null;
+    // Get current data points
+    const currentPoint = flightData[playbackIndex] || null;
+    const currentWeatherTimestamp = weatherTimestamps[playbackIndex] || "";
+    const currentTiles = tilesData && currentWeatherTimestamp ? tilesData[currentWeatherTimestamp] : null;
+
+    const pathUpToNow = flightData
+        .slice(0, playbackIndex + 1)
+        .map((p) => [p.latitude, p.longitude]);
+
+    const heading = calculateHeading(playbackIndex);
+
+    const maxIndex = Math.max(flightData.length - 1, weatherTimestamps.length - 1);
+    const hasData = flightData.length > 0 || weatherTimestamps.length > 0;
 
     return (
         <div className="combined-playback-container">
@@ -380,7 +361,7 @@ export default function HistoricalRecordPlayback() {
                                 type="text"
                                 value={icao24}
                                 onChange={(e) => setIcao24(e.target.value)}
-                                placeholder="Enter ICAO24 (e.g., aae34c)"
+                                placeholder="Enter ICAO24"
                                 className="flight-input"
                             />
                             <button
@@ -390,46 +371,7 @@ export default function HistoricalRecordPlayback() {
                             >
                                 {flightLoading ? "Loading..." : "Load Flight"}
                             </button>
-
-                            <select
-                                value={flightSpeed}
-                                onChange={(e) => setFlightSpeed(Number(e.target.value))}
-                                className="speed-select"
-                            >
-                                <option value={2000}>0.5x Speed</option>
-                                <option value={1000}>1x Speed</option>
-                                <option value={500}>2x Speed</option>
-                                <option value={250}>4x Speed</option>
-                            </select>
                         </div>
-
-                        {flightData.length > 0 && (
-                            <div className="playback-controls">
-                                <div className="playback-buttons">
-                                    <button onClick={handleFlightPlayPause} className="btn btn-success">
-                                        {isFlightPlaying ? "⏸ Pause" : "▶ Play"}
-                                    </button>
-                                    <button onClick={handleFlightReset} className="btn btn-secondary">
-                                        ⏮ Reset
-                                    </button>
-                                    <span className="playback-counter">
-                      Point {flightIndex + 1} of {flightData.length}
-                    </span>
-                                </div>
-                                <input
-                                    type="range"
-                                    min="0"
-                                    max={flightData.length - 1}
-                                    value={flightIndex}
-                                    onChange={(e) => {
-                                        setFlightIndex(parseInt(e.target.value));
-                                        setIsFlightPlaying(false);
-                                    }}
-                                    className="playback-slider"
-                                />
-                            </div>
-                        )}
-
                         {flightError && <div className="error-message">Error: {flightError}</div>}
                     </div>
 
@@ -444,40 +386,61 @@ export default function HistoricalRecordPlayback() {
                                 onChange={(e) => setSelectedTime(e.target.value)}
                                 className="flight-input"
                             />
-                            <button onClick={handleWeatherSubmit} className="btn btn-primary">
-                                Load Weather
-                            </button>
                             <button
-                                onClick={handleWeatherPlayPause}
-                                disabled={!tilesData || weatherLoading}
-                                className="btn btn-success"
+                                onClick={handleWeatherSubmit}
+                                disabled={weatherLoading}
+                                className="btn btn-primary"
                             >
-                                {isWeatherPlaying ? "⏸ Pause Weather" : "▶ Play Weather"}
+                                {weatherLoading ? "Loading..." : "Load Weather"}
                             </button>
                         </div>
-
-
-                        {currentWeatherTimestamp && (
-                            <p>Weather timestamp: {currentWeatherTimestamp}</p>
-                        )}
                         {weatherLoading && <p>Loading weather tiles...</p>}
                         {weatherError && <div className="error-message">Error: {weatherError}</div>}
                     </div>
                 </div>
 
-                {/* Sync Control - Full Width
-
-                <div className="control-section full-width">
-                    <label className="sync-checkbox">
-                        <input
-                            type="checkbox"
-                            checked={syncMode}
-                            onChange={(e) => setSyncMode(e.target.checked)}
-                        />
-                        <span>Sync weather with flight playback</span>
-                    </label>
-                </div>
-                *\}
+                {/* Combined Playback Controls */}
+                {hasData && (
+                    <div className="control-section full-width">
+                        <h3>Playback Controls</h3>
+                        <div className="playback-controls">
+                            <div className="playback-buttons">
+                                <button onClick={handlePlayPause} className="btn btn-success">
+                                    {isPlaying ? "⏸ Pause" : "▶ Play"}
+                                </button>
+                                <button onClick={handleReset} className="btn btn-secondary">
+                                    ⏮ Reset
+                                </button>
+                                <select
+                                    value={playbackSpeed}
+                                    onChange={(e) => setPlaybackSpeed(Number(e.target.value))}
+                                    className="speed-select"
+                                >
+                                    <option value={2000}>0.5x Speed</option>
+                                    <option value={1000}>1x Speed</option>
+                                    <option value={500}>2x Speed</option>
+                                    <option value={250}>4x Speed</option>
+                                </select>
+                                <span className="playback-counter">
+                                    Frame {playbackIndex + 1} of {maxIndex + 1}
+                                    {flightData.length > 0 && ` | Flight: ${playbackIndex + 1}/${flightData.length}`}
+                                    {weatherTimestamps.length > 0 && ` | Weather: ${playbackIndex + 1}/${weatherTimestamps.length}`}
+                                </span>
+                            </div>
+                            <input
+                                type="range"
+                                min="0"
+                                max={maxIndex}
+                                value={playbackIndex}
+                                onChange={(e) => {
+                                    setPlaybackIndex(parseInt(e.target.value));
+                                    setIsPlaying(false);
+                                }}
+                                className="playback-slider"
+                            />
+                        </div>
+                    </div>
+                )}
 
                 {/* Flight Info Panel */}
                 {currentPoint && (
@@ -507,6 +470,12 @@ export default function HistoricalRecordPlayback() {
                             ></span>{" "}
                             {currentPoint.risk}
                         </div>
+                    </div>
+                )}
+
+                {currentWeatherTimestamp && (
+                    <div className="info-section" style={{ marginTop: "1rem", padding: "0.5rem", background: "#34495e", borderRadius: "4px" }}>
+                        <strong>Weather Timestamp:</strong> {currentWeatherTimestamp}
                     </div>
                 )}
             </div>
