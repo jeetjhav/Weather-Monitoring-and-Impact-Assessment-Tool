@@ -357,6 +357,9 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   const [hasRisky, setHasRisky] = useState(false);
   const [riskyPlanes, setRiskyPlanes] = useState([]);
   const [showRiskPanel, setShowRiskPanel] = useState(false);
+  const [riskyAirports, setRiskyAirports] = useState([]);
+  const [panelTab, setPanelTab] = useState("all"); 
+  const [flightFilter, setFlightFilter] = useState("all");
 
 
   const mapDivRef = useRef(null);
@@ -374,7 +377,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
     console.log("zoomToPlane called with ICAO24:", icao24);
-
+  
     // First, try to find the plane in current markers
     const marker = markersRef.current[icao24];
     if (marker) {
@@ -458,6 +461,13 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
     }
   };
 
+  const zoomToAirport = (code) => {
+    const ap = DEMO_AIRPORTS.find((a) => a.code === code);
+    if (!ap) return;
+    const map = mapRef.current;
+    if (map) map.setView([ap.lat, ap.lon], 8, { animate: true });
+};
+
   // Expose zoomToPlane function to parent component
   useEffect(() => {
     if (onZoomToPlane) {
@@ -498,12 +508,23 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
 
       async function renderAirports() {
         demoAirportsLayer.clearLayers();
+        let temp = [];
 
         for (const airport of DEMO_AIRPORTS) {
           const { color, band, points } = await getRiskAtPoint(
             airport.lat,
             airport.lon
           );
+            
+          if (color === "#ff8c00" || color === "#ff0000"){
+            temp.push({
+              code: airport.code,
+              name: airport.name,
+              riskColor: color,
+              riskBand: band,
+              riskPoints: points,
+            });
+          }
 
           const setPopupContent = `
             <div style="font-family:Arial, sans-serif; line-height:1.4;">
@@ -527,6 +548,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
             .addTo(demoAirportsLayer)
             .bindPopup(setPopupContent);
         }
+        setRiskyAirports(temp);
       }
 
       renderAirports();
@@ -784,7 +806,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       const risky = planesData.filter(
         (p) => p.riskColor === "#ff8c00" || p.riskColor === "#ff0000"
       );
-      setHasRisky(risky.length > 0);
+      setHasRisky(risky.length > 0 || riskyAirports.length > 0);
       setRiskyPlanes(risky);
 
       if (onPlanesUpdate) {
@@ -825,6 +847,32 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       map.remove();
     };
   }, []); // init once
+
+  const COLOR_PRIORITY = {
+      "#ff0000": 3, // Red
+      "#ff8c00": 2, // Orange
+      "#ffff00": 1, // Yellow
+      "#00ff00": 0, // Green
+    };
+    
+    const colorPriority = (c) => COLOR_PRIORITY[(c || "").toLowerCase()] ?? -1;
+    const compareAirport = (a, b) => {
+      const c = colorPriority(b.riskColor) - colorPriority(a.riskColor);
+      if (c) return c;
+      const p = (b.riskPoints ?? 0) - (a.riskPoints ?? 0);
+      if (p) return p;
+      return (a.name || "").localeCompare(b.name || "");
+    };
+
+    const comparePlane = (a, b) => {
+      const c = colorPriority(b.riskColor) - colorPriority(a.riskColor);
+      if (c) return c;
+      const p = (b.riskPoints ?? 0) - (a.riskPoints ?? 0);
+      if (p) return p;
+      const akm = a.riskEtaKm ?? Number.POSITIVE_INFINITY;
+      const bkm = b.riskEtaKm ?? Number.POSITIVE_INFINITY;
+      return akm - bkm;
+  };
   // Swap basemap when mapType changes (and clear weather if leaving it)
   useEffect(() => {
     const map = mapRef.current;
@@ -850,12 +898,9 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       map.removeLayer(maxImageLayerRef.current);
       maxImageLayerRef.current = null;
     }
-  }, [mapType]);
 
-  useEffect(() => {
-    if (!map){
-      return;
-    }
+
+
 
     const refreshWeatherLayers = async () => {
       for (const name of Object.keys(WEATHER_LAYERS)){
@@ -899,6 +944,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
         delete weatherLayersRef.current[name];
       }
     });
+
 
     // add newly checked layers
     activeWeatherLayers.forEach((name) => {
@@ -992,6 +1038,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       });
     };
 
+
     const squareSize = 5; // Imad change this for the detailed map. The smaller the number, the more detailed (and smaller squares)
     zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
     zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
@@ -1025,6 +1072,111 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       zoneLayersRef.current = null;
     }
 
+    const MaxMapReloadTime = 90_000;  //time for the map to reload data. Set to 24hours later
+    let listofGridReadings= {}; //{point, risk color}
+    const size = 20;
+    //implement a zone point matrix that reads the daily weather and adds it to maxImageLayer:
+    const maxLayer = L.layerGroup().addTo(map);
+    maxImageLayerRef.current = maxLayer;
+ 
+    const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
+      //maxLayer.clearLayers();
+      const points = [];
+      for (let lat = minLat; lat <= maxLat; lat += size) {
+        for (let lon = minLon; lon <= maxLon; lon += size) {
+          points.push([lat, lon]);
+        }
+      }
+      const radius = size / 2.0;
+      maxLayer.clearLayers()
+      points.forEach((point) => {
+        //using open Weather's One call instead of the other call. Gives daily reads
+        const weatherCall = `https://api.openweathermap.org/data/3.0/onecall?lat=${point[0]}&lon=${point[1]}&exclude=minutely,hourly,alerts&appid=${OPENWEATHER_API_KEY}`;
+        fetch(weatherCall)
+          .then((res) => res.json())
+          .then((data) => {
+            //Ensure handling if values are null. 
+            const temperatureK = (data.daily?.[0]?.temp?.morn + data.daily?.[0]?.temp?.day + data.daily?.[0]?.temp?.eve + data.daily?.[0]?.temp?.night)/4;  //Average of all 4 temps. 
+            const windSpeed = data.daily?.[0].wind_speed;
+            const windGusts = data.daily?.[0].wind_gust;
+            const precipitationType = data.daily?.[0]?.weather?.[0]?.main;  //no daily precipitation. Instead use condition
+
+            const riskCount = setRiskCounter(
+              temperatureK, //converted to C in the function
+              windSpeed,
+              windGusts,
+              precipitationType
+            );
+            const riskColor = setRiskColor(riskCount);
+            //each element is {[lat, lon], risk color}
+            listofGridReadings[`${point[0]},${point[1]}`] = riskColor;
+
+            L.polygon(
+              [
+                [point[0] - radius, point[1] + radius],
+                [point[0] + radius, point[1] + radius],
+                [point[0] + radius, point[1] - radius],
+                [point[0] - radius, point[1] - radius],
+              ],
+              {
+                fillColor: riskColor,
+                fillOpacity: 0.25,
+                stroke: false,
+              }
+            ).addTo(maxLayer);
+            
+          });
+      });
+     
+    };
+
+    //helper function to create the grid from Cache
+    const CacheGridMaker = (listofGridReadings, size) =>{
+      //check if the grid exists
+      if (listofGridReadings){
+        //grid is reread as a json after it was stringified in local storage
+        let grid = JSON.parse(listofGridReadings);
+        Object.entries(grid).forEach(([point, color]) => {
+          const [lat, lon] = point.split(",").map(Number);
+          const radius = size / 2.0
+          L.polygon(
+              [
+                [lat - radius, lon + radius],
+                [lat + radius, lon + radius],
+                [lat+ radius, lon - radius],
+                [lat - radius, lon - radius],
+              ],
+              {
+                fillColor: color,
+                fillOpacity: 0.25,
+                stroke: false,
+              }
+            ).addTo(maxLayer);
+        })
+        console.log("Gid created from cache");
+      }
+      else{
+        console.log('list of points read from function call not found')
+      }
+    }
+
+    //Put a layer in storage
+    const lastUpdate = Number(localStorage.getItem('maxMapLastUpdate'));
+    const now = Date.now();
+   // const maxLayerInStorage= localStorage.setItem("layer", JSON.stringify(maxLayer));
+    //if 24 hours past, or first time openeing, load the graph
+    if (!lastUpdate || now - lastUpdate > MaxMapReloadTime) {
+      listofGridReadings= {}; //reset the dictionary for a new layer
+      zonePointMatrix(49, 26, -67, -124, size);
+      maxImageLayerRef.current = null;
+      console.log('Grid created from function call');
+      localStorage.setItem('maxMapLastUpdate', now);
+    }
+    
+    else{
+      let listofGridReadings = localStorage.getItem("latest layer"); 
+      CacheGridMaker(listofGridReadings,size);      
+    }
     const imageUrl = "../public/map2.png";
     const imageBounds = [
       [26, -124],
@@ -1044,6 +1196,18 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       }
     };
   }, [mapType]);
+
+    const filteredPlanes = riskyPlanes.filter((p) =>
+      flightFilter === "all"
+        ? true
+        : flightFilter === "air"
+        ? p.status === "Airborne"
+        : p.status === "On Ground"
+    );
+
+    const sortedPlanes = [...filteredPlanes].sort(comparePlane);
+    const sortedAirports = [...riskyAirports].sort(compareAirport);
+
 
   return (
     <div className="map-container">
@@ -1086,7 +1250,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           title="Click to view risky flights"
           onClick={() => setShowRiskPanel(true)}
           >
-           ⚠️ Weather risk detected on active flights
+           ⚠️ Weather risk detected
         </div>
       )}
 
@@ -1147,74 +1311,127 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       )}
       
 
-{showRiskPanel && (
-  <div className="risk-panel">
-    <div className="risk-panel-header">
-      <strong>Risk Alerts</strong>
-      <button
-        className="risk-close"
-        onClick={() => setShowRiskPanel(false)}
+      {showRiskPanel && (
+        <div className="risk-panel">
+          <div className="risk-panel-header">
+            <strong>Risk Alerts</strong>
+            <button className="risk-close" onClick={() => setShowRiskPanel(false)}>✕</button>
+        </div>
+
+        {/* Tabs */}
+        <div className="risk-tabs">
+          <button
+            className={panelTab === "all" ? "tab active" : "tab"}
+            onClick={() => setPanelTab("all")}
+          >
+          All
+        </button>
+        <button
+          className={panelTab === "planes" ? "tab active" : "tab"}
+          onClick={() => setPanelTab("planes")}
+        >
+          Flights
+        </button>
+        <button
+          className={panelTab === "airports" ? "tab active" : "tab"}
+          onClick={() => setPanelTab("airports")}
+        >
+          Airports
+        </button>
+      </div>
+
+    {panelTab === "planes" && (
+      <div className="risk-subtabs">
+        <button
+          className={flightFilter === "all" ? "chip active" : "chip"}
+          onClick={() => setFlightFilter("all")}
       >
-        ✕
-      </button>
-    </div>
+        All
+        </button>
+        <button
+          className={flightFilter === "air" ? "chip active" : "chip"}
+          onClick={() => setFlightFilter("air")}
+      >
+        Airborne
+        </button>
+        <button
+          className={flightFilter === "ground" ? "chip active" : "chip"}
+          onClick={() => setFlightFilter("ground")}
+      >
+        Grounded
+        </button>
+      </div>
+  )}
+
 
     <div className="risk-list">
-      {riskyPlanes.map((p) => (
-        <div key={p.icao24} className="risk-card">
-          <div className="risk-chip" style={{ backgroundColor: p.riskColor }} />
-          <div className="risk-info">
-            <div className="risk-line-1">
-              <strong>{p.callsign}</strong> • {p.riskBand} (score {p.riskPoints})
+      {/* Flights */}
+      {(panelTab === "all" || panelTab === "planes") &&
+        (sortedPlanes.length ? (
+          sortedPlanes.map((p) => (
+            <div key={p.icao24} className="risk-card">
+              <div className="risk-chip" style={{ backgroundColor: p.riskColor }} />
+              <div className="risk-info">
+                <div className="risk-line-1">
+                  <strong>{p.callsign}</strong> • {p.riskBand} (score {p.riskPoints})
+                </div>
+                <div className="risk-line-2">
+                  Dest: {p.destination} • {p.status} • Alt: {p.altitude_ft ? `${p.altitude_ft} ft` : "—"} • Speed: {p.speed_kts ? `${p.speed_kts} kts` : "—"}
+                </div>
+                <div className="risk-line-3">
+                  {p.riskEtaTs ? (
+                    <>
+                      Weather risk estimated at{" "}
+                      {new Date(p.riskEtaTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}
+                      {p.riskEtaKm ? <> (≈{p.riskEtaKm} km ahead)</> : null}
+                    </>
+                  ) : (
+                    <>
+                      Weather risk estimated at{" "}
+                      {new Date(p.riskTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })} (current)
+                    </>
+                  )}
+                </div>
+              </div>
+              <button
+                className="zoom-btn"
+                onClick={() => {
+                  setShowRiskPanel(false);
+                  zoomToPlane(p.icao24);
+                }}
+              >
+                Zoom
+              </button>
             </div>
-            <div className="risk-line-2">
-              Dest: {p.destination} • {p.status} • Alt: {p.altitude_ft ? `${p.altitude_ft} ft` : "—"} • Speed: {p.speed_kts ? `${p.speed_kts} kts` : "—"}
-            </div>
-            <div className="risk-line-3">
-              {p.riskEtaTs ? (
-                <>
-                  Weather risk estimated at{" "}
-                  {new Date(p.riskEtaTs).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false, 
-                  })}
-                  {p.riskEtaKm ? <> (≈{p.riskEtaKm} km ahead)</> : null}
-                </>
-              ) : (
-                <>
-                  Weather risk estimated at{" "}
-                  {new Date(p.riskTs).toLocaleTimeString([], {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    hour12: false,
-                  })}{" "}
-                  (current)
-                </>
-              )}
-            </div>
-          </div>
+          ))
+        ) : (
+          <div className="risk-empty">No risky flights.</div>
+        ))}
 
-          <button
-            className="zoom-btn"
-            onClick={() => {
-              setShowRiskPanel(false);
-              zoomToPlane(p.icao24);
-            }}
-          >
-            Zoom
-          </button>
-        </div>
-      ))}
-
-      {riskyPlanes.length === 0 && (
-        <div className="risk-empty">No risky flights.</div>
-      )}
+      {/* Airports */}
+      {(panelTab === "all" || panelTab === "airports") &&
+        (sortedAirports.length ? (
+          sortedAirports.map((a) => (
+            <div key={a.code} className="risk-card">
+              <div className="risk-chip" style={{ backgroundColor: a.riskColor }} />
+              <div className="risk-info">
+                <div className="risk-line-1">
+                  <strong>{a.code}</strong> • {a.riskBand} (score {a.riskPoints})
+                </div>
+                <div className="risk-line-2">{a.name}</div>
+                <div className="risk-line-3">Airport risk — updated from live weather</div>
+              </div>
+              <button className="zoom-btn" onClick={() => zoomToAirport(a.code)}>
+                Zoom
+              </button>
+            </div>
+          ))
+        ) : (
+          <div className="risk-empty">No risky airports.</div>
+        ))}
     </div>
   </div>
-)}  {}
-
-
+)}
 
       {/* Atlas drawer (static legend for now) */}
       <div className={`atlas ${isOpen ? "open" : ""}`}>
