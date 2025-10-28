@@ -150,9 +150,9 @@ const setRiskCounter = (
 
 const setRiskColor = (riskCount) => {
   if (riskCount > 11) return "#ff0000"; // red
-  else if (riskCount >= 8 && riskCount <= 11) return "#ff8c00"; // orange
-  else if (riskCount >= 4 && riskCount <= 7) return "#ffff00"; // yellow
-  else return "#00ff00"; // green
+  if (riskCount >= 8 && riskCount <= 11) return "#ff8c00"; // orange
+  if (riskCount >= 4 && riskCount <= 7) return "#ffff00"; // yellow
+  return "#00ff00"; // green
 };
 
 // Which zone region a point falls in (origin + size)
@@ -270,9 +270,9 @@ async function estimateRiskETA(lat, lon, Destlat, Destlon, groundspeedMps) {
 
 // Cache weather lookups per snapped cell (2 min TTL)
 const aheadRiskCache = new Map();
-const CACHE_TTL_MS = 300_000;
+const CACHE_TTL_MS = 120_000;
 
-async function getRiskAtPoint(lat, lon, speed) {
+async function getRiskAtPoint(lat, lon) {
   const cfg = regionForPoint(lat, lon); // { minLat, minLon, size }
   const { lat: gLat, lon: gLon } = snapToZoneGridCenter(lat, lon, cfg);
   //store the snapped location of a grid center. 
@@ -311,44 +311,8 @@ async function getRiskAtPoint(lat, lon, speed) {
     return val;
   }
 }
-/*
-Determines midpoints based on a flights prospective route. The function returns the position of midpoints. 
-Longer flights have more midpoints. Roughtly 1 midpoint for hours taken to get to destination. Used to make
-routePointMatrix.
-*/
-//Generate points along a route in a dictionary of a given flight based off of its origin and destination for routePointMatrix
- function routePointRead(origin, destination, speed)  {
-  const [originLat, originLon] = origin;
-  const [destLat, destLon] = destination;
-  //determine the angle between the two points
-  const angle = bearingBetween(originLat,originLon, destLat, destLon)
-  const speedKmHr= speed * 3.6;  //convert m/s to km/hr
-  let listofRoutePoints = [];
-  //add the flights origin and destination to the list
-  listofRoutePoints.push([originLat, originLon]);
-  //listofRoutePoints += destination;
-  //compute the haversine distance
-  const distance = distanceKmBetween(originLat, originLon, destLat, destLon);
-  if (distance){
-    //const midpointAmnt = distance / speedKmHr //point for each hour traveled
-    const midpointAmnt = 3;
-    //let midpointDistance = distance/midpointAmnt;
-    const step = distance / midpointAmnt;
-    //determine location of each point and store in list
-    for (let i =1; i < midpointAmnt + 1; i++){
-      //break into section and add the sections up incrementally
-      const d = step * i;
-      //find the lat, lon of the new distance in the angle
-      const p = projectPoint(originLat, originLon, angle, d);
-      listofRoutePoints.push([p.lat, p.lon]);
-      console.log("point added in routePoint ahead:", [p.lat, p.lon] );
-    }
-}
-  //list of lat and lon of mid points [[lat,lon], [lat,lon]]
-  return listofRoutePoints;
-}
 
-// Guess des tination by closest demo airport
+// Guess destination by closest demo airport
 const setDestination = (heading, latitude, longitude, groundedStatus) => {
   let setdest = [[39.998, -82.891], "columbus"]; // default
   let dist = 1e9;
@@ -406,7 +370,6 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   const timerRef = useRef(null);
   const airportsLayerRef = useRef(null);
   const destinationPathRef = useRef({});
-  const midpointsRef = useRef([]); //list of midpoints for zone route zone matrix
 
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
@@ -570,6 +533,18 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       airportTimer = setInterval(renderAirports, 90_000); // refresh every 90sec
     }
 
+    // const fakeRiskZone=()=>{
+    //   return L.circle([24.245086, -74.936753],{
+    //     color: 'red',
+    //     fillColor: '#f03',
+    //     fillOpacity: .5,
+    //     radius: 500000
+    //   });
+    //};
+    // call the fake zone
+    //const fakeZone = fakeRiskZone();
+    //fakeZone.addTo(map);
+
     const updateAircraft = async (states) => {
       const current = new Set();
       const markers = markersRef.current;
@@ -611,10 +586,6 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           on_ground
         );
         const [destLat, destLon] = destination[0];
-
-        midpointsRef.current.push(
-          routePointRead([latitude, longitude], destination[0], velocity)
-        );
 
         const routeBearing = bearingBetween(
           latitude,
@@ -936,6 +907,8 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           try {
             const url = WEATHER_LAYERS[name];
             if (!url) return;
+            
+            const cleanUrl = url.replace(/^'|'$/g, "");
 
             const overlay = L.imageOverlay(cleanUrl, [[-90, -180], [90, 180]], {
               opacity: 0.65,
@@ -1019,72 +992,18 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       });
     };
 
-    const isPointWithinCircle = (lat, lon, listofCircles, radius) => {
-      const radiusKm = radius / 1000; //convert m to km 
-      return listofCircles.some(([cLat, cLon]) => {
-        const distance = distanceKmBetween(lat, lon, cLat, cLon);
-        return distance <= (radiusKm * 2); 
-  });
-};
-    
-    //console.log("midpointsforZones:", midpointsRef);
-    const routePointMatrix = (routePointsDict, circleRadius)=> {
-      let currentCircles =[];
-      Object.values(routePointsDict).forEach((routepoint) => {
-        const lat = routepoint[0];
-        const lon = routepoint[1];
-
-        //if routepoint is within a circle, than skip that point.
-        if (!isPointWithinCircle(lat,lon,currentCircles, circleRadius)){
-          //add a valid circle to the list:
-          currentCircles.push(routepoint);
-          const weatherCall = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${OPENWEATHER_API_KEY}`;
-          fetch(weatherCall)
-          .then((res) => res.json())
-            .then((data) => {
-              const temperatureK = data.main?.temp;
-              const windSpeed = data.wind?.speed;
-              const windGusts = data.wind?.gust;
-              const precipitationType = data.weather?.[0]?.main;
-
-              const riskCount = setRiskCounter(
-                temperatureK,
-                windSpeed,
-                windGusts,
-                precipitationType
-              );
-              const riskColor = setRiskColor(riskCount);
-              //build a circle at reach point
-              L.circle(routepoint, {
-                radius: circleRadius,
-                fillColor: riskColor,
-                color: riskColor
-              }).addTo(zoneLayer);
-              
-          });
-        }
-       
-      });
-      
-      //});
-    };
-    const allRoutePoints = midpointsRef.current.flat();
-    
-
     const squareSize = 5; // Imad change this for the detailed map. The smaller the number, the more detailed (and smaller squares)
-    //zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
-    //zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
-    //zonePointMatrix(29, 17, -179, -153, squareSize); // Hawaii
-    //zonePointMatrix(57, 35, 50, -11, 10); // Europe
-    routePointMatrix(allRoutePoints, 50000);
+    zonePointMatrix(49, 26, -67, -124, squareSize); // US mainland
+    zonePointMatrix(71, 51, -129, -188, squareSize); // Alaska
+    zonePointMatrix(29, 17, -179, -153, squareSize); // Hawaii
+    zonePointMatrix(57, 35, 50, -11, 10); // Europe
 
     const interval = setInterval(() => {
-      //zonePointMatrix(49, 26, -67, -124, 5);
-      //zonePointMatrix(57, 35, 50, -11, 10);
-      //zonePointMatrix(71, 51, -129, -188, squareSize);
-      //zonePointMatrix(29, 17, -179, -153, squareSize);
-      routePointMatrix(allRoutePoints, 50000);
-    },300_000); // every 5 minutes
+      zonePointMatrix(49, 26, -67, -124, 5);
+      zonePointMatrix(57, 35, 50, -11, 10);
+      zonePointMatrix(71, 51, -129, -188, squareSize);
+      zonePointMatrix(29, 17, -179, -153, squareSize);
+    }, 90_000); // every 90s
 
     return () => clearInterval(interval);
   }, [mapType]);
@@ -1093,6 +1012,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || mapType !== "max") return;
+
     // remove weather layers
     const weatherLayers = Object.values(weatherLayersRef.current);
     if (weatherLayers.length)
@@ -1105,119 +1025,22 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       zoneLayersRef.current = null;
     }
 
-    const MaxMapReloadTime = 90_000;  //time for the map to reload data. Set to 24hours later
-    let listofGridReadings= {}; //{point, risk color}
-    const size = 20;
-    //implement a zone point matrix that reads the daily weather and adds it to maxImageLayer:
-    const maxLayer = L.layerGroup().addTo(map);
-    maxImageLayerRef.current = maxLayer;
- 
-    const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
-      //maxLayer.clearLayers();
-      const points = [];
-      for (let lat = minLat; lat <= maxLat; lat += size) {
-        for (let lon = minLon; lon <= maxLon; lon += size) {
-          points.push([lat, lon]);
-        }
-      }
-      const radius = size / 2.0;
-      maxLayer.clearLayers()
-      points.forEach((point) => {
-        //using open Weather's One call instead of the other call. Gives daily reads
-        const weatherCall = `https://api.openweathermap.org/data/3.0/onecall?lat=${point[0]}&lon=${point[1]}&exclude=minutely,hourly,alerts&appid=${OPENWEATHER_API_KEY}`;
-        fetch(weatherCall)
-          .then((res) => res.json())
-          .then((data) => {
-            //Ensure handling if values are null. 
-            const temperatureK = (data.daily?.[0]?.temp?.morn + data.daily?.[0]?.temp?.day + data.daily?.[0]?.temp?.eve + data.daily?.[0]?.temp?.night)/4;  //Average of all 4 temps. 
-            const windSpeed = data.daily?.[0].wind_speed;
-            const windGusts = data.daily?.[0].wind_gust;
-            const precipitationType = data.daily?.[0]?.weather?.[0]?.main;  //no daily precipitation. Instead use condition
+    const imageUrl = "../public/map2.png";
+    const imageBounds = [
+      [26, -124],
+      [49, -67],
+    ];
 
-            const riskCount = setRiskCounter(
-              temperatureK, //converted to C in the function
-              windSpeed,
-              windGusts,
-              precipitationType
-            );
-            const riskColor = setRiskColor(riskCount);
-            //each element is {[lat, lon], risk color}
-            listofGridReadings[`${point[0]},${point[1]}`] = riskColor;
-
-            L.polygon(
-              [
-                [point[0] - radius, point[1] + radius],
-                [point[0] + radius, point[1] + radius],
-                [point[0] + radius, point[1] - radius],
-                [point[0] - radius, point[1] - radius],
-              ],
-              {
-                fillColor: riskColor,
-                fillOpacity: 0.25,
-                stroke: false,
-              }
-            ).addTo(maxLayer);
-            
-          });
-      });
-     
-    };
-    
-    //helper function to create the grid from Cache
-    const CacheGridMaker = (listofGridReadings, size) =>{
-      //check if the grid exists
-      if (listofGridReadings){
-        //grid is reread as a json after it was stringified in local storage
-        let grid = JSON.parse(listofGridReadings);
-        Object.entries(grid).forEach(([point, color]) => {
-          const [lat, lon] = point.split(",").map(Number);
-          const radius = size / 2.0
-          L.polygon(
-              [
-                [lat - radius, lon + radius],
-                [lat + radius, lon + radius],
-                [lat+ radius, lon - radius],
-                [lat - radius, lon - radius],
-              ],
-              {
-                fillColor: color,
-                fillOpacity: 0.25,
-                stroke: false,
-              }
-            ).addTo(maxLayer);
-        })
-        console.log("Gid created from cache");
-      }
-      else{
-        console.log('list of points read from function call not found')
-      }
-    }
-
-    //Put a layer in storage
-    const lastUpdate = Number(localStorage.getItem('maxMapLastUpdate'));
-    const now = Date.now();
-   // const maxLayerInStorage= localStorage.setItem("layer", JSON.stringify(maxLayer));
-    //if 24 hours past, or first time openeing, load the graph
-    if (!lastUpdate || now - lastUpdate > MaxMapReloadTime) {
-      listofGridReadings= {}; //reset the dictionary for a new layer
-      zonePointMatrix(49, 26, -67, -124, size);
-      maxImageLayerRef.current = null;
-      console.log('Grid created from function call');
-      localStorage.setItem('maxMapLastUpdate', now);
-    }
-    
-    else{
-      let listofGridReadings = localStorage.getItem("latest layer"); 
-      CacheGridMaker(listofGridReadings,size);      
-    }
+    // add image overlay
+    maxImageLayerRef.current = L.imageOverlay(imageUrl, imageBounds, {
+      opacity: 0.6,
+      interactive: false,
+    }).addTo(map);
 
     return () => {
-      map.removeLayer(maxLayer);
       if (maxImageLayerRef.current) {
         map.removeLayer(maxImageLayerRef.current);
         maxImageLayerRef.current = null;
-        //console.log("Grid from functiopn call removed");
-
       }
     };
   }, [mapType]);
