@@ -782,11 +782,9 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
                 <br>
                 <div style ="font-size: 12px;">
                 Temperature: ${worstTempC} °C <br>
-                WindSpeed: ${worstWindSpeed} m/s <br>
-                WindGust: ${worstWindGust} m/s <br>
+                Wind Speed: ${worstWindSpeed} m/s <br>
+                Wind Gust: ${worstWindGust} m/s <br>
                 Percipitation: ${worstPercipitation}<br>
-                angle to destination: ${angleToDest}<br>
-                Number of MidPathPoints: ${numPathPoints - 2}<br>
                 </div>
               </div>
 
@@ -874,11 +872,6 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
           if (destPaths[icao24]) {
             destPaths[icao24].setLatLngs([pos, destination[0]]);
             //const distance = distanceKmBetween(originLat, originLon, destLat, destLon);
-
-//calculate the amount of midpoints between the flight and destination
-//brewak up the distance by the midpoints amount.
-//find the location of the midpoint using project point
-//draw a line from the flghts to the destination 
             
             if (shouldShow) {
               if (!map.hasLayer(destPaths[icao24])) map.addLayer(destPaths[icao24]);
@@ -1349,7 +1342,6 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
     return () => clearInterval(interval);
   }, [mapType, zoneArea]);
 
-  // max map implementation
 // max map implementation
   useEffect(() => {
     const map = mapRef.current;
