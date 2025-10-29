@@ -6,7 +6,7 @@ import "leaflet/dist/leaflet.css";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
-import { getFlightByCallsign, getAirportInfo } from "./services/aviationStackService";
+import { getFlightByCallsign, getAirportInfo } from "./services/flightVerificationService";
 
 L.Marker.prototype.options.icon = L.icon({
   iconUrl,
@@ -101,6 +101,14 @@ const getNetJetsRegion = (cs) => {
   if (cs.startsWith("NJU")) return "NetJets UK";
   if (cs.startsWith("NEJ")) return "NetJets China";
   return "NetJets (Unknown Region)";
+};
+
+// Check if plane matches filter criteria
+const getRiskZoneForPoints = (riskPoints) => {
+  if (riskPoints > 11) return "red";
+  if (riskPoints >= 8 && riskPoints <= 11) return "orange";
+  if (riskPoints >= 4 && riskPoints <= 7) return "yellow";
+  return "green";
 };
 
 // Risk scoring used by zones & planes
@@ -349,7 +357,7 @@ const createAircraftIcon = (heading, color = "#43A047") =>
     iconAnchor: [10, 10],
   });
 
-export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
+export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, filterIcao24 = "", filterRiskZone = "all" }) {
   const { flight = "" } = filters;
 
   const [isOpen, setIsOpen] = useState(false);
@@ -358,6 +366,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
   const [hasRisky, setHasRisky] = useState(false);
   const [riskyPlanes, setRiskyPlanes] = useState([]);
   const [showRiskPanel, setShowRiskPanel] = useState(false);
+  const [planesData, setPlanesData] = useState([]);
 
 
   const mapDivRef = useRef(null);
@@ -667,56 +676,12 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
             timezone: 'UTC',
           }) + " UTC";
 
-        // build popup - will fetch airport data on click
-        const buildPopupContent = async () => {
-          const flight = await getFlightByCallsign(cs);
-          const airports = getAirportInfo(flight);
-          
-          return `
-            <div class="flight-info">
-              <div class="flight-callsign"><strong>${cs}</strong></div>
-              <div class="flight-details">
-                <strong>ICAO24:</strong> ${icao24}<br>
-                ${airports ? `<strong>Origin:</strong> ${airports.departure.airport} ${airports.departure.icao ? `(${airports.departure.icao})` : ''}<br>` : ''}
-                ${airports ? `<strong>Destination:</strong> ${airports.arrival.airport} ${airports.arrival.icao ? `(${airports.arrival.icao})` : ''}<br>` : `<strong>Destination:</strong> ${destination[1]}<br>`}
-                <strong>Country:</strong> ${origin_country || "Unknown"}<br>
-                <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
-                <strong>Status:</strong> ${
-                  on_ground ? "On Ground" : "Airborne"
-                }<br>
-                <strong>Altitude:</strong> ${
-                  baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"
-                }<br>
-                <strong>Speed:</strong> ${
-                  velocity ? msToKnots(velocity) + " kts" : "Unknown"
-                }<br>
-                <strong>Heading:</strong> ${Math.round(heading)}°<br>
-
-                <div class="Risk-Flight-Details" style="margin-top:4px;">
-                  <strong>Route risk:</strong> ${band} (score: ${points})
-                  <span style="
-                    display:inline-block;width:12px;height:12px;border-radius:50%;
-                    background-color:${color};margin:0 5px;vertical-align:middle;
-                  "></span>
-                  <br>
-                  <div style ="font-size: 12px;">
-                  Temperature: ${worstTempC} °C <br>
-                  WindSpeed: ${worstWindSpeed} m/s <br>
-                  WindGust: ${worstWindGust} m/s <br>
-                  Percipitation: ${worstPercipitation}<br>
-                  </div>
-                </div>
-              </div>
-            </div>
-          `;
-        };
-
         const popup = `
           <div class="flight-info">
             <div class="flight-callsign"><strong>${cs}</strong></div>
             <div class="flight-details">
               <strong>ICAO24:</strong> ${icao24}<br>
-              <strong>Destination:</strong> ${destination[1]}<br>
+              <strong>Predicted Destination:</strong> ${destination[1]}<br>
               <strong>Country:</strong> ${origin_country || "Unknown"}<br>
               <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
               <strong>Status:</strong> ${
@@ -744,6 +709,26 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
                 Percipitation: ${worstPercipitation}<br>
                 </div>
               </div>
+
+              <button 
+                onclick="window.verifyFlightInfo_${icao24}()" 
+                style="
+                  margin-top: 8px;
+                  padding: 6px 12px;
+                  background: #4CAF50;
+                  color: white;
+                  border: none;
+                  border-radius: 4px;
+                  cursor: pointer;
+                  font-size: 13px;
+                "
+              >
+                Verify Flight Information
+              </button>
+              
+              <div id="verified-info-${icao24}" style="display:none; margin-top:10px; padding:8px; background:#f0f0f0; border-radius:4px;">
+                <strong>Loading...</strong>
+              </div>
             </div>
           </div>
         `;
@@ -754,12 +739,42 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
           m.setIcon(createAircraftIcon(heading, color));
           m.setPopupContent(popup);
           
-          // update popup with airport data when opened
-          m.off('popupopen');
-          m.on('popupopen', async () => {
-            const updatedContent = await buildPopupContent();
-            m.setPopupContent(updatedContent);
-          });
+          // Apply filter visibility
+          const planeRiskZone = getRiskZoneForPoints(points);
+          const matchesIcaoFilter = !filterIcao24 || 
+            icao24.toLowerCase().includes(filterIcao24.toLowerCase()) || 
+            cs.toLowerCase().includes(filterIcao24.toLowerCase());
+          const matchesRiskFilter = filterRiskZone === "all" || planeRiskZone === filterRiskZone;
+          const shouldShow = matchesIcaoFilter && matchesRiskFilter;
+          
+          if (shouldShow) {
+            if (!map.hasLayer(m)) map.addLayer(m);
+          } else {
+            if (map.hasLayer(m)) map.removeLayer(m);
+          }
+          
+          window[`verifyFlightInfo_${icao24}`] = async () => {
+            const verifiedDiv = document.getElementById(`verified-info-${icao24}`);
+            if (!verifiedDiv) return;
+            
+            verifiedDiv.style.display = 'block';
+            verifiedDiv.innerHTML = '<strong>Loading...</strong>';
+            
+            const flight = await getFlightByCallsign(cs);
+            const airports = getAirportInfo(flight);
+            
+            if (airports) {
+              verifiedDiv.innerHTML = `
+                <div style="font-size: 13px;">
+                  <strong style="color: #4CAF50;">✓ Verified Flight Route</strong><br>
+                  <strong>Origin:</strong> ${airports.departure.airport} ${airports.departure.icao ? `(${airports.departure.icao})` : ''}<br>
+                  <strong>Destination:</strong> ${airports.arrival.airport} ${airports.arrival.icao ? `(${airports.arrival.icao})` : ''}
+                </div>
+              `;
+            } else {
+              verifiedDiv.innerHTML = '<div style="color: #f44336;">Unable to verify flight information</div>';
+            }
+          };
 
           const path = paths[icao24];
           if (path) {
@@ -767,40 +782,91 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
             if (latLngs.length > 30) latLngs.shift();
             latLngs.push(pos);
             path.setLatLngs(latLngs);
+            
+            if (shouldShow) {
+              if (!map.hasLayer(path)) map.addLayer(path);
+            } else {
+              if (map.hasLayer(path)) map.removeLayer(path);
+            }
           }
+          
           const destPaths = destinationPathRef.current;
           if (destPaths[icao24]) {
             destPaths[icao24].setLatLngs([pos, destination[0]]);
+            
+            if (shouldShow) {
+              if (!map.hasLayer(destPaths[icao24])) map.addLayer(destPaths[icao24]);
+            } else {
+              if (map.hasLayer(destPaths[icao24])) map.removeLayer(destPaths[icao24]);
+            }
           } else {
-            destPaths[icao24] = L.polyline([pos, destination[0]], {
+            const destPath = L.polyline([pos, destination[0]], {
               color: "black",
               dashArray: "5,5",
               weight: 2,
               opacity: 0.7,
-            }).addTo(map);
+            });
+            
+            if (shouldShow) {
+              destPath.addTo(map);
+            }
+            
+            destPaths[icao24] = destPath;
           }
         } else {
-          // new marker
+          // Apply filter visibility
+          const planeRiskZone = getRiskZoneForPoints(points);
+          const matchesIcaoFilter = !filterIcao24 || 
+            icao24.toLowerCase().includes(filterIcao24.toLowerCase()) || 
+            cs.toLowerCase().includes(filterIcao24.toLowerCase());
+          const matchesRiskFilter = filterRiskZone === "all" || planeRiskZone === filterRiskZone;
+          const shouldShow = matchesIcaoFilter && matchesRiskFilter;
+          
           const m = L.marker(pos, { icon: createAircraftIcon(heading, color) })
-            .addTo(map)
             .bindPopup(popup);
+          
+          if (shouldShow) {
+            m.addTo(map);
+          }
+          
           markers[icao24] = m;
           
-          // update popup with airport data when opened
-          m.on('popupopen', async () => {
-            const updatedContent = await buildPopupContent();
-            m.setPopupContent(updatedContent);
-          });
+          window[`verifyFlightInfo_${icao24}`] = async () => {
+            const verifiedDiv = document.getElementById(`verified-info-${icao24}`);
+            if (!verifiedDiv) return;
+            
+            verifiedDiv.style.display = 'block';
+            verifiedDiv.innerHTML = '<strong>Loading...</strong>';
+            
+            const flight = await getFlightByCallsign(cs);
+            const airports = getAirportInfo(flight);
+            
+            if (airports) {
+              verifiedDiv.innerHTML = `
+                <div style="font-size: 13px;">
+                  <strong style="color: #4CAF50;">✓ Verified Flight Route</strong><br>
+                  <strong>Origin:</strong> ${airports.departure.airport} ${airports.departure.icao ? `(${airports.departure.icao})` : ''}<br>
+                  <strong>Destination:</strong> ${airports.arrival.airport} ${airports.arrival.icao ? `(${airports.arrival.icao})` : ''}
+                </div>
+              `;
+            } else {
+              verifiedDiv.innerHTML = '<div style="color: #f44336;">Unable to verify flight information</div>';
+            }
+          };
 
           const path = L.polyline([pos], {
             color: "#7cc7ff",
             weight: 2,
             opacity: 0.6,
-          }).addTo(map);
+          });
+          
+          if (shouldShow) {
+            path.addTo(map);
+          }
+          
           paths[icao24] = path;
 
-          // draw destination line on first sighting too
-          destinationPathRef.current[icao24] = L.polyline(
+          const destPath = L.polyline(
             [pos, destination[0]],
             {
               color: "black",
@@ -808,7 +874,13 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
               weight: 2,
               opacity: 0.7,
             }
-          ).addTo(map);
+          );
+          
+          if (shouldShow) {
+            destPath.addTo(map);
+          }
+          
+          destinationPathRef.current[icao24] = destPath;
         }
       }
 
@@ -831,6 +903,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       );
       setHasRisky(risky.length > 0);
       setRiskyPlanes(risky);
+      setPlanesData(planesData);
 
       if (onPlanesUpdate) {
         onPlanesUpdate(planesData);
@@ -870,6 +943,44 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate }) {
       map.remove();
     };
   }, []); // init once
+  
+  // Apply filter visibility when filters change
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    
+    const markers = markersRef.current;
+    const paths = pathsRef.current;
+    const destPaths = destinationPathRef.current;
+    
+    Object.keys(markers).forEach((icao24) => {
+      const marker = markers[icao24];
+      const path = paths[icao24];
+      const destPath = destPaths[icao24];
+      
+      // Get plane data to check filters
+      const planeData = planesData.find(p => p.icao24 === icao24);
+      if (!planeData) return;
+      
+      const planeRiskZone = getRiskZoneForPoints(planeData.riskPoints);
+      const matchesIcaoFilter = !filterIcao24 || 
+        icao24.toLowerCase().includes(filterIcao24.toLowerCase()) || 
+        (planeData.callsign && planeData.callsign.toLowerCase().includes(filterIcao24.toLowerCase()));
+      const matchesRiskFilter = filterRiskZone === "all" || planeRiskZone === filterRiskZone;
+      const shouldShow = matchesIcaoFilter && matchesRiskFilter;
+      
+      // Show or hide marker
+      if (shouldShow) {
+        if (!map.hasLayer(marker)) map.addLayer(marker);
+        if (path && !map.hasLayer(path)) map.addLayer(path);
+        if (destPath && !map.hasLayer(destPath)) map.addLayer(destPath);
+      } else {
+        if (map.hasLayer(marker)) map.removeLayer(marker);
+        if (path && map.hasLayer(path)) map.removeLayer(path);
+        if (destPath && map.hasLayer(destPath)) map.removeLayer(destPath);
+      }
+    });
+  }, [filterIcao24, filterRiskZone, planesData]);
   // Swap basemap when mapType changes (and clear weather if leaving it)
   useEffect(() => {
     const map = mapRef.current;

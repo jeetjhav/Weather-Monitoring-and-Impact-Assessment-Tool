@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import "./plane-cards-drawer.css";
+import { getFlightByCallsign, getAirportInfo } from "../services/flightVerificationService";
 
 const getRiskZone = (riskPoints) => {
   if (riskPoints > 11) return "red";
@@ -47,87 +48,149 @@ export default function PlaneCardsDrawer({ isOpen, onClose, targetIcao24, riskZo
     setPlanes(filteredPlanes);
   };
 
-  const PlaneCard = ({ plane }) => (
-    <div 
-      className="plane-card" 
-      onClick={() => onPlaneCardClick?.(plane.icao24)}
-      style={{ cursor: 'pointer' }}
-      title="Click to zoom to this plane on the map"
-    >
-      <div className="plane-card-header">
-        <div className="plane-icao">{plane.icao24}</div>
-        <div className="plane-status">
-          <span className={`status-indicator ${plane.status.toLowerCase().replace(' ', '-')}`}></span>
-          {plane.status}
-        </div>
-      </div>
+  const PlaneCard = ({ plane }) => {
+    const [verifiedInfo, setVerifiedInfo] = useState(null);
+    const [isVerifying, setIsVerifying] = useState(false);
+
+    const handleVerify = async (e) => {
+      e.stopPropagation();
       
-      <div className="plane-card-body">
-        <div className="plane-callsign">{plane.callsign}</div>
-        <div className="plane-region">{plane.region}</div>
+      if (verifiedInfo) {
+        setVerifiedInfo(null);
+        return;
+      }
+
+      setIsVerifying(true);
+      
+      const flight = await getFlightByCallsign(plane.callsign);
+      const airports = getAirportInfo(flight);
+      
+      setVerifiedInfo(airports);
+      setIsVerifying(false);
+    };
+
+    return (
+      <div 
+        className="plane-card" 
+        onClick={() => onPlaneCardClick?.(plane.icao24)}
+        style={{ cursor: 'pointer' }}
+        title="Click to zoom to this plane on the map"
+      >
+        <div className="plane-card-header">
+          <div className="plane-icao">{plane.icao24}</div>
+          <div className="plane-status">
+            <span className={`status-indicator ${plane.status.toLowerCase().replace(' ', '-')}`}></span>
+            {plane.status}
+          </div>
+        </div>
         
-        <div className="plane-details">
-          <div className="detail-row">
-            <span className="detail-label">Country:</span>
-            <span className="detail-value">{plane.origin_country}</span>
-          </div>
+        <div className="plane-card-body">
+          <div className="plane-callsign">{plane.callsign}</div>
+          <div className="plane-region">{plane.region}</div>
+          
+          <div className="plane-details">
+            <div className="detail-row">
+              <span className="detail-label">Country:</span>
+              <span className="detail-value">{plane.origin_country}</span>
+            </div>
 
-          {plane.destination && (
+            {plane.destination && (
+              <div className="detail-row">
+                <span className="detail-label">Predicted Destination:</span>
+                <span className="detail-value">{plane.destination}</span>
+              </div>
+            )}
+            
+            {plane.altitude_ft && (
+              <div className="detail-row">
+                <span className="detail-label">Altitude:</span>
+                <span className="detail-value">{plane.altitude_ft.toLocaleString()} ft</span>
+              </div>
+            )}
+            
+            {plane.speed_kts && (
+              <div className="detail-row">
+                <span className="detail-label">Speed:</span>
+                <span className="detail-value">{plane.speed_kts} kts</span>
+              </div>
+            )}
+            
             <div className="detail-row">
-              <span className="detail-label">Destination:</span>
-              <span className="detail-value">{plane.destination}</span>
+              <span className="detail-label">Heading:</span>
+              <span className="detail-value">{plane.heading}°</span>
             </div>
-          )}
-          
-          {plane.altitude_ft && (
-            <div className="detail-row">
-              <span className="detail-label">Altitude:</span>
-              <span className="detail-value">{plane.altitude_ft.toLocaleString()} ft</span>
-            </div>
-          )}
-          
-          {plane.speed_kts && (
-            <div className="detail-row">
-              <span className="detail-label">Speed:</span>
-              <span className="detail-value">{plane.speed_kts} kts</span>
-            </div>
-          )}
-          
-          <div className="detail-row">
-            <span className="detail-label">Heading:</span>
-            <span className="detail-value">{plane.heading}°</span>
-          </div>
-          
-          {plane.latitude && plane.longitude && (
-            <div className="detail-row">
-              <span className="detail-label">Position:</span>
-              <span className="detail-value">
-                {plane.latitude.toFixed(4)}, {plane.longitude.toFixed(4)}
-              </span>
-            </div>
-          )}
+            
+            {plane.latitude && plane.longitude && (
+              <div className="detail-row">
+                <span className="detail-label">Position:</span>
+                <span className="detail-value">
+                  {plane.latitude.toFixed(4)}, {plane.longitude.toFixed(4)}
+                </span>
+              </div>
+            )}
 
-          {plane.riskBand && plane.riskColor && (
-            <div className="detail-row" style={{ marginTop: '8px' }}>
-              <span className="detail-label">Route risk:</span>
-              <span className="detail-value">
-                {plane.riskBand} (score: {plane.riskPoints})
-                <span style={{
-                  display: 'inline-block',
-                  width: '12px',
-                  height: '12px',
-                  borderRadius: '50%',
-                  backgroundColor: plane.riskColor,
-                  margin: '0 5px',
-                  verticalAlign: 'middle'
-                }}></span>
-              </span>
-            </div>
-          )}
+            {plane.riskBand && plane.riskColor && (
+              <div className="detail-row" style={{ marginTop: '8px' }}>
+                <span className="detail-label">Route risk:</span>
+                <span className="detail-value">
+                  {plane.riskBand} (score: {plane.riskPoints})
+                  <span style={{
+                    display: 'inline-block',
+                    width: '12px',
+                    height: '12px',
+                    borderRadius: '50%',
+                    backgroundColor: plane.riskColor,
+                    margin: '0 5px',
+                    verticalAlign: 'middle'
+                  }}></span>
+                </span>
+              </div>
+            )}
+
+            <button 
+              onClick={handleVerify}
+              style={{
+                marginTop: '10px',
+                padding: '6px 12px',
+                background: verifiedInfo ? '#666' : '#4CAF50',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer',
+                fontSize: '12px',
+                width: '100%'
+              }}
+            >
+              {isVerifying ? 'Loading...' : verifiedInfo ? 'Hide Verified Info' : 'Verify Flight Information'}
+            </button>
+
+            {verifiedInfo && (
+              <div style={{
+                marginTop: '10px',
+                padding: '8px',
+                background: '#2a2a2a',
+                borderRadius: '4px',
+                fontSize: '12px',
+                color: '#e0e0e0'
+              }}>
+                <div style={{ color: '#4CAF50', fontWeight: 'bold', marginBottom: '4px' }}>
+                  ✓ Verified Flight Route
+                </div>
+                <div style={{ marginBottom: '2px' }}>
+                  <strong>Origin:</strong> {verifiedInfo.departure.airport} 
+                  {verifiedInfo.departure.icao && ` (${verifiedInfo.departure.icao})`}
+                </div>
+                <div>
+                  <strong>Destination:</strong> {verifiedInfo.arrival.airport}
+                  {verifiedInfo.arrival.icao && ` (${verifiedInfo.arrival.icao})`}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <>

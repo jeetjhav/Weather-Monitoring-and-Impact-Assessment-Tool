@@ -2,11 +2,10 @@ const http = require('http');
 const https = require('https');
 const { URL } = require('url');
 
-// OpenSky OAuth2 credentials
 const CLIENT_ID = 'morusup1-api-client';
 const CLIENT_SECRET = 'NtSyAsojCbKNL0R3cbOzSLO8UaFg1ilH';
+const FLIGHTAWARE_API_KEY = 'hYIAdb2K3RLqgm6fbAF4lCHIju9i4VF0';
 
-// Global token storage
 let accessToken = null;
 let tokenExpiry = null;
 
@@ -131,6 +130,45 @@ const server = http.createServer(async (req, res) => {
             res.writeHead(500, { 'Content-Type': 'application/json' });
             res.end(JSON.stringify({ error: 'Proxy error: ' + error.message }));
         }
+    } else if (req.url.startsWith('/api/flightaware/')) {
+        const callsign = req.url.replace('/api/flightaware/', '');
+        try {
+            console.log(`Proxying FlightAware request for ${callsign}...`);
+            
+            const options = {
+                hostname: 'aeroapi.flightaware.com',
+                path: `/aeroapi/flights/${callsign}`,
+                method: 'GET',
+                headers: {
+                    'x-apikey': FLIGHTAWARE_API_KEY
+                }
+            };
+
+            const apiReq = https.request(options, (apiRes) => {
+                let data = '';
+                apiRes.on('data', (chunk) => {
+                    data += chunk;
+                });
+                apiRes.on('end', () => {
+                    res.writeHead(apiRes.statusCode, {
+                        'Content-Type': 'application/json'
+                    });
+                    res.end(data);
+                });
+            });
+
+            apiReq.on('error', (error) => {
+                console.error('FlightAware API error:', error);
+                res.writeHead(500, { 'Content-Type': 'application/json' });
+                res.end(JSON.stringify({ error: error.message }));
+            });
+
+            apiReq.end();
+        } catch (error) {
+            console.error('Error proxying FlightAware request:', error);
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: error.message }));
+        }
     } else {
         res.writeHead(404, { 'Content-Type': 'text/plain' });
         res.end('Not Found');
@@ -141,5 +179,6 @@ const PORT = 3001;
 server.listen(PORT, () => {
     console.log(`Proxy server running on http://localhost:${PORT}`);
     console.log('Available endpoints:');
-    console.log('  GET /api/flights - Proxies to OpenSky API with OAuth2 authentication');
+    console.log('  GET /api/flights - OpenSky API');
+    console.log('  GET /api/flightaware/{callsign} - FlightAware API');
 });

@@ -1,19 +1,14 @@
-// AviationStack service
-const API_KEY = '8a6c3b4309971f9b50079eb39fa3ec86';
-const BASE_URL = 'http://api.aviationstack.com/v1';
-const CACHE_DURATION = 8 * 60 * 60 * 1000; // 8 hours
+const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
+const CACHE_DURATION = 8 * 60 * 60 * 1000;
 
-// in-memory cache
 const flightCache = new Map();
 
-// fetch specific flight by callsign
 export async function getFlightByCallsign(callsign) {
   if (!callsign) return null;
   
   const cleanCallsign = callsign.trim().toUpperCase();
   const cacheKey = `flight_${cleanCallsign}`;
   
-  // check localStorage cache
   const cached = localStorage.getItem(cacheKey);
   const timestamp = localStorage.getItem(`${cacheKey}_ts`);
   
@@ -24,7 +19,6 @@ export async function getFlightByCallsign(callsign) {
     }
   }
   
-  // check memory cache
   if (flightCache.has(cleanCallsign)) {
     const { data, ts } = flightCache.get(cleanCallsign);
     if (Date.now() - ts < CACHE_DURATION) {
@@ -32,21 +26,20 @@ export async function getFlightByCallsign(callsign) {
     }
   }
   
-  // fetch from API
   try {
-    const response = await fetch(`${BASE_URL}/flights?access_key=${API_KEY}&flight_icao=${cleanCallsign}`);
+    const response = await fetch(`${API_BASE}/api/flightaware/${cleanCallsign}`);
+    
     if (!response.ok) return null;
     
     const result = await response.json();
-    const flight = result.data?.[0] || null;
+    const flight = result.flights?.[0] || null;
     
     if (flight) {
-      // cache
       localStorage.setItem(cacheKey, JSON.stringify(flight));
       localStorage.setItem(`${cacheKey}_ts`, Date.now().toString());
       flightCache.set(cleanCallsign, { data: flight, ts: Date.now() });
       
-      console.log(`Airport data for ${cleanCallsign}:`, flight.departure?.airport, '→', flight.arrival?.airport);
+      console.log(`Route for ${cleanCallsign}:`, flight.origin?.code_icao, '→', flight.destination?.code_icao);
     }
     
     return flight;
@@ -56,20 +49,19 @@ export async function getFlightByCallsign(callsign) {
   }
 }
 
-// extract airport info
 export function getAirportInfo(flight) {
   if (!flight) return null;
   
   return {
     departure: {
-      airport: flight.departure?.airport || 'Unknown',
-      iata: flight.departure?.iata || '',
-      icao: flight.departure?.icao || '',
+      airport: flight.origin?.name || 'Unknown',
+      iata: flight.origin?.code_iata || '',
+      icao: flight.origin?.code_icao || '',
     },
     arrival: {
-      airport: flight.arrival?.airport || 'Unknown',
-      iata: flight.arrival?.iata || '',
-      icao: flight.arrival?.icao || '',
+      airport: flight.destination?.name || 'Unknown',
+      iata: flight.destination?.code_iata || '',
+      icao: flight.destination?.code_icao || '',
     }
   };
 }

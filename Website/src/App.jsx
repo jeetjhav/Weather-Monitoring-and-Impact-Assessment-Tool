@@ -16,6 +16,7 @@ export default function App() {
   const [planesData, setPlanesData] = useState([]);
   const [activePage, setActivePage] = useState("map");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [isFiltering, setIsFiltering] = useState(false);
   
   const zoomToPlaneRef = useRef(null);
 
@@ -27,6 +28,12 @@ export default function App() {
     setShowPlaneCards(isToday);
     setTargetIcao24(icao24 || "");
     setRiskZone(riskZoneFilter || "all");
+    setIsFiltering(isToday && (icao24 || riskZoneFilter !== "all"));
+  };
+
+  const handlePlaneCardsClose = () => {
+    setShowPlaneCards(false);
+    setIsFiltering(false);
   };
 
   const handlePlaneCardClick = (icao24) => {
@@ -90,6 +97,8 @@ export default function App() {
             filters={filters} 
             onZoomToPlane={zoomToPlaneRef}
             onPlanesUpdate={handlePlanesUpdate}
+            filterIcao24={isFiltering ? targetIcao24 : ""}
+            filterRiskZone={isFiltering ? riskZone : "all"}
           />
           <FilterDrawer 
             onApply={(f) => setFilters(f)} 
@@ -97,7 +106,7 @@ export default function App() {
           />
           <PlaneCardsDrawer 
             isOpen={showPlaneCards} 
-            onClose={() => setShowPlaneCards(false)}
+            onClose={handlePlaneCardsClose}
             targetIcao24={targetIcao24}
             riskZone={riskZone}
             planesData={planesData}
