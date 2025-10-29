@@ -658,9 +658,10 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
         const angleToDest = bearingBetween(latitude, longitude, destination[0][0], destination[0][1]);
         const [destLat, destLon] = destination[0];
 
-        midpointsRef.current.push(
-          routePointRead([latitude, longitude], destination[0], velocity)
-        );
+        const pathPoints = routePointRead([latitude, longitude], destination[0], velocity);
+        const numPathPoints = pathPoints.length;
+        console.log('number of path points from function',numPathPoints );
+        midpointsRef.current.push(pathPoints);
         const routeBearing = bearingBetween(
           latitude,
           longitude,
@@ -785,6 +786,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
                 WindGust: ${worstWindGust} m/s <br>
                 Percipitation: ${worstPercipitation}<br>
                 angle to destination: ${angleToDest}<br>
+                Number of MidPathPoints: ${numPathPoints - 2}<br>
                 </div>
               </div>
 
@@ -871,6 +873,12 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
           const destPaths = destinationPathRef.current;
           if (destPaths[icao24]) {
             destPaths[icao24].setLatLngs([pos, destination[0]]);
+            //const distance = distanceKmBetween(originLat, originLon, destLat, destLon);
+
+//calculate the amount of midpoints between the flight and destination
+//brewak up the distance by the midpoints amount.
+//find the location of the midpoint using project point
+//draw a line from the flghts to the destination 
             
             if (shouldShow) {
               if (!map.hasLayer(destPaths[icao24])) map.addLayer(destPaths[icao24]);
@@ -878,7 +886,8 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
               if (map.hasLayer(destPaths[icao24])) map.removeLayer(destPaths[icao24]);
             }
           } else {
-            const destPath = L.polyline([pos, destination[0]], {
+            //const pathPoints = routePointRead([latitude, longitude], destination[0], velocity);
+            const destPath = L.polyline(pathPoints, {
               color: "black",
               dashArray: "5,5",
               weight: 2,
