@@ -367,7 +367,17 @@ const setDestination = (heading, latitude, longitude, groundedStatus) => {
   }
   DEMO_AIRPORTS.forEach((airport) => {
     const d = (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2;
-    if (d < dist) {
+    //calculate the angle from the flight to the destination
+    const angleToDest = bearingBetween(latitude, longitude, airport.lat, airport.lon);
+    //if the flight is facing towards the airport, return true
+    let facingAirport = true;
+    if (Math.abs(angleToDest - heading) > 150 && Math.abs(angleToDest - heading) < 210){
+      facingAirport = false;
+    }
+    else{
+      facingAirport = true;
+    }
+    if (d < dist && facingAirport) {
       dist = d;
       setdest = [[airport.lat, airport.lon], airport.name];
     }
@@ -645,6 +655,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
           longitude,
           on_ground
         );
+        const angleToDest = bearingBetween(latitude, longitude, destination[0][0], destination[0][1]);
         const [destLat, destLon] = destination[0];
 
         midpointsRef.current.push(
@@ -773,6 +784,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
                 WindSpeed: ${worstWindSpeed} m/s <br>
                 WindGust: ${worstWindGust} m/s <br>
                 Percipitation: ${worstPercipitation}<br>
+                angle to destination: ${angleToDest}<br>
                 </div>
               </div>
 
