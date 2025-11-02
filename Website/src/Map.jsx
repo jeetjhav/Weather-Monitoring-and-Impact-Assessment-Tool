@@ -417,6 +417,7 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
   const [flightFilter, setFlightFilter] = useState("all");
   const [zoneArea, setZoneArea] = useState("US");
   const [planesData, setPlanesData] = useState([]);
+  const [activeWeatherLegend, setActiveWeatherLegend] = useState(null);
 
 
   const mapDivRef = useRef(null);
@@ -1183,11 +1184,20 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
     });
   }, [activeWeatherLayers, mapType]);
 
-  const toggleWeatherLayer = (name) => {
-    setActiveWeatherLayers((prev) =>
-      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name]
-    );
+  const toggleLayer = (layerName) => {
+    setActiveWeatherLegend(layerName);
   };
+
+  const toggleWeatherLayer = (name) => {
+  setActiveWeatherLayers((prev) => {
+    const next = prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name];
+
+    if (next.length === 0) setActiveWeatherLegend(null);
+    else if (!prev.includes(name)) setActiveWeatherLegend(name);
+
+    return next;
+  });
+};
 
   // zone map implementation:
   useEffect(() => {
@@ -1732,6 +1742,55 @@ export default function MyMap({ filters = {}, onZoomToPlane, onPlanesUpdate, fil
     </div>
   </div>
 )}
+
+
+      {/* Weather legend */}
+      {activeWeatherLegend && (
+  <div className="weather-legend">
+    <strong style={{ fontSize: "14px" }}>
+      {activeWeatherLegend.charAt(0).toUpperCase() + activeWeatherLegend.slice(1)} Legend
+    </strong>
+
+    {activeWeatherLegend === "precipitation" && (
+      <>
+        <div className="legend-row"><span className="box precip-strong"></span> Heavy</div>
+        <div className="legend-row"><span className="box precip-medium"></span> Moderate</div>
+        <div className="legend-row"><span className="box precip-light"></span> Light</div>
+      </>
+    )}
+
+    {activeWeatherLegend === "clouds" && (
+      <>
+        <div className="legend-row"><span className="box cloud-thick"></span> Thick Clouds</div>
+        <div className="legend-row"><span className="box cloud-light"></span> Light Clouds</div>
+      </>
+    )}
+
+    {activeWeatherLegend === "wind" && (
+      <>
+        <div className="legend-row"><span className="box wind-strong"></span> Strong</div>
+        <div className="legend-row"><span className="box wind-moderate"></span> Moderate</div>
+        <div className="legend-row"><span className="box wind-light"></span> Light</div>
+      </>
+    )}
+
+    {activeWeatherLegend === "temp" && (
+      <>
+        <div className="legend-row"><span className="box temp-hot"></span> Hot</div>
+        <div className="legend-row"><span className="box temp-warm"></span> Warm</div>
+        <div className="legend-row"><span className="box temp-cold"></span> Cold</div>
+      </>
+    )}
+
+    {activeWeatherLegend === "pressure" && (
+      <>
+        <div className="legend-row"><span className="box pressure-high"></span> High</div>
+        <div className="legend-row"><span className="box pressure-low"></span> Low</div>
+      </>
+    )}
+  </div>
+)}
+
 
       {/* Atlas drawer (static legend for now) */}
       <div className={`atlas ${isOpen ? "open" : ""}`}>
