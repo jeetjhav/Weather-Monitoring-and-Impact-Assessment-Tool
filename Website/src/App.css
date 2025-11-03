@@ -84,3 +84,16 @@
   border-color: #4ecdc4;
 }
 
+.settings-button {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.settings-button svg {
+  flex-shrink: 0;
+}
