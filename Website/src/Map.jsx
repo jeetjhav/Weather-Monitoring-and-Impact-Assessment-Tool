@@ -826,24 +826,13 @@ export default function MyMap({
         // );
         const [destLat, destLon] = destination[0];
 
-        // const routeBearing = bearingBetween(
-        //   latitude,
-        //   longitude,
-        //   destLat,
-        //   destLon
-        // );
+
         const routeDistanceKm = distanceKmBetween(
           latitude,
           longitude,
           destLat,
           destLon
         );
-        // const midPt = projectPoint(
-        //   latitude,
-        //   longitude,
-        //   routeBearing,
-        //   routeDistanceKm / 2
-        // );
 
         const etaRisk = await estimateRiskETA(
           latitude,
@@ -852,20 +841,6 @@ export default function MyMap({
           destLon,
           velocity || 0
         );
-
-        // // Find the first risk zone along the route
-        // const [hereRisk, midRisk, destRisk] = await Promise.all([
-        //   getRiskAtPoint(latitude, longitude),
-        //   getRiskAtPoint(midPt.lat, midPt.lon),
-        //   getRiskAtPoint(destLat, destLon),
-        // ]);
-
-        // const worst = [hereRisk, midRisk, destRisk].reduce((a, b) =>
-        //   b.points >= a.points ? b : a
-        // );
-        // const { points, band, color, ts: riskTs } = worst;
-
-        // const riskPoints = [hereRisk, midRisk, destRisk];
 
         //Implementation of a flights risk level based off of its hourly distance.
         const pathPoints = routePointRead([latitude, longitude], destination[0], velocity);
@@ -905,24 +880,6 @@ export default function MyMap({
         const worstWindGust = Math.max(...windGustList);
         const precipitationEncountered = [...precipitationSet]; //an array of percipitation encountered.
 
-
-
-        
-        // //let precipSet = new Set();
-        // riskPoints.forEach((riskPoint) => {
-        //   //gather each points parameter in an array, take the maximum
-        //   tempList.push((riskPoint.tempK - 273.15).toFixed(2));
-        //   windSpeedList.push(riskPoint.wind);
-        //   windGustList.push(riskPoint.gust);
-        //   //store the percipitation into a set
-        //   //What weather will the flight encounter (no repeats)
-        //   if (riskPoint.precip) precipSet.add(riskPoint.precip);
-        //});
-        //what is the critical factors for the flight
-        // const worstTempC = Math.max(...tempList);
-        // const worstWindSpeed = Math.max(...windSpeedList);
-        // const worstWindGust = Math.max(...windGustList);
-        // const precipitationEncountered = [...precipSet]; //an array of percipitation encountered.
         const isAirborne = !on_ground && (velocity ?? 0) > 10; // simple threshold
         const speedKts = velocity ? msToKnots(velocity) : 0;
         const speedKmH = speedKts * 1.852;
