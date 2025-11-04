@@ -818,40 +818,32 @@ export default function MyMap({
           longitude,
           on_ground
         );
-        const angleToDest = bearingBetween(
-          latitude,
-          longitude,
-          destination[0][0],
-          destination[0][1]
-        );
+        // const angleToDest = bearingBetween(
+        //   latitude,
+        //   longitude,
+        //   destination[0][0],
+        //   destination[0][1]
+        // );
         const [destLat, destLon] = destination[0];
 
-        const pathPoints = routePointRead(
-          [latitude, longitude],
-          destination[0],
-          velocity
-        );
-        const numPathPoints = pathPoints.length;
-        console.log("number of path points from function", numPathPoints);
-        midpointsRef.current.push(pathPoints);
-        const routeBearing = bearingBetween(
-          latitude,
-          longitude,
-          destLat,
-          destLon
-        );
+        // const routeBearing = bearingBetween(
+        //   latitude,
+        //   longitude,
+        //   destLat,
+        //   destLon
+        // );
         const routeDistanceKm = distanceKmBetween(
           latitude,
           longitude,
           destLat,
           destLon
         );
-        const midPt = projectPoint(
-          latitude,
-          longitude,
-          routeBearing,
-          routeDistanceKm / 2
-        );
+        // const midPt = projectPoint(
+        //   latitude,
+        //   longitude,
+        //   routeBearing,
+        //   routeDistanceKm / 2
+        // );
 
         const etaRisk = await estimateRiskETA(
           latitude,
@@ -861,37 +853,76 @@ export default function MyMap({
           velocity || 0
         );
 
-        // Find the first risk zone along the route
-        const [hereRisk, midRisk, destRisk] = await Promise.all([
-          getRiskAtPoint(latitude, longitude),
-          getRiskAtPoint(midPt.lat, midPt.lon),
-          getRiskAtPoint(destLat, destLon),
-        ]);
+        // // Find the first risk zone along the route
+        // const [hereRisk, midRisk, destRisk] = await Promise.all([
+        //   getRiskAtPoint(latitude, longitude),
+        //   getRiskAtPoint(midPt.lat, midPt.lon),
+        //   getRiskAtPoint(destLat, destLon),
+        // ]);
 
-        const worst = [hereRisk, midRisk, destRisk].reduce((a, b) =>
-          b.points >= a.points ? b : a
-        );
-        const { points, band, color, ts: riskTs } = worst;
+        // const worst = [hereRisk, midRisk, destRisk].reduce((a, b) =>
+        //   b.points >= a.points ? b : a
+        // );
+        // const { points, band, color, ts: riskTs } = worst;
 
-        const riskPoints = [hereRisk, midRisk, destRisk];
+        // const riskPoints = [hereRisk, midRisk, destRisk];
+
+        //Implementation of a flights risk level based off of its hourly distance.
+        const pathPoints = routePointRead([latitude, longitude], destination[0], velocity);
+        const numPathPoints = pathPoints.length;
+        console.log("number of path points from function", numPathPoints);
+        let points = -1; 
+        let riskTs; //???
+        let band;
+        let color;
+        let precipitationSet = new Set();
         let tempList = [];
         let windSpeedList = [];
         let windGustList = [];
-        let precipSet = new Set();
-        riskPoints.forEach((riskPoint) => {
-          //gather each points parameter in an array, take the maximum
-          tempList.push((riskPoint.tempK - 273.15).toFixed(2));
-          windSpeedList.push(riskPoint.wind);
-          windGustList.push(riskPoint.gust);
-          //store the percipitation into a set
-          //What weather will the flight encounter (no repeats)
-          if (riskPoint.precip) precipSet.add(riskPoint.precip);
+        
+        midpointsRef.current.push(pathPoints);  //passed for current zone map.
+
+        //get the risk at each path point
+        const riskPromises = pathPoints.map(([lat, lon]) => getRiskAtPoint(lat, lon));
+        const riskResults = await Promise.all(riskPromises);
+        //iterate each risk to find and store critical values:
+        riskResults.forEach((risk) => {
+          if (risk.points > points){
+            points = risk.points;
+            riskTs = risk.ts;
+            band = risk.band;
+            color = risk.color;
+          }
+          //store these values for finding the critical factors
+          tempList.push((risk.tempK - 273.15).toFixed(2));
+          windSpeedList.push(risk.wind);
+          windGustList.push(risk.gust);
+          if (risk.precip) precipitationSet.add(risk.precip); //What weather will the flight encounter (no repeats)
         });
-        //what is the critical factors for the flight
+        //determine the critical weather factors based off of the storage
         const worstTempC = Math.max(...tempList);
         const worstWindSpeed = Math.max(...windSpeedList);
         const worstWindGust = Math.max(...windGustList);
-        const worstPercipitation = [...precipSet]; //an array of percipitation encountered.
+        const precipitationEncountered = [...precipitationSet]; //an array of percipitation encountered.
+
+
+
+        
+        // //let precipSet = new Set();
+        // riskPoints.forEach((riskPoint) => {
+        //   //gather each points parameter in an array, take the maximum
+        //   tempList.push((riskPoint.tempK - 273.15).toFixed(2));
+        //   windSpeedList.push(riskPoint.wind);
+        //   windGustList.push(riskPoint.gust);
+        //   //store the percipitation into a set
+        //   //What weather will the flight encounter (no repeats)
+        //   if (riskPoint.precip) precipSet.add(riskPoint.precip);
+        //});
+        //what is the critical factors for the flight
+        // const worstTempC = Math.max(...tempList);
+        // const worstWindSpeed = Math.max(...windSpeedList);
+        // const worstWindGust = Math.max(...windGustList);
+        // const precipitationEncountered = [...precipSet]; //an array of percipitation encountered.
         const isAirborne = !on_ground && (velocity ?? 0) > 10; // simple threshold
         const speedKts = velocity ? msToKnots(velocity) : 0;
         const speedKmH = speedKts * 1.852;
@@ -967,7 +998,7 @@ export default function MyMap({
                 Temperature: ${worstTempC} °C <br>
                 Wind Speed: ${worstWindSpeed} m/s <br>
                 Wind Gust: ${worstWindGust} m/s <br>
-                Percipitation: ${worstPercipitation}<br>
+                Percipitation: ${precipitationEncountered}<br>
                 </div>
               </div>
 
