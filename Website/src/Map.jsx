@@ -148,6 +148,16 @@ const WEATHER_LAYERS = {
 const msToKnots = (ms) => Math.round(ms * 1.94384);
 const metersToFeet = (m) => Math.round(m * 3.28084);
 
+const formatEtaHM = (min) => {
+  if (min == null || !Number.isFinite(min)) return "En-route";
+  const m = Math.max(0, Math.round(min));
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  if (h <= 0) return `${r} min`;
+  if (r <= 0) return `${h}h`;
+  return `${h}h ${r}m`;
+};
+
 const getNetJetsRegion = (cs) => {
   if (!cs) return "NetJets (Unknown Region)";
   if (cs.startsWith("EJA")) return "NetJets US";
@@ -447,20 +457,13 @@ const setDestination = (heading, latitude, longitude, groundedStatus) => {
   DEMO_AIRPORTS.forEach((airport) => {
     const d = (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2;
     //calculate the angle from the flight to the destination
-    const angleToDest = bearingBetween(
-      latitude,
-      longitude,
-      airport.lat,
-      airport.lon
-    );
+    const angleToDest = bearingBetween(latitude, longitude, airport.lat, airport.lon);
     //if the flight is facing towards the airport, return true
     let facingAirport = true;
-    if (
-      Math.abs(angleToDest - heading) > 150 &&
-      Math.abs(angleToDest - heading) < 210
-    ) {
+    if (Math.abs(angleToDest - heading) > 150 && Math.abs(angleToDest - heading) < 210){
       facingAirport = false;
-    } else {
+    }
+    else{
       facingAirport = true;
     }
     if (d < dist && facingAirport) {
@@ -511,6 +514,8 @@ export default function MyMap({
   const [zoneArea, setZoneArea] = useState("US");
   const [planesData, setPlanesData] = useState([]);
   const [activeWeatherLegend, setActiveWeatherLegend] = useState(null);
+  const [latestPlanes, setLatestPlanes] = useState([]);
+
 
   const mapDivRef = useRef(null);
   const mapRef = useRef(null);
@@ -524,6 +529,7 @@ export default function MyMap({
   const airportsLayerRef = useRef(null);
   const destinationPathRef = useRef({});
   const midpointsRef = useRef([]); //list of midpoints for zone route zone matrix
+  const planesDataRef = useRef([]); 
 
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
@@ -675,8 +681,40 @@ export default function MyMap({
               riskPoints: points,
             });
           }
+          const inboundFlights = planesDataRef.current?.filter(p => {
+            if (!p.destination) return false;
+            if (p.destination.toLowerCase().includes(airport.code.toLowerCase())) return true;
 
-          const setPopupContent = `
+            const airportCity = airport.name.split("(")[0].trim().toLowerCase();
+            return p.destination.toLowerCase().includes(airportCity);
+          }) || [];
+
+          const inboundList = inboundFlights.length
+            ? inboundFlights.map(f => {
+                const displayCallsign =
+                  ((f.callsign || "").toString().trim().replace(/\s+/g, "")) ||
+                  (f.icao24 ? f.icao24.toUpperCase() : "Unknown");
+
+                const etaText = f.isAirborne
+                  ? formatEtaHM(f.etaMinutes)
+                  : "On Ground";
+
+                return `
+                  <div style="display:flex;align-items:center;margin:4px 0;font-size:13px;">
+                    <strong style="margin-left:4px;">${displayCallsign}</strong>
+                    <span style="
+                      background:${f.riskColor};
+                      width:10px;height:10px;border-radius:50%;
+                      border:1px solid #000;margin-left:6px;
+                    "></span>
+                    <span style="margin-left:8px;color:#666;">${etaText}</span>
+                  </div>
+              `;
+            }).join("")
+          : `<div style="font-size:13px;color:#666;">None</div>`;
+
+          const setPopupContent = () => {
+            return `
             <div style="font-family:Arial, sans-serif; line-height:1.4;">
               <strong>${airport.code}</strong><br>
               ${airport.name}<br>
@@ -688,15 +726,24 @@ export default function MyMap({
                   vertical-align:middle;
                 "></span>
               </div>
+
+              <div style="margin-top:10px;">
+                <strong>Inbound Flights:</strong><br>
+                ${inboundList}
+              </div>
             </div>
           `;
+        };
 
-          L.marker([airport.lat, airport.lon], {
+          const marker = L.marker([airport.lat, airport.lon], {
             icon: makeairportIcon(color),
             zIndexOffset: -50,
-          })
-            .addTo(demoAirportsLayer)
-            .bindPopup(setPopupContent);
+          }).addTo(demoAirportsLayer);
+
+          marker.bindPopup(setPopupContent);
+          marker.on("popupopen", () => {
+            marker.setPopupContent(updatedContent);
+        });
         }
         setRiskyAirports(temp);
       }
@@ -819,6 +866,15 @@ export default function MyMap({
         const worstWindSpeed = Math.max(...windSpeedList);
         const worstWindGust = Math.max(...windGustList);
         const worstPercipitation = [...precipSet]; //an array of percipitation encountered.
+        const isAirborne = !on_ground && (velocity ?? 0) > 10; // simple threshold
+        const speedKts = velocity ? msToKnots(velocity) : 0;
+        const speedKmH = speedKts * 1.852;
+
+        let etaMinutes = null;
+        if (isAirborne && routeDistanceKm > 2 && speedKmH > 30) {
+          const etaHours = routeDistanceKm / speedKmH;
+          etaMinutes = Math.round(etaHours * 60);
+        }
 
         current.add(icao24);
         const pos = [latitude, longitude];
@@ -843,6 +899,8 @@ export default function MyMap({
           riskEtaKm: etaRisk?.atKm || null,
           riskEtaBand: etaRisk?.band || null,
           destination: destination[1],
+          etaMinutes,
+          isAirborne,
         });
 
         const formatUTC = (ts) =>
@@ -978,7 +1036,7 @@ export default function MyMap({
 
           const destPaths = destinationPathRef.current;
           if (destPaths[icao24]) {
-            destPaths[icao24].setLatLngs([pos, destination[0]]);
+            destPaths[icao24].setLatLngs([pos, destinationPos]);
             //const distance = distanceKmBetween(originLat, originLon, destLat, destLon);
 
             if (shouldShow) {
@@ -1101,6 +1159,7 @@ export default function MyMap({
       setHasRisky(risky.length > 0 || riskyAirports.length > 0);
       setRiskyPlanes(risky);
       setPlanesData(planesData);
+      planesDataRef.current = planesData;
 
       if (onPlanesUpdate) {
         onPlanesUpdate(planesData);
