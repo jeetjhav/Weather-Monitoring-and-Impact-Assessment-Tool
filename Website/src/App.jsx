@@ -37,6 +37,7 @@ export default function App() {
     //thresholds: { medium: 4, mediumHigh: 8, high: 12 },
     zones: { us: 5, europe: 10, alaska: 5, hawaii: 5 },
   });
+
   const zoomToPlaneRef = useRef(null);
 
   const handlePlanesUpdate = (planes) => {

@@ -3,6 +3,7 @@ import "./Map.css";
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "leaflet-easyprint";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
@@ -457,13 +458,20 @@ const setDestination = (heading, latitude, longitude, groundedStatus) => {
   DEMO_AIRPORTS.forEach((airport) => {
     const d = (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2;
     //calculate the angle from the flight to the destination
-    const angleToDest = bearingBetween(latitude, longitude, airport.lat, airport.lon);
+    const angleToDest = bearingBetween(
+      latitude,
+      longitude,
+      airport.lat,
+      airport.lon
+    );
     //if the flight is facing towards the airport, return true
     let facingAirport = true;
-    if (Math.abs(angleToDest - heading) > 150 && Math.abs(angleToDest - heading) < 210){
+    if (
+      Math.abs(angleToDest - heading) > 150 &&
+      Math.abs(angleToDest - heading) < 210
+    ) {
       facingAirport = false;
-    }
-    else{
+    } else {
       facingAirport = true;
     }
     if (d < dist && facingAirport) {
@@ -516,7 +524,6 @@ export default function MyMap({
   const [activeWeatherLegend, setActiveWeatherLegend] = useState(null);
   const [latestPlanes, setLatestPlanes] = useState([]);
 
-
   const mapDivRef = useRef(null);
   const mapRef = useRef(null);
   const baseRef = useRef(null);
@@ -529,7 +536,7 @@ export default function MyMap({
   const airportsLayerRef = useRef(null);
   const destinationPathRef = useRef({});
   const midpointsRef = useRef([]); //list of midpoints for zone route zone matrix
-  const planesDataRef = useRef([]); 
+  const planesDataRef = useRef([]);
 
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
@@ -654,6 +661,16 @@ export default function MyMap({
 
     baseRef.current = buildBaseLayer(mapType).addTo(map);
 
+    // Prints the map that is currently displayed in different sizes and formats
+    L.easyPrint({
+      title: "Print Map Buttons",
+      position: "topright",
+      sizeModes: ["Current", "A4Portrait", "A4Landscape"],
+      fileName: "map-print",
+      exportOnly: true,
+      hideControlContainer: true,
+    }).addTo(map);
+
     let airportTimer = null;
 
     // Show demo airports under planes
@@ -681,25 +698,33 @@ export default function MyMap({
               riskPoints: points,
             });
           }
-          const inboundFlights = planesDataRef.current?.filter(p => {
-            if (!p.destination) return false;
-            if (p.destination.toLowerCase().includes(airport.code.toLowerCase())) return true;
+          const inboundFlights =
+            planesDataRef.current?.filter((p) => {
+              if (!p.destination) return false;
+              if (
+                p.destination.toLowerCase().includes(airport.code.toLowerCase())
+              )
+                return true;
 
-            const airportCity = airport.name.split("(")[0].trim().toLowerCase();
-            return p.destination.toLowerCase().includes(airportCity);
-          }) || [];
+              const airportCity = airport.name
+                .split("(")[0]
+                .trim()
+                .toLowerCase();
+              return p.destination.toLowerCase().includes(airportCity);
+            }) || [];
 
           const inboundList = inboundFlights.length
-            ? inboundFlights.map(f => {
-                const displayCallsign =
-                  ((f.callsign || "").toString().trim().replace(/\s+/g, "")) ||
-                  (f.icao24 ? f.icao24.toUpperCase() : "Unknown");
+            ? inboundFlights
+                .map((f) => {
+                  const displayCallsign =
+                    (f.callsign || "").toString().trim().replace(/\s+/g, "") ||
+                    (f.icao24 ? f.icao24.toUpperCase() : "Unknown");
 
-                const etaText = f.isAirborne
-                  ? formatEtaHM(f.etaMinutes)
-                  : "On Ground";
+                  const etaText = f.isAirborne
+                    ? formatEtaHM(f.etaMinutes)
+                    : "On Ground";
 
-                return `
+                  return `
                   <div style="display:flex;align-items:center;margin:4px 0;font-size:13px;">
                     <strong style="margin-left:4px;">${displayCallsign}</strong>
                     <span style="
@@ -710,8 +735,9 @@ export default function MyMap({
                     <span style="margin-left:8px;color:#666;">${etaText}</span>
                   </div>
               `;
-            }).join("")
-          : `<div style="font-size:13px;color:#666;">None</div>`;
+                })
+                .join("")
+            : `<div style="font-size:13px;color:#666;">None</div>`;
 
           const setPopupContent = () => {
             return `
@@ -733,7 +759,7 @@ export default function MyMap({
               </div>
             </div>
           `;
-        };
+          };
 
           const marker = L.marker([airport.lat, airport.lon], {
             icon: makeairportIcon(color),
@@ -743,7 +769,7 @@ export default function MyMap({
           marker.bindPopup(setPopupContent);
           marker.on("popupopen", () => {
             marker.setPopupContent(updatedContent);
-        });
+          });
         }
         setRiskyAirports(temp);
       }
