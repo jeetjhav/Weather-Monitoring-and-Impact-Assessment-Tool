@@ -854,12 +854,25 @@ export default function MyMap({
         let tempList = [];
         let windSpeedList = [];
         let windGustList = [];
+        let currentTemp = null;
+        let currentWindSpeed = null;
+        let currentWindGust = null;
+
+
         
         midpointsRef.current.push(pathPoints);  //passed for current zone map.
 
         //get the risk at each path point
         const riskPromises = pathPoints.map(([lat, lon]) => getRiskAtPoint(lat, lon));
         const riskResults = await Promise.all(riskPromises);
+        
+        //risk read at the planes location for current weather status
+        const currentRisk = riskResults[0];
+        currentTemp = (currentRisk.tempK - 273.15).toFixed(2);
+        currentWindSpeed = currentRisk.wind;
+        currentWindGust = currentRisk.gust;
+
+
         //iterate each risk to find and store critical values:
         riskResults.forEach((risk) => {
           if (risk.points > points){
@@ -956,6 +969,9 @@ export default function MyMap({
                 Wind Speed: ${worstWindSpeed} m/s <br>
                 Wind Gust: ${worstWindGust} m/s <br>
                 Percipitation: ${precipitationEncountered}<br>
+                Current Temperature: ${currentTemp} °C <br>
+                Current Wind Speed: ${currentWindSpeed} m/s <br>
+                Current Wind Gust: ${currentWindGust} m/s <br>
                 </div>
               </div>
 
