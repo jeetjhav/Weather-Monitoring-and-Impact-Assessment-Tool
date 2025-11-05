@@ -1057,13 +1057,23 @@ export default function MyMap({
                 "></span>
                 <br>
                 <div style ="font-size: 12px;">
-                Temperature: ${worstTempC} °C <br>
-                Wind Speed: ${worstWindSpeed} m/s <br>
-                Wind Gust: ${worstWindGust} m/s <br>
+                <div style="display: flex; justify-content: space-between;">
+                    <span> <strong> Current Weather </strong> </span>
+                    <span> <strong> Critical Weather </strong> </span> 
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span>Temp: ${currentTemp} °C </span>
+                    <span>Temp: ${worstTempC} °C </span> 
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span> Wind Speed: ${currentWindSpeed} m/s </span>
+                    <span> Wind Speed: ${worstWindSpeed} m/s </span>
+                  </div>
+                  <div style = "display: flex; justify-content: space-between;">
+                    <span> Wind Gust: ${currentWindGust} m/s </span>
+                    <span> Wind Gust: ${worstWindGust} m/s </span>
+                  </div>
                 Percipitation: ${precipitationEncountered}<br>
-                Current Temperature: ${currentTemp} °C <br>
-                Current Wind Speed: ${currentWindSpeed} m/s <br>
-                Current Wind Gust: ${currentWindGust} m/s <br>
                 </div>
               </div>
 
