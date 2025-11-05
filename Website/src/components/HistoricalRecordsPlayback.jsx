@@ -100,6 +100,11 @@ export default function HistoricalRecordPlayback() {
     const [playbackSpeed, setPlaybackSpeed] = useState(1000);
     const playbackIntervalRef = useRef(null);
 
+    // Resizer state
+    const [headerHeight, setHeaderHeight] = useState(50);
+    const [isResizing, setIsResizing] = useState(false);
+    const containerRef = useRef(null);
+
     const parseTimestamp = (str) => {
         const year = parseInt(str.slice(0, 4));
         const month = parseInt(str.slice(4, 6)) - 1;
@@ -346,9 +351,49 @@ export default function HistoricalRecordPlayback() {
     const maxIndex = Math.max(flightData.length - 1, weatherTimestamps.length - 1);
     const hasData = flightData.length > 0 || weatherTimestamps.length > 0;
 
+    // Resizer handlers
+    const handleMouseDown = (e) => {
+        e.preventDefault();
+        setIsResizing(true);
+    };
+
+    useEffect(() => {
+        const handleMouseMove = (e) => {
+            if (!isResizing || !containerRef.current) return;
+
+            const container = containerRef.current;
+            const containerRect = container.getBoundingClientRect();
+            const newHeight = ((e.clientY - containerRect.top) / containerRect.height) * 100;
+
+            if (newHeight >= 2 && newHeight <= 90) {
+                setHeaderHeight(newHeight);
+            }
+        };
+
+        const handleMouseUp = () => {
+            setIsResizing(false);
+        };
+
+        if (isResizing) {
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', handleMouseUp);
+        }
+
+        return () => {
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', handleMouseUp);
+        };
+    }, [isResizing]);
+
     return (
-        <div className="combined-playback-container">
-            <div className="combined-playback-header">
+        <div className="combined-playback-container" ref={containerRef}>
+            <div
+                className="combined-playback-header"
+                style={{
+                    height: `${headerHeight}vh`,
+                    maxHeight: `${headerHeight}vh`
+                }}
+            >
                 {/*<h2>Historical Records Playback</h2>*/}
 
                 {/* Flight and Weather Controls - Side by Side */}
@@ -479,6 +524,12 @@ export default function HistoricalRecordPlayback() {
                     </div>
                 )}
             </div>
+
+            {/* Resizer/Slider */}
+            <div
+                className={`resizer ${isResizing ? 'resizing' : ''}`}
+                onMouseDown={handleMouseDown}
+            />
 
             <div className="map-container">
                 <MapContainer

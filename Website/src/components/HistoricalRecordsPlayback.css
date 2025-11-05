@@ -11,11 +11,49 @@
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
     max-height: 50vh;
     overflow-y: auto;
+    min-height: 100px;
 }
 
 .combined-playback-header h2 {
     margin: 0 0 1rem 0;
     font-size: 1.5rem;
+}
+
+/* Resizer/Slider */
+.resizer {
+    height: 8px;
+    background: #2c3e50;
+    cursor: ns-resize;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s ease;
+}
+
+.resizer:hover {
+    background: #34495e;
+}
+
+.resizer::before {
+    content: '';
+    width: 40px;
+    height: 4px;
+    background: #7f8c8d;
+    border-radius: 2px;
+    position: absolute;
+}
+
+.resizer:hover::before {
+    background: #95a5a6;
+}
+
+.resizer.resizing {
+    background: #3498db;
+}
+
+.resizer.resizing::before {
+    background: #2980b9;
 }
 
 .controls-row {
@@ -213,6 +251,7 @@
 .map-container {
     flex: 1;
     position: relative;
+    min-height: 200px;
 }
 
 .flight-popup {
