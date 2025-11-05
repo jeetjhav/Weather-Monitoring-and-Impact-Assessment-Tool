@@ -40,7 +40,72 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     setFormData(defaults);
   };
 
+  const validateSettings = () => {
+    const errors = [];
+
+    // Temp validation
+    if (formData.temperature.safeMin >= formData.temperature.safeMax) {
+      errors.push("Temperature safe min must be less than safe max.");
+    }
+    if (formData.temperature.safeMax >= formData.temperature.mediumMax) {
+      errors.push("Temperature safe max must be less than medium max.");
+    }
+    if (formData.temperature.high_cold >= formData.temperature.safeMin) {
+      errors.push("Temperature high cold must be less than safe min.");
+    }
+    if (formData.temperature.high_hot <= formData.temperature.mediumMax) {
+      errors.push("Temperature high hot must be greater than medium max.");
+    }
+
+    // Wind validation
+    if (formData.wind.low >= formData.wind.medium) {
+      errors.push("Wind low must be less than medium.");
+    }
+    if (formData.wind.medium >= formData.wind.mediumHigh) {
+      errors.push("Wind medium must be less than medium-high.");
+    }
+
+    // Gust validation
+    if (formData.gust.low >= formData.gust.medium) {
+      errors.push("Gust low must be less than medium.");
+    }
+    if (formData.gust.medium >= formData.gust.mediumHigh) {
+      errors.push("Gust medium must be less than medium-high.");
+    }
+
+    // Weights must be positive
+    if (
+      formData.weights.low <= 0 ||
+      formData.weights.medium <= 0 ||
+      formData.weights.mediumHigh <= 0 ||
+      formData.weights.high <= 0
+    ) {
+      errors.push("All risk score weights must be positive values.");
+    }
+
+    // Zone sizes must be positive
+    if (
+      formData.zones.us <= 0 ||
+      formData.zones.europe <= 0 ||
+      formData.zones.alaska <= 0 ||
+      formData.zones.hawaii <= 0
+    ) {
+      errors.push("All zone sizes must be positive values.");
+    }
+
+    return errors;
+  };
+
   const handleSave = () => {
+    const errors = validateSettings();
+
+    if (errors.length > 0) {
+      alert(
+        "Please fix the following errors before saving:\n" + errors.join("\n")
+      );
+      return;
+    }
+
     onSave(formData);
     onClose();
   };

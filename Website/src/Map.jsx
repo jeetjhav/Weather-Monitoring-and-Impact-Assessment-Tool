@@ -636,29 +636,29 @@ export default function MyMap({
 
   const addVerifiedAirport = async (icaoCode, icao24 = null) => {
     if (!icaoCode) return;
-    
+
     const map = mapRef.current;
     if (!map) return;
-    
+
     if (verifiedAirportMarkersRef.current[icaoCode]) {
       return;
     }
-    
-    const isDemoAirport = DEMO_AIRPORTS.some(ap => ap.code === icaoCode);
+
+    const isDemoAirport = DEMO_AIRPORTS.some((ap) => ap.code === icaoCode);
     if (isDemoAirport) {
       return;
     }
-    
+
     const airportData = await getAirportByICAO(icaoCode);
     if (!airportData) {
       return;
     }
-    
+
     const { color, band, points } = await getRiskAtPoint(
       airportData.lat,
       airportData.lon
     );
-    
+
     const popupContent = `
       <div style="font-family:Arial, sans-serif; line-height:1.4;">
         <strong>${airportData.code}</strong><br>
@@ -676,36 +676,36 @@ export default function MyMap({
         </div>
       </div>
     `;
-    
+
     const marker = L.marker([airportData.lat, airportData.lon], {
       icon: makeairportIcon(color),
       zIndexOffset: 100,
       interactive: true,
-      bubblingMouseEvents: false
+      bubblingMouseEvents: false,
     });
-    
+
     marker.bindPopup(popupContent);
-    
-    marker.on('mousedown', (e) => {
+
+    marker.on("mousedown", (e) => {
       L.DomEvent.stopPropagation(e);
       marker.openPopup();
     });
-    
+
     marker.addTo(map);
-    
+
     verifiedAirportMarkersRef.current[icaoCode] = marker;
-    
-    setVerifiedAirports(prev => {
+
+    setVerifiedAirports((prev) => {
       const next = new Map(prev);
       next.set(icaoCode, {
         ...airportData,
         riskColor: color,
         riskBand: band,
-        riskPoints: points
+        riskPoints: points,
       });
       return next;
     });
-    
+
     // If icao24 provided, update the destination line for that plane
     if (icao24 && destinationPathRef.current[icao24]) {
       const planeMarker = markersRef.current[icao24];
@@ -713,11 +713,11 @@ export default function MyMap({
         const planePos = planeMarker.getLatLng();
         destinationPathRef.current[icao24].setLatLngs([
           [planePos.lat, planePos.lng],
-          [airportData.lat, airportData.lon]
+          [airportData.lat, airportData.lon],
         ]);
       }
     }
-    
+
     return airportData;
   };
 
@@ -916,7 +916,6 @@ export default function MyMap({
         // );
         const [destLat, destLon] = destination[0];
 
-
         const routeDistanceKm = distanceKmBetween(
           latitude,
           longitude,
@@ -933,10 +932,14 @@ export default function MyMap({
         );
 
         //Implementation of a flights risk level based off of its hourly distance.
-        const pathPoints = routePointRead([latitude, longitude], destination[0], velocity);
+        const pathPoints = routePointRead(
+          [latitude, longitude],
+          destination[0],
+          velocity
+        );
         const numPathPoints = pathPoints.length;
         console.log("number of path points from function", numPathPoints);
-        let points = -1; 
+        let points = -1;
         let riskTs; //???
         let band;
         let color;
@@ -948,24 +951,23 @@ export default function MyMap({
         let currentWindSpeed = null;
         let currentWindGust = null;
 
-
-        
-        midpointsRef.current.push(pathPoints);  //passed for current zone map.
+        midpointsRef.current.push(pathPoints); //passed for current zone map.
 
         //get the risk at each path point
-        const riskPromises = pathPoints.map(([lat, lon]) => getRiskAtPoint(lat, lon));
+        const riskPromises = pathPoints.map(([lat, lon]) =>
+          getRiskAtPoint(lat, lon)
+        );
         const riskResults = await Promise.all(riskPromises);
-        
+
         //risk read at the planes location for current weather status
         const currentRisk = riskResults[0];
         currentTemp = (currentRisk.tempK - 273.15).toFixed(2);
         currentWindSpeed = currentRisk.wind;
         currentWindGust = currentRisk.gust;
 
-
         //iterate each risk to find and store critical values:
         riskResults.forEach((risk) => {
-          if (risk.points > points){
+          if (risk.points > points) {
             points = risk.points;
             riskTs = risk.ts;
             band = risk.band;
@@ -1134,7 +1136,7 @@ export default function MyMap({
               }
                 </div>
               `;
-              
+
               // Add origin airport
               if (airports.departure.icao) {
                 await addVerifiedAirport(airports.departure.icao);
@@ -1235,7 +1237,7 @@ export default function MyMap({
               }
                 </div>
               `;
-              
+
               // Add origin airport
               if (airports.departure.icao) {
                 await addVerifiedAirport(airports.departure.icao);
@@ -1410,7 +1412,7 @@ export default function MyMap({
       }
     });
   }, [filterIcao24, filterRiskZone, planesData]);
-  // Swap basemap when mapType changes (and clear weather if leaving it)
+  // Swap basemap when mapType changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -1418,8 +1420,8 @@ export default function MyMap({
     if (baseRef.current) map.removeLayer(baseRef.current);
     baseRef.current = buildBaseLayer(mapType).addTo(map);
 
-    // Clear weather if not on weather map
-    if (mapType !== "weather") {
+    // Clear weather if not on zone map
+    if (mapType !== "zone") {
       const layers = Object.values(weatherLayersRef.current);
       if (layers.length) layers.forEach((lyr) => map.removeLayer(lyr));
       weatherLayersRef.current = {};
@@ -1465,10 +1467,10 @@ export default function MyMap({
     return () => clearInterval(interval);
   }, [mapType]);
 
-  // Apply/remove weather overlays when the set changes (only on weather map)
+  // Apply/remove weather overlays when the set changes
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || mapType !== "weather") return;
+    if (!map || mapType !== "zone") return;
 
     // remove unchecked layers
     Object.keys(weatherLayersRef.current).forEach((name) => {
@@ -1538,7 +1540,7 @@ export default function MyMap({
       ZONE_SIZE_HAWAII = riskSettings.zones.hawaii;
     }
 
-    // remove weather layer in zone (weather --> zone)
+    // remove weather layer in zone
     const layers = Object.values(weatherLayersRef.current);
     if (layers.length) layers.forEach((layer) => map.removeLayer(layer));
     weatherLayersRef.current = {};
@@ -1646,8 +1648,6 @@ export default function MyMap({
       //});
     };
     const allRoutePoints = midpointsRef.current.flat();
-
-    const squareSize = 5; // Imad change this for the detailed map. The smaller the number, the more detailed (and smaller squares)
 
     if (zoneArea == "US") {
       zoneLayer.clearLayers;
@@ -1872,20 +1872,20 @@ export default function MyMap({
     const updateVerifiedAirportsRisk = async () => {
       const markers = verifiedAirportMarkersRef.current;
       const map = mapRef.current;
-      
+
       if (!map || Object.keys(markers).length === 0) return;
-      
+
       for (const [icaoCode, marker] of Object.entries(markers)) {
         const pos = marker.getLatLng();
-        
+
         // Get updated risk data
         const { color, band, points } = await getRiskAtPoint(pos.lat, pos.lng);
-        
+
         // Update marker icon
         marker.setIcon(makeairportIcon(color));
-        
+
         // Update state
-        setVerifiedAirports(prev => {
+        setVerifiedAirports((prev) => {
           const next = new Map(prev);
           const existing = next.get(icaoCode);
           if (existing) {
@@ -1893,12 +1893,12 @@ export default function MyMap({
               ...existing,
               riskColor: color,
               riskBand: band,
-              riskPoints: points
+              riskPoints: points,
             });
           }
           return next;
         });
-        
+
         // Update popup content
         const airport = verifiedAirports.get(icaoCode);
         if (airport) {
@@ -1923,18 +1923,19 @@ export default function MyMap({
         }
       }
     };
-    
+
     // Update immediately on mount if there are verified airports
     if (Object.keys(verifiedAirportMarkersRef.current).length > 0) {
       updateVerifiedAirportsRisk();
     }
-    
+
     // Update every 90 seconds (same as demo airports)
     const interval = setInterval(updateVerifiedAirportsRisk, 90_000);
-    
+
     return () => clearInterval(interval);
   }, [verifiedAirports]);
 
+  // HTML for the entire map and all buttons and overlays
   return (
     <div className="map-container">
       <div id="map" ref={mapDivRef} />
@@ -1948,12 +1949,6 @@ export default function MyMap({
           onClick={() => setMapType("satellite")}
         >
           Satellite
-        </button>
-        <button
-          className={`map-type-button ${mapType === "weather" ? "active" : ""}`}
-          onClick={() => setMapType("weather")}
-        >
-          Weather
         </button>
         <button
           className={`map-type-button ${mapType === "zone" ? "active" : ""}`}
@@ -1980,62 +1975,7 @@ export default function MyMap({
         </div>
       )}
 
-      {/* Weather controls only on Weather map */}
-      {mapType === "weather" && (
-        <div className="weather-controls">
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("precipitation")}
-                onChange={() => toggleWeatherLayer("precipitation")}
-              />
-              Precipitation
-            </label>
-          </div>
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("clouds")}
-                onChange={() => toggleWeatherLayer("clouds")}
-              />
-              Clouds
-            </label>
-          </div>
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("wind")}
-                onChange={() => toggleWeatherLayer("wind")}
-              />
-              Wind
-            </label>
-          </div>
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("temp")}
-                onChange={() => toggleWeatherLayer("temp")}
-              />
-              Temperature
-            </label>
-          </div>
-          <div className="weather-control-item">
-            <label>
-              <input
-                type="checkbox"
-                checked={activeWeatherLayers.includes("pressure")}
-                onChange={() => toggleWeatherLayer("pressure")}
-              />
-              Pressure
-            </label>
-          </div>
-        </div>
-      )}
-      {/*Zone method/ area selection on the zone map only. */}
+      {/* Zone map with weather controls added */}
       {mapType === "zone" && (
         <div className="zone-controls">
           <label>
@@ -2052,6 +1992,66 @@ export default function MyMap({
               <option value="Current Flights">Current Flights</option>
             </select>
           </label>
+
+          {/* Weather layer toggles */}
+          <div className="weather-controls-inline">
+            <div
+              className="filter-label"
+              style={{ marginTop: "16px", marginBottom: "8px" }}
+            >
+              Weather Overlays
+            </div>
+            <div className="weather-control-item">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={activeWeatherLayers.includes("precipitation")}
+                  onChange={() => toggleWeatherLayer("precipitation")}
+                />
+                Precipitation
+              </label>
+            </div>
+            <div className="weather-control-item">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={activeWeatherLayers.includes("clouds")}
+                  onChange={() => toggleWeatherLayer("clouds")}
+                />
+                Clouds
+              </label>
+            </div>
+            <div className="weather-control-item">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={activeWeatherLayers.includes("wind")}
+                  onChange={() => toggleWeatherLayer("wind")}
+                />
+                Wind
+              </label>
+            </div>
+            <div className="weather-control-item">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={activeWeatherLayers.includes("temp")}
+                  onChange={() => toggleWeatherLayer("temp")}
+                />
+                Temperature
+              </label>
+            </div>
+            <div className="weather-control-item">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={activeWeatherLayers.includes("pressure")}
+                  onChange={() => toggleWeatherLayer("pressure")}
+                />
+                Pressure
+              </label>
+            </div>
+          </div>
         </div>
       )}
 
