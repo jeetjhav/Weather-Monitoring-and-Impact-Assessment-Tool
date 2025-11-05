@@ -100,6 +100,7 @@ export default function App() {
           >
             Map View
           </button>
+          {/*}
           <button
             className={`nav-menu-button ${
               activePage === "weather" ? "active" : ""
@@ -116,6 +117,7 @@ export default function App() {
           >
             Historical Flight [TEST ONLY]
           </button>
+          */}
           <button
             className={`nav-menu-button ${
               activePage === "combined" ? "active" : ""
