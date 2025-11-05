@@ -351,6 +351,52 @@ export default function HistoricalRecordPlayback() {
     const maxIndex = Math.max(flightData.length - 1, weatherTimestamps.length - 1);
     const hasData = flightData.length > 0 || weatherTimestamps.length > 0;
 
+    const exportFlightDataToCSV = () => {
+        if (flightData.length === 0) {
+            alert("No flight data to export");
+            return;
+        }
+
+        const headers = [
+            "Timestamp",
+            "Altitude (m)",
+            "Latitude",
+            "Longitude",
+            "Risk",
+            "Temperature (°C)",
+            "Precipitation Type",
+            "Wind Gust (m/s)",
+            "Wind Speed (m/s)"
+        ];
+
+        const rows = flightData.map(point => [
+            point.timestamp,
+            point.altitude || "",
+            point.latitude || "",
+            point.longitude || "",
+            point.risk || "",
+            point.temperature_c || "",
+            point.weather_precipitation_type || "",
+            point.wind_gust_ms || "",
+            point.wind_speed_ms || ""
+        ]);
+
+        const csvContent = [
+            headers.join(","),
+            ...rows.map(row => row.join(","))
+        ].join("\n");
+
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", `flight_data_${icao24}_${new Date().toISOString().slice(0, 10)}.csv`);
+        link.style.visibility = "hidden";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    };
+
     // Resizer handlers
     const handleMouseDown = (e) => {
         e.preventDefault();
@@ -365,7 +411,7 @@ export default function HistoricalRecordPlayback() {
             const containerRect = container.getBoundingClientRect();
             const newHeight = ((e.clientY - containerRect.top) / containerRect.height) * 100;
 
-            if (newHeight >= 2 && newHeight <= 90) {
+            if (newHeight >= 10 && newHeight <= 90) {
                 setHeaderHeight(newHeight);
             }
         };
@@ -415,6 +461,13 @@ export default function HistoricalRecordPlayback() {
                                 className="btn btn-primary"
                             >
                                 {flightLoading ? "Loading..." : "Load Flight"}
+                            </button>
+                            <button
+                                onClick={exportFlightDataToCSV}
+                                disabled={flightData.length === 0}
+                                className="btn btn-secondary"
+                            >
+                                Export CSV
                             </button>
                         </div>
                         {flightError && <div className="error-message">Error: {flightError}</div>}
