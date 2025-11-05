@@ -11,7 +11,6 @@
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
     max-height: 50vh;
     overflow-y: auto;
-    min-height: 100px;
 }
 
 .combined-playback-header h2 {
@@ -251,7 +250,6 @@
 .map-container {
     flex: 1;
     position: relative;
-    min-height: 200px;
 }
 
 .flight-popup {
@@ -262,6 +260,19 @@
 .aircraft-marker {
     background: transparent !important;
     border: none !important;
+}
+
+/* Smooth transitions for marker movement */
+.leaflet-marker-icon {
+    transition: transform 0.05s linear !important;
+}
+
+.leaflet-marker-pane img {
+    transition: transform 0.05s linear !important;
+}
+
+.aircraft-marker > div {
+    transition: all 0.05s linear !important;
 }
 
 /* Responsive design */

@@ -80,6 +80,17 @@ function AutoFitBounds({ positions }) {
     return null;
 }
 
+function useMarkerTransition(markerRef) {
+    useEffect(() => {
+        if (markerRef.current) {
+            const element = markerRef.current._icon;
+            if (element) {
+                element.style.transition = 'transform 0.5s linear';
+            }
+        }
+    });
+}
+
 export default function HistoricalRecordPlayback() {
     // Flight Data
     const [icao24, setIcao24] = useState("aae34c");
@@ -612,6 +623,7 @@ export default function HistoricalRecordPlayback() {
 
                     {currentPoint && (
                         <Marker
+                            key="aircraft-marker"
                             position={[currentPoint.latitude, currentPoint.longitude]}
                             icon={createAircraftIcon(heading, getRiskColor(currentPoint.risk))}
                         >
