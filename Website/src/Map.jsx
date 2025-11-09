@@ -520,7 +520,7 @@ export default function MyMap({
   const [riskyAirports, setRiskyAirports] = useState([]);
   const [panelTab, setPanelTab] = useState("all");
   const [flightFilter, setFlightFilter] = useState("all");
-  const [zoneArea, setZoneArea] = useState("US");
+  const [zoneArea, setZoneArea] = useState("None");
   const [planesData, setPlanesData] = useState([]);
   const [activeWeatherLegend, setActiveWeatherLegend] = useState(null);
   const [latestPlanes, setLatestPlanes] = useState([]);
@@ -1680,44 +1680,115 @@ export default function MyMap({
       //});
     };
     const allRoutePoints = midpointsRef.current.flat();
+    if (zoneArea == "None") {
+      zoneLayer.clearLayers();
+    }
 
     if (zoneArea == "US") {
-      zoneLayer.clearLayers;
+      zoneLayer.clearLayers();
       zonePointMatrix(49, 26, -67, -124, ZONE_SIZE_US); // US mainland
       zonePointMatrix(71, 51, -129, -188, ZONE_SIZE_ALASKA); // Alaska
       zonePointMatrix(29, 17, -179, -153, ZONE_SIZE_HAWAII); // Hawaii
     }
 
     if (zoneArea == "Europe") {
-      zoneLayer.clearLayers;
+      zoneLayer.clearLayers();
       zonePointMatrix(57, 35, 50, -11, ZONE_SIZE_EUROPE); // Europe
     }
 
     if (zoneArea == "Current Flights") {
-      zoneLayer.clearLayers;
+      zoneLayer.clearLayers();
       routePointMatrix(allRoutePoints, 50000);
     }
     if (zoneArea == "North Africa"){
-      zoneLayer.clearLayers;
+      zoneLayer.clearLayers();
       zonePointMatrix(38, 9, 60, -17, 5 );
     }
 
+    if (zoneArea == "South America") {
+      zoneLayer.clearLayers();
+      zonePointMatrix(12, -56, -34, -82, 10);
+
+      // // Northern countries: Colombia, Venezuela, Ecuador, Guyana, Suriname, French Guiana
+      //zonePointMatrix(12, -5, -34, -82, 10);
+
+      // // Central-Western region: Peru, Bolivia, Western Brazil, Northern Chile
+      //zonePointMatrix(-5, -20, -82, -50, 10);
+
+      // // Central-Eastern region: Brazil, Paraguay, Uruguay
+      // zonePointMatrix(-5, -25, -50, -34, 10);
+
+      // // Southern cone: Argentina, Southern Chile
+      // zonePointMatrix(-25, -56, -75, -50, 10);
+    }
+    if (zoneArea == "Trans-Atlantic") {
+      zoneLayer.clearLayers();
+
+      // North Atlantic
+      zonePointMatrix(70, 45, -10, -80, 10);
+
+      // Central Atlantic
+      zonePointMatrix(45, 20, -10, -80, 10);
+
+      // South Atlantic
+      zonePointMatrix(20, 0, 0, -60, 10);
+
+      //South South Atlantic
+      zonePointMatrix(0, -20, 15, -43, 10);
+    }
+
     const interval = setInterval(() => {
+      if (zoneArea == "None"){
+        zoneLayer.clearLayers();
+      }
       if (zoneArea == "US") {
+        zoneLayer.clearLayers();
         zonePointMatrix(49, 26, -67, -124, ZONE_SIZE_US);
         zonePointMatrix(71, 51, -129, -188, ZONE_SIZE_ALASKA);
         zonePointMatrix(29, 17, -179, -153, ZONE_SIZE_HAWAII);
       }
 
       if (zoneArea == "Europe") {
+        zoneLayer.clearLayers();
         zonePointMatrix(57, 35, 50, -11, ZONE_SIZE_EUROPE);
       }
       if (zoneArea == "North Africa"){
-        zoneLayer.clearLayers;
+        zoneLayer.clearLayers();
         zonePointMatrix(38, 9, 60, -17, 5 );
       }
 
+      if (zoneArea == "South America") {
+        zoneLayer.clearLayers();
+        zonePointMatrix(12, -56, -34, -82, 10);
+      // Northern countries: Colombia, Venezuela, Ecuador, Guyana, Suriname, French Guiana
+      
+      //zonePointMatrix(12, -5, -34, -82, 10);
+      // // Central-Western region: Peru, Bolivia, Western Brazil, Northern Chile
+      //zonePointMatrix(-5, -20, -82, -50, 10);
+
+      // // Central-Eastern region: Brazil, Paraguay, Uruguay
+      // zonePointMatrix(-5, -25, -50, -34, 10);
+
+      // // Southern cone: Argentina, Southern Chile
+      // zonePointMatrix(-25, -56, -75, -50, 10);
+      }
+
+      if (zoneArea == "Trans-Atlantic") {
+        zoneLayer.clearLayers();
+        // North Atlantic
+        zonePointMatrix(70, 45, -10, -80, 10);
+
+        // Central Atlantic
+        zonePointMatrix(45, 20, -10, -80, 10);
+
+        // South Atlantic
+        zonePointMatrix(20, 0, 0, -60, 10);
+        // South South Atlantic (Southern part)
+        zonePointMatrix(0, -20, 20, -60, 10);
+    }
+
       if (zoneArea == "Current Flights") {
+        zoneLayer.clearLayers();
         routePointMatrix(allRoutePoints, 50000);
       }
     }, 300_000); // every 5 minutes
@@ -2024,6 +2095,7 @@ export default function MyMap({
               value={zoneArea}
               onChange={(selected) => setZoneArea(selected.target.value)}
             >
+              <option value="None">None</option>
               <option value="US">United States</option>
               <option value="Europe">Europe</option>
               <option value="North Africa">North Africa</option>
