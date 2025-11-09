@@ -735,19 +735,41 @@ export default function MyMap({
         attribution:
           '&copy; <a href="https://www.maptiler.com/">MapTiler</a> | &copy; OpenStreetMap',
         maxZoom: 18,
+        noWrap: true,
       });
     }
     // "weather", "zone", and "max" use OSM as a base
     return L.tileLayer(TILE_URLS.osm, {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 18,
+      noWrap: true,
     });
   };
 
   // Init map once
   useEffect(() => {
-    const map = L.map(mapDivRef.current).setView([39.8283, -98.5795], 4); // US-centered
+    const map = L.map(mapDivRef.current, {
+      center: [39.998, -82.891], // Columbus, OH
+      zoom: 4,
+      minZoom: 2,
+      maxZoom: 18,
+      maxBounds: [ 
+      [-85, -180],
+      [85, 180],
+      ],
+      maxBoundsViscosity: 1.0,
+      worldCopyJump: false,
+      zoomControl: false,
+    });
     mapRef.current = map;
+
+    L.control
+      .zoom({
+        position: "topright",
+      })
+      .addTo(map);
+
+    
 
     baseRef.current = buildBaseLayer(mapType).addTo(map);
 
