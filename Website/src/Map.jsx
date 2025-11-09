@@ -1675,6 +1675,10 @@ export default function MyMap({
       zoneLayer.clearLayers;
       routePointMatrix(allRoutePoints, 50000);
     }
+    if (zoneArea == "North Africa"){
+      zoneLayer.clearLayers;
+      zonePointMatrix(38, 9, 60, -17, 5 );
+    }
 
     const interval = setInterval(() => {
       if (zoneArea == "US") {
@@ -1685,6 +1689,10 @@ export default function MyMap({
 
       if (zoneArea == "Europe") {
         zonePointMatrix(57, 35, 50, -11, ZONE_SIZE_EUROPE);
+      }
+      if (zoneArea == "North Africa"){
+        zoneLayer.clearLayers;
+        zonePointMatrix(38, 9, 60, -17, 5 );
       }
 
       if (zoneArea == "Current Flights") {
