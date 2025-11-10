@@ -1023,41 +1023,6 @@ export default function MyMap({
         current.add(icao24);
         const pos = [latitude, longitude];
 
-        // //implementation of the view alternative route buttons. 
-        // //this button will generate a list of alternative risk if the plane were to fly there instead.
-        // //search for nearby airports within a radius
-        // const searchRadiusMiles = 50;  // 50 miles
-        // //convert miles to km
-        // const searchRadiusKm = searchRadiusMiles * 1.60934;
-        // //A storage of results containg the airport name, risk band, and risk score. Displayed on button click
-        // let displayAlternativeRisks = [];
-        // //iterate through all airports to find this within the search radius.
-        // DEMO_AIRPORTS.forEach(async (airport) => {
-        //   const distToAirport = distanceKmBetween(latitude, longitude, airport.lat, airport.lon);
-        //   if (distToAirport <= searchRadiusKm && destination[1].toString().toLowerCase().includes(airport.code.toLowerCase())){
-        //     //search for the risk level if the plane were flying to this airport instead.
-        //     //read the points along the points (determine where and how many)
-        //     const alternativePathPoints = routePointRead([latitude,longitude], [airport.lat, airport.lon], velocity);
-        //     //determine the risk at each point
-        //     const alternativeRiskPromises = alternativePathPoints.map(([lat, lon]) =>
-        //       getRiskAtPoint(lat, lon)
-        //     );
-        //     const alternativeRiskResults = await Promise.all(alternativeRiskPromises);
-        //     //determine which point had the worst risk for calulating the flights risk level
-        //     let riskScore = -1; //will be changed later
-        //     let riskBand;
-        //     let riskColor;  //may not need
-        //     alternativeRiskResults.forEach((riskPoint) =>{
-        //       if (riskPoint.points > riskScore){
-        //         riskScore = riskPoint.points;
-        //         riskBand = riskPoint.band;
-        //         riskColor = riskPoint.color;  //may not need
-        //       }
-        //       //push the results to the list
-        //       displayAlternativeRisks.push(airport.name + ": " + riskScore + " (" + riskBand + ")" );
-        //     });
-        //   }
-        // });
 
 
 
