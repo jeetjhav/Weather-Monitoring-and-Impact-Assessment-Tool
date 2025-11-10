@@ -177,6 +177,22 @@ const getRiskZoneForPoints = (riskPoints) => {
   return "green";
 };
 
+//A helper function that determines which temperature is the worst one 
+const determineWorstTemperature = (listofTemp) => {
+  let listofscores = [];
+  //detemine the highest temperature
+  const highTemp = Math.max(...listofTemp);
+  //determine the lowest temperature
+  const lowTemp = Math.min(...listofTemp);
+
+  //how far is it from the safe values
+  const highDeviation = Math.max(0, highTemp - TEMP_SAFE_MAX);
+  const lowDeviation = Math.max(0, TEMP_SAFE_MIN - lowTemp);
+
+  //the farther away from 0, the riskest temp
+  return highDeviation > lowDeviation ? highTemp : lowTemp;
+
+};
 // Risk scoring used by zones & planes
 const setRiskCounter = (
   temperature,
@@ -999,13 +1015,13 @@ export default function MyMap({
             color = risk.color;
           }
           //store these values for finding the critical factors
-          tempList.push((risk.tempK - 273.15).toFixed(2));
+          tempList.push(risk.tempK - 273.15);
           windSpeedList.push(risk.wind);
           windGustList.push(risk.gust);
           if (risk.precip) precipitationSet.add(risk.precip); //What weather will the flight encounter (no repeats)
         });
         //determine the critical weather factors based off of the storage
-        const worstTempC = Math.max(...tempList);
+        const worstTempC = determineWorstTemperature(tempList);
         const worstWindSpeed = Math.max(...windSpeedList);
         const worstWindGust = Math.max(...windGustList);
         const precipitationEncountered = [...precipitationSet]; //an array of percipitation encountered.
@@ -1092,7 +1108,7 @@ export default function MyMap({
                   </div>
                   <div style="display: flex; justify-content: space-between;">
                     <span>Temp: ${currentTemp} °C </span>
-                    <span>Temp: ${worstTempC} °C </span> 
+                    <span>Temp: ${worstTempC.toFixed(2)} °C </span> 
                   </div>
                   <div style="display: flex; justify-content: space-between;">
                     <span> Wind Speed: ${currentWindSpeed} m/s </span>
@@ -1744,7 +1760,7 @@ export default function MyMap({
       const radiusKm = radius / 1000; //convert m to km
       return listofCircles.some(([cLat, cLon]) => {
         const distance = distanceKmBetween(lat, lon, cLat, cLon);
-        return distance <= radiusKm * 2;
+        return distance <= radiusKm;
       });
     };
 
@@ -1782,7 +1798,13 @@ export default function MyMap({
                 color: riskColor,
               })
                 .addTo(zoneLayer)
-                .bindPopup(`Risk Score: ${riskCount}`);
+                .bindPopup(`Risk Score: ${riskCount}<br>
+                            Temperature: ${(temperatureK - 273.15).toFixed(2)} °C<br>
+                            Wind Speed: ${windSpeed}<br>
+                            Wind Gust: ${windGusts}<br>
+                            Peripitation: ${precipitationType}<br>
+                            `
+                );
             });
         }
       });
