@@ -477,7 +477,7 @@ const setDestination = (heading, latitude, longitude, groundedStatus) => {
     }
     if (d < dist && facingAirport) {
       dist = d;
-      setdest = [[airport.lat, airport.lon], airport.name];
+      setdest = [[airport.lat, airport.lon], airport.name, airport.code];
     }
   });
   return setdest;
@@ -525,6 +525,7 @@ export default function MyMap({
   const [activeWeatherLegend, setActiveWeatherLegend] = useState(null);
   const [latestPlanes, setLatestPlanes] = useState([]);
   const [verifiedAirports, setVerifiedAirports] = useState(new Map()); // Map of ICAO code -> airport data
+  const [AlternativeRoutes, setAlternativeRoutes] = useState(new Map()); // Map of ICAO code -> airport data
 
   const mapDivRef = useRef(null);
   const mapRef = useRef(null);
@@ -937,6 +938,8 @@ export default function MyMap({
         //   destination[0][1]
         // );
         const [destLat, destLon] = destination[0];
+        //the code of the airport the flight is heading too.
+        const ICAOcode = destination[2];
 
         const routeDistanceKm = distanceKmBetween(
           latitude,
@@ -1020,8 +1023,47 @@ export default function MyMap({
         current.add(icao24);
         const pos = [latitude, longitude];
 
+        // //implementation of the view alternative route buttons. 
+        // //this button will generate a list of alternative risk if the plane were to fly there instead.
+        // //search for nearby airports within a radius
+        // const searchRadiusMiles = 50;  // 50 miles
+        // //convert miles to km
+        // const searchRadiusKm = searchRadiusMiles * 1.60934;
+        // //A storage of results containg the airport name, risk band, and risk score. Displayed on button click
+        // let displayAlternativeRisks = [];
+        // //iterate through all airports to find this within the search radius.
+        // DEMO_AIRPORTS.forEach(async (airport) => {
+        //   const distToAirport = distanceKmBetween(latitude, longitude, airport.lat, airport.lon);
+        //   if (distToAirport <= searchRadiusKm && destination[1].toString().toLowerCase().includes(airport.code.toLowerCase())){
+        //     //search for the risk level if the plane were flying to this airport instead.
+        //     //read the points along the points (determine where and how many)
+        //     const alternativePathPoints = routePointRead([latitude,longitude], [airport.lat, airport.lon], velocity);
+        //     //determine the risk at each point
+        //     const alternativeRiskPromises = alternativePathPoints.map(([lat, lon]) =>
+        //       getRiskAtPoint(lat, lon)
+        //     );
+        //     const alternativeRiskResults = await Promise.all(alternativeRiskPromises);
+        //     //determine which point had the worst risk for calulating the flights risk level
+        //     let riskScore = -1; //will be changed later
+        //     let riskBand;
+        //     let riskColor;  //may not need
+        //     alternativeRiskResults.forEach((riskPoint) =>{
+        //       if (riskPoint.points > riskScore){
+        //         riskScore = riskPoint.points;
+        //         riskBand = riskPoint.band;
+        //         riskColor = riskPoint.color;  //may not need
+        //       }
+        //       //push the results to the list
+        //       displayAlternativeRisks.push(airport.name + ": " + riskScore + " (" + riskBand + ")" );
+        //     });
+        //   }
+        // });
+
+
+
         planesData.push({
           icao24,
+          ICAO: ICAOcode,
           callsign: cs,
           origin_country: origin_country || "Unknown",
           region: getNetJetsRegion(cs),
@@ -1115,9 +1157,30 @@ export default function MyMap({
                 Verify Flight Information
               </button>
               
+              <button 
+                onclick="window.AlternativeRoutes_${icao24}()" 
+                style="
+                  margin-top: 8px;
+                  padding: 6px 12px;
+                  background: #110b8bff;
+                  color: white;
+                  border: none;
+                  border-radius: 4px;
+                  cursor: pointer;
+                  font-size: 13px;
+                "
+              >
+                Alternative Routes
+              </button>
+
               <div id="verified-info-${icao24}" style="display:none; margin-top:10px; padding:8px; background:#f0f0f0; border-radius:4px;">
                 <strong>Loading...</strong>
               </div>
+
+               <div id="alternativeRouteInfo-${icao24}" style="display:none; margin-top:10px; padding:8px; background:#f0f0f0; border-radius:4px;">
+                <strong>Loading...</strong>
+              </div>
+
             </div>
           </div>
         `;
@@ -1283,6 +1346,88 @@ export default function MyMap({
                 '<div style="color: #f44336;">Unable to verify flight information</div>';
             }
           };
+
+        //implementation of the view alternative route buttons. 
+        //this button will generate a list of alternative risk if the plane were to fly there instead.
+          window[`AlternativeRoutes_${icao24}`] = async () => {
+            const AlternativeRoutesDiv = document.getElementById(`alternativeRouteInfo-${icao24}`);
+            if (!AlternativeRoutesDiv) return;
+            AlternativeRoutesDiv.style.display = "block";
+            AlternativeRoutesDiv.innerHTML = "<strong>Loading...</strong>";
+
+            //implementation
+            //search for nearby airports within a radius
+            const searchRadiusMiles = 500;  // 50 miles
+            //convert miles to km
+            const searchRadiusKm = searchRadiusMiles * 1.60934;
+            //A storage of results containg the airport name, risk band, and risk score. Displayed on button click
+            let displayAlternativeRisks = [];
+            //iterate through all airports to find this within the search radius.
+            for (const airport of DEMO_AIRPORTS){
+              const distToAirport = distanceKmBetween(latitude, longitude, airport.lat, airport.lon);
+              if (distToAirport <= searchRadiusKm && !(airport.code.toLowerCase() === ICAOcode.toLowerCase())){
+                //search for the risk level if the plane were flying to this airport instead.
+                //read the points along the points (determine where and how many)
+                const alternativePathPoints = routePointRead([latitude,longitude], [airport.lat, airport.lon], velocity);
+                //determine the risk at each point
+                const alternativeRiskPromises = alternativePathPoints.map(([lat, lon]) => getRiskAtPoint(lat, lon));
+                const alternativeRiskResults = await Promise.all(alternativeRiskPromises);
+                //determine which point had the worst risk for calulating the flights risk level
+                let riskScore = -1; //will be changed later
+                let riskBand;
+                let riskColor;  //may not need
+                alternativeRiskResults.forEach((riskPoint) =>{
+                  if (riskPoint.points > riskScore){
+                    riskScore = riskPoint.points;
+                    riskBand = riskPoint.band;
+                    riskColor = riskPoint.color;  //may not need
+                  }
+                });
+                //push the results to the list
+                displayAlternativeRisks.push({
+                  name: airport.name,
+                  score: riskScore,
+                  band: riskBand,
+                  color: riskColor,
+                  distance: distToAirport.toFixed(2)
+                });
+              }
+            }
+            //if there are valid entries, display them in the html
+            if (displayAlternativeRisks.length > 0) {
+              // Sort by risk score (lowest first)
+              displayAlternativeRisks.sort((a, b) => b.score - a.score).reverse();
+              
+              const displayHtml = displayAlternativeRisks.map((entry) => `
+                <div style="font-size: 13px; margin-bottom: 8px; display: flex; align-items: center;">
+                  <span style="
+                    display: inline-block;
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 50%;
+                    background-color: ${entry.color};
+                    border: 1px solid #000;
+                    margin-right: 6px;
+                  "></span>
+                  <strong>${entry.name}</strong> ${entry.band} score: ${entry.score} ${entry.distance} km away
+                </div>
+              `).join('');
+              
+              AlternativeRoutesDiv.innerHTML = `
+                <div style="font-size: 13px;">
+                  <strong>Alternative Routes within ${searchRadiusMiles} miles:</strong><br>
+                  ${displayHtml}
+                </div>
+              `;
+            } 
+            else {
+              AlternativeRoutesDiv.innerHTML = 
+                '<div style="color: #f44336;">No alternative routes found within search radius</div>';
+            }
+          };
+                    
+      
+
 
           const path = L.polyline([pos], {
             color: "#7cc7ff",
