@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Polyline, Popup, useMap } from "react-
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./HistoricalRecordsPlayback.css";
+import ChatBot from "./chatBot.jsx"
 
 // This draws the plane icon
 const createAircraftIcon = (heading, color = "#43A047") =>
@@ -267,9 +268,10 @@ export default function HistoricalRecordPlayback() {
         }
     };
 
-    const handleWeatherSubmit = () => {
-        if (!selectedTime) return alert("Please select a date and time first!");
-        const baseTimestamp = selectedTime.replace(/[-:]/g, "").slice(0, 13);
+    const handleWeatherSubmit = (timestamp) => {
+        const ts = timestamp || selectedTime; // use passed timestamp if given
+        if (!ts) return alert("Please select a date and time first!");
+        const baseTimestamp = ts.replace(/[-:]/g, "").slice(0, 13);
         const newTimestamps = generateNextTimestamps(baseTimestamp);
         setWeatherTimestamps(newTimestamps);
         fetchAllTiles(newTimestamps);
@@ -648,6 +650,14 @@ export default function HistoricalRecordPlayback() {
                     )}
                 </MapContainer>
             </div>
+            <ChatBot
+                onTimeStampchat={(timestamp) => {
+                // Update the input first
+                setSelectedTime(timestamp);
+
+                handleWeatherSubmit(timestamp);
+                }}
+            />
         </div>
     );
 }
