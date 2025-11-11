@@ -542,6 +542,7 @@ export default function MyMap({
   const [latestPlanes, setLatestPlanes] = useState([]);
   const [verifiedAirports, setVerifiedAirports] = useState(new Map()); // Map of ICAO code -> airport data
   const [AlternativeRoutes, setAlternativeRoutes] = useState(new Map()); // Map of ICAO code -> airport data
+  const [riskSearch, setRiskSearch] = useState("");
 
   const mapDivRef = useRef(null);
   const mapRef = useRef(null);
@@ -737,6 +738,31 @@ export default function MyMap({
 
     return airportData;
   };
+
+  const search = riskSearch.trim().toLowerCase();
+
+  const displayedPlanes = !search
+    ? riskyPlanes
+    : riskyPlanes.filter((p) => {
+      const cs = (p.callsign || "").toLowerCase();
+      const region = (p.region || "").toLowerCase();
+      const dest = (p.destination || "").toLowerCase();
+      return (
+        cs.includes(search) ||
+        region.includes(search) ||
+        dest.includes(search)
+      );
+    });
+
+    const displayedAirports = !search
+    ? riskyAirports
+    : riskyAirports.filter((ap) => {
+      const code = (ap.code || "").toLowerCase();
+      const name = (ap.name || "").toLowerCase();
+      return code.includes(search) || name.includes(search);
+    });
+
+
 
   // Expose zoomToPlane function to parent component
   useEffect(() => {
@@ -2311,6 +2337,16 @@ export default function MyMap({
             </button>
           </div>
 
+          <div className="risk-search-wrapper">
+            <input
+              type="text"
+              className="risk-search-input"
+              placeholder="Search"
+              value={riskSearch}
+              onChange={(e) => setRiskSearch(e.target.value)}
+            />
+          </div>
+
           {/* Tabs */}
           <div className="risk-tabs">
             <button
@@ -2359,8 +2395,8 @@ export default function MyMap({
           <div className="risk-list">
             {/* Flights */}
             {(panelTab === "all" || panelTab === "planes") &&
-              (sortedPlanes.length ? (
-                sortedPlanes.map((p) => (
+              (displayedPlanes.length ? (
+                displayedPlanes.map((p) => (
                   <div key={p.icao24} className="risk-card">
                     <div
                       className="risk-chip"
@@ -2419,8 +2455,8 @@ export default function MyMap({
 
             {/* Airports */}
             {(panelTab === "all" || panelTab === "airports") &&
-              (sortedAirports.length ? (
-                sortedAirports.map((a) => (
+              (displayedAirports.length ? (
+                displayedAirports.map((a) => (
                   <div key={a.code} className="risk-card">
                     <div
                       className="risk-chip"
