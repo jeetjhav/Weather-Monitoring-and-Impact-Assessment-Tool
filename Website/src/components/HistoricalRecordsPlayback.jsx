@@ -268,8 +268,8 @@ export default function HistoricalRecordPlayback() {
         }
     };
 
-    const handleWeatherSubmit = (timestamp) => {
-        const ts = timestamp || selectedTime; // use passed timestamp if given
+    const handleWeatherSubmit = () => {
+        const ts = selectedTime; // use passed timestamp if given
         if (!ts) return alert("Please select a date and time first!");
         const baseTimestamp = ts.replace(/[-:]/g, "").slice(0, 13);
         const newTimestamps = generateNextTimestamps(baseTimestamp);
@@ -277,6 +277,15 @@ export default function HistoricalRecordPlayback() {
         fetchAllTiles(newTimestamps);
         setIsPlaying(false);
         setPlaybackIndex(0);
+    };
+
+    const handleChatBotWeatherSubmit = (timestamp) => {
+        const ts = timestamp;
+        const newTimestamps = generateNextTimestamps(ts);
+        setWeatherTimestamps(newTimestamps);
+        fetchAllTiles(newTimestamps);
+        setIsPlaying(false);
+        setPlaybackIndex(0); 
     };
 
     // Combined playback controls
@@ -653,9 +662,7 @@ export default function HistoricalRecordPlayback() {
             <ChatBot
                 onTimeStampchat={(timestamp) => {
                 // Update the input first
-                setSelectedTime(timestamp);
-
-                handleWeatherSubmit(timestamp);
+                handleChatBotWeatherSubmit(timestamp);
                 }}
             />
         </div>
