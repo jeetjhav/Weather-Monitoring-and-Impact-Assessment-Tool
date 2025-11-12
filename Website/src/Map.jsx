@@ -177,7 +177,7 @@ const getRiskZoneForPoints = (riskPoints) => {
   return "green";
 };
 
-//A helper function that determines which temperature is the worst one 
+//A helper function that determines which temperature is the worst one
 const determineWorstTemperature = (listofTemp) => {
   let listofscores = [];
   //detemine the highest temperature
@@ -191,7 +191,6 @@ const determineWorstTemperature = (listofTemp) => {
 
   //the farther away from 0, the riskest temp
   return highDeviation > lowDeviation ? highTemp : lowTemp;
-
 };
 // Risk scoring used by zones & planes
 const setRiskCounter = (
@@ -684,7 +683,7 @@ export default function MyMap({
         airportData.lon
       );
 
-    const popupContent = `
+      const popupContent = `
       <div style="font-family:Arial, sans-serif; line-height:1.4;">
         <strong>${airportData.code}</strong><br>
         ${airportData.name}<br>
@@ -702,25 +701,25 @@ export default function MyMap({
       </div>
     `;
 
-    const marker = L.marker([airportData.lat, airportData.lon], {
-      icon: makeairportIcon(color),
-      zIndexOffset: 100,
-      interactive: true,
-      bubblingMouseEvents: false,
-    });
+      const marker = L.marker([airportData.lat, airportData.lon], {
+        icon: makeairportIcon(color),
+        zIndexOffset: 100,
+        interactive: true,
+        bubblingMouseEvents: false,
+      });
 
-    marker.bindPopup(popupContent);
+      marker.bindPopup(popupContent);
 
-    marker.on("mousedown", (e) => {
-      try {
-        L.DomEvent.stopPropagation(e);
-        if (map.hasLayer(marker)) {
-          marker.openPopup();
+      marker.on("mousedown", (e) => {
+        try {
+          L.DomEvent.stopPropagation(e);
+          if (map.hasLayer(marker)) {
+            marker.openPopup();
+          }
+        } catch (error) {
+          console.warn("Error opening airport popup:", error);
         }
-      } catch (error) {
-        console.warn('Error opening airport popup:', error);
-      }
-    });
+      });
 
       marker.addTo(map);
 
@@ -755,9 +754,6 @@ export default function MyMap({
     }
   };
 
-  
-
-
   // Expose zoomToPlane function to parent component
   useEffect(() => {
     if (onZoomToPlane) {
@@ -790,9 +786,9 @@ export default function MyMap({
       zoom: 4,
       minZoom: 2,
       maxZoom: 18,
-      maxBounds: [ 
-      [-85, -180],
-      [85, 180],
+      maxBounds: [
+        [-85, -180],
+        [85, 180],
       ],
       maxBoundsViscosity: 1.0,
       worldCopyJump: false,
@@ -806,12 +802,10 @@ export default function MyMap({
       })
       .addTo(map);
 
-    
-
     baseRef.current = buildBaseLayer(mapType).addTo(map);
 
     const apPane = map.createPane("apPane");
-    apPane.style.zIndex = 650; 
+    apPane.style.zIndex = 650;
 
     // Prints the map that is currently displayed in different sizes and formats
     L.easyPrint({
@@ -836,10 +830,8 @@ export default function MyMap({
         let temp = [];
 
         for (const airport of DEMO_AIRPORTS) {
-          const { color, band, points, tempK, wind, gust, precip } = await getRiskAtPoint(
-            airport.lat,
-            airport.lon
-          );
+          const { color, band, points, tempK, wind, gust, precip } =
+            await getRiskAtPoint(airport.lat, airport.lon);
 
           if (color === "#ff8c00" || color === "#ff0000") {
             temp.push({
@@ -851,42 +843,49 @@ export default function MyMap({
             });
           }
 
-    
-    const marker = L.marker([airport.lat, airport.lon], {
-      icon: makeairportIcon(color),
-      zIndexOffset: 100,
-      pane: "apPane",
-      interactive: true,
-      bubblingMouseEvents: false,
-    }).addTo(demoAirportsLayer);
+          const marker = L.marker([airport.lat, airport.lon], {
+            icon: makeairportIcon(color),
+            zIndexOffset: 100,
+            pane: "apPane",
+            interactive: true,
+            bubblingMouseEvents: false,
+          }).addTo(demoAirportsLayer);
 
-    marker.bindPopup('<div style="font-size:12px;color:#666;">Loading…</div>');
-  
+          marker.bindPopup(
+            '<div style="font-size:12px;color:#666;">Loading…</div>'
+          );
 
-    marker.on("popupopen", () => {
-      const allInbound = 
-        planesDataRef.current?.filter((p) => {
-          if (!p.destination) return false;
-          if (p.destination.toLowerCase().includes(airport.code.toLowerCase())) 
-            return true;
+          marker.on("popupopen", () => {
+            const allInbound =
+              planesDataRef.current?.filter((p) => {
+                if (!p.destination) return false;
+                if (
+                  p.destination
+                    .toLowerCase()
+                    .includes(airport.code.toLowerCase())
+                )
+                  return true;
 
-          const airportCity = airport.name.split("(")[0].trim().toLowerCase();
-          return p.destination.toLowerCase().includes(airportCity);
-        }) || [];
-        
-      const maxToShow = 3;
-      const initialFlights = allInbound.slice(0, maxToShow);
+                const airportCity = airport.name
+                  .split("(")[0]
+                  .trim()
+                  .toLowerCase();
+                return p.destination.toLowerCase().includes(airportCity);
+              }) || [];
 
-      const renderFlightRow = (f) => {
-        const displayCallsign =
-        (f.callsign || "").toString().trim().replace(/\s+/g, "") ||
-        (f.icao24 ? f.icao24.toUpperCase() : "Unknown");
+            const maxToShow = 3;
+            const initialFlights = allInbound.slice(0, maxToShow);
 
-        const etaText = f.isAirborne
-          ? formatEtaHM(f.etaMinutes)
-          : "On Ground";
+            const renderFlightRow = (f) => {
+              const displayCallsign =
+                (f.callsign || "").toString().trim().replace(/\s+/g, "") ||
+                (f.icao24 ? f.icao24.toUpperCase() : "Unknown");
 
-        return `
+              const etaText = f.isAirborne
+                ? formatEtaHM(f.etaMinutes)
+                : "On Ground";
+
+              return `
           <div style="display:flex;align-items:center;margin:4px 0;font-size:13px;">
             <strong style="margin-left:4px;">${displayCallsign}</strong>
             <span style="
@@ -897,13 +896,13 @@ export default function MyMap({
             <span style="margin-left:8px;color:#666;">${etaText}</span>
           </div>
        `;
-      };
+            };
 
-      const container = document.createElement("div");
-      container.style.fontFamily = "Arial, sans-serif";
-      container.style.lineHeight = "1.4";
+            const container = document.createElement("div");
+            container.style.fontFamily = "Arial, sans-serif";
+            container.style.lineHeight = "1.4";
 
-      container.innerHTML = `
+            container.innerHTML = `
         <strong>${airport.code}</strong><br>
           ${airport.name}<br>
             <div style="margin-top:6px;">
@@ -926,50 +925,50 @@ export default function MyMap({
           <strong>Inbound Flights:</strong><br>
         <div class="airport-inbound-list">
           ${
-              initialFlights.length
-                ? initialFlights.map(renderFlightRow).join("")
-                : `<div style="font-size:13px;color:#666;">None</div>`
-            }
+            initialFlights.length
+              ? initialFlights.map(renderFlightRow).join("")
+              : `<div style="font-size:13px;color:#666;">None</div>`
+          }
         </div>
 
           ${
-              allInbound.length > maxToShow
-                ? `<div style="margin-top:4px;">
+            allInbound.length > maxToShow
+              ? `<div style="margin-top:4px;">
                   <a href="#" class="airport-more-link" style="font-size:12px;color:#007bff;text-decoration:none;">
                     Show all (${allInbound.length})
                   </a>
                 </div>`
               : ""
-            }
+          }
           </div>
         `;
 
-      marker.setPopupContent(container);
+            marker.setPopupContent(container);
 
-  // Show all or Show less 
-  if (allInbound.length > maxToShow) {
-    const listEl = container.querySelector(".airport-inbound-list");
-    const linkEl = container.querySelector(".airport-more-link");
-    let expanded = false;
+            // Show all or Show less
+            if (allInbound.length > maxToShow) {
+              const listEl = container.querySelector(".airport-inbound-list");
+              const linkEl = container.querySelector(".airport-more-link");
+              let expanded = false;
 
-    linkEl.addEventListener("click", (e) => {
-      e.preventDefault();
-      expanded = !expanded;
+              linkEl.addEventListener("click", (e) => {
+                e.preventDefault();
+                expanded = !expanded;
 
-      const flightsToRender = expanded
-        ? allInbound
-        : allInbound.slice(0, maxToShow);
+                const flightsToRender = expanded
+                  ? allInbound
+                  : allInbound.slice(0, maxToShow);
 
-      listEl.innerHTML = flightsToRender
-        .map(renderFlightRow)
-        .join("");
+                listEl.innerHTML = flightsToRender
+                  .map(renderFlightRow)
+                  .join("");
 
-      linkEl.textContent = expanded
-        ? "Show less"
-        : `Show all (${allInbound.length})`;
-    });
-  }
-});
+                linkEl.textContent = expanded
+                  ? "Show less"
+                  : `Show all (${allInbound.length})`;
+              });
+            }
+          });
         }
         setRiskyAirports(temp);
       }
@@ -1110,9 +1109,6 @@ export default function MyMap({
         current.add(icao24);
         const pos = [latitude, longitude];
 
-
-
-
         planesData.push({
           icao24,
           ICAO: ICAOcode,
@@ -1241,7 +1237,7 @@ export default function MyMap({
           const m = markers[icao24];
           m.setLatLng(pos);
           m.setIcon(createAircraftIcon(heading, color));
-          
+
           if (!m.getPopup() || !m.getPopup().isOpen()) {
             m.setPopupContent(popup);
           }
@@ -1294,9 +1290,13 @@ export default function MyMap({
                     <div style="font-size: 13px;">
                       <strong style="color: #4CAF50;">✓ Verified Flight Route</strong><br>
                       <strong>Origin:</strong> ${airports.departure.airport} ${
-                    airports.departure.icao ? `(${airports.departure.icao})` : ""
+                    airports.departure.icao
+                      ? `(${airports.departure.icao})`
+                      : ""
                   }<br>
-                      <strong>Destination:</strong> ${airports.arrival.airport} ${
+                      <strong>Destination:</strong> ${
+                        airports.arrival.airport
+                      } ${
                     airports.arrival.icao ? `(${airports.arrival.icao})` : ""
                   }
                     </div>
@@ -1304,7 +1304,7 @@ export default function MyMap({
 
                   if (airports.departure.icao) {
                     await addVerifiedAirport(airports.departure.icao);
-                    await new Promise(resolve => setTimeout(resolve, 150));
+                    await new Promise((resolve) => setTimeout(resolve, 150));
                   }
                   if (airports.arrival.icao) {
                     await addVerifiedAirport(airports.arrival.icao, icao24);
@@ -1314,7 +1314,7 @@ export default function MyMap({
                     '<div style="color: #f44336;">Unable to verify flight information</div>';
                 }
               } catch (error) {
-                console.error('Verification error:', error);
+                console.error("Verification error:", error);
                 if (verifiedDiv.isConnected) {
                   verifiedDiv.innerHTML =
                     '<div style="color: #f44336;">Error verifying flight information</div>';
@@ -1419,9 +1419,13 @@ export default function MyMap({
                     <div style="font-size: 13px;">
                       <strong style="color: #4CAF50;">✓ Verified Flight Route</strong><br>
                       <strong>Origin:</strong> ${airports.departure.airport} ${
-                    airports.departure.icao ? `(${airports.departure.icao})` : ""
+                    airports.departure.icao
+                      ? `(${airports.departure.icao})`
+                      : ""
                   }<br>
-                      <strong>Destination:</strong> ${airports.arrival.airport} ${
+                      <strong>Destination:</strong> ${
+                        airports.arrival.airport
+                      } ${
                     airports.arrival.icao ? `(${airports.arrival.icao})` : ""
                   }
                     </div>
@@ -1429,7 +1433,7 @@ export default function MyMap({
 
                   if (airports.departure.icao) {
                     await addVerifiedAirport(airports.departure.icao);
-                    await new Promise(resolve => setTimeout(resolve, 150));
+                    await new Promise((resolve) => setTimeout(resolve, 150));
                   }
                   if (airports.arrival.icao) {
                     await addVerifiedAirport(airports.arrival.icao, icao24);
@@ -1439,7 +1443,7 @@ export default function MyMap({
                     '<div style="color: #f44336;">Unable to verify flight information</div>';
                 }
               } catch (error) {
-                console.error('Verification error:', error);
+                console.error("Verification error:", error);
                 if (verifiedDiv.isConnected) {
                   verifiedDiv.innerHTML =
                     '<div style="color: #f44336;">Error verifying flight information</div>';
@@ -1452,55 +1456,77 @@ export default function MyMap({
 
           if (!window[`AlternativeRoutes_${icao24}`]) {
             window[`AlternativeRoutes_${icao24}`] = async () => {
-            const AlternativeRoutesDiv = document.getElementById(`alternativeRouteInfo-${icao24}`);
-            if (!AlternativeRoutesDiv) return;
-            AlternativeRoutesDiv.style.display = "block";
-            AlternativeRoutesDiv.innerHTML = "<strong>Loading...</strong>";
+              const AlternativeRoutesDiv = document.getElementById(
+                `alternativeRouteInfo-${icao24}`
+              );
+              if (!AlternativeRoutesDiv) return;
+              AlternativeRoutesDiv.style.display = "block";
+              AlternativeRoutesDiv.innerHTML = "<strong>Loading...</strong>";
 
-            //implementation
-            //search for nearby airports within a radius
-            const searchRadiusMiles = 500;  // 50 miles
-            //convert miles to km
-            const searchRadiusKm = searchRadiusMiles * 1.60934;
-            //A storage of results containg the airport name, risk band, and risk score. Displayed on button click
-            let displayAlternativeRisks = [];
-            //iterate through all airports to find this within the search radius.
-            for (const airport of DEMO_AIRPORTS){
-              const distToAirport = distanceKmBetween(latitude, longitude, airport.lat, airport.lon);
-              if (distToAirport <= searchRadiusKm && !(airport.code.toLowerCase() === ICAOcode.toLowerCase())){
-                //search for the risk level if the plane were flying to this airport instead.
-                //read the points along the points (determine where and how many)
-                const alternativePathPoints = routePointRead([latitude,longitude], [airport.lat, airport.lon], velocity);
-                //determine the risk at each point
-                const alternativeRiskPromises = alternativePathPoints.map(([lat, lon]) => getRiskAtPoint(lat, lon));
-                const alternativeRiskResults = await Promise.all(alternativeRiskPromises);
-                //determine which point had the worst risk for calulating the flights risk level
-                let riskScore = -1; //will be changed later
-                let riskBand;
-                let riskColor;  //may not need
-                alternativeRiskResults.forEach((riskPoint) =>{
-                  if (riskPoint.points > riskScore){
-                    riskScore = riskPoint.points;
-                    riskBand = riskPoint.band;
-                    riskColor = riskPoint.color;  //may not need
-                  }
-                });
-                //push the results to the list
-                displayAlternativeRisks.push({
-                  name: airport.name,
-                  score: riskScore,
-                  band: riskBand,
-                  color: riskColor,
-                  distance: distToAirport.toFixed(2)
-                });
+              //implementation
+              //search for nearby airports within a radius
+              const searchRadiusMiles = 500; // 50 miles
+              //convert miles to km
+              const searchRadiusKm = searchRadiusMiles * 1.60934;
+              //A storage of results containg the airport name, risk band, and risk score. Displayed on button click
+              let displayAlternativeRisks = [];
+              //iterate through all airports to find this within the search radius.
+              for (const airport of DEMO_AIRPORTS) {
+                const distToAirport = distanceKmBetween(
+                  latitude,
+                  longitude,
+                  airport.lat,
+                  airport.lon
+                );
+                if (
+                  distToAirport <= searchRadiusKm &&
+                  !(airport.code.toLowerCase() === ICAOcode.toLowerCase())
+                ) {
+                  //search for the risk level if the plane were flying to this airport instead.
+                  //read the points along the points (determine where and how many)
+                  const alternativePathPoints = routePointRead(
+                    [latitude, longitude],
+                    [airport.lat, airport.lon],
+                    velocity
+                  );
+                  //determine the risk at each point
+                  const alternativeRiskPromises = alternativePathPoints.map(
+                    ([lat, lon]) => getRiskAtPoint(lat, lon)
+                  );
+                  const alternativeRiskResults = await Promise.all(
+                    alternativeRiskPromises
+                  );
+                  //determine which point had the worst risk for calulating the flights risk level
+                  let riskScore = -1; //will be changed later
+                  let riskBand;
+                  let riskColor; //may not need
+                  alternativeRiskResults.forEach((riskPoint) => {
+                    if (riskPoint.points > riskScore) {
+                      riskScore = riskPoint.points;
+                      riskBand = riskPoint.band;
+                      riskColor = riskPoint.color; //may not need
+                    }
+                  });
+                  //push the results to the list
+                  displayAlternativeRisks.push({
+                    name: airport.name,
+                    score: riskScore,
+                    band: riskBand,
+                    color: riskColor,
+                    distance: distToAirport.toFixed(2),
+                  });
+                }
               }
-            }
-            //if there are valid entries, display them in the html
-            if (displayAlternativeRisks.length > 0) {
-              // Sort by risk score (lowest first)
-              displayAlternativeRisks.sort((a, b) => b.score - a.score).reverse();
-              
-              const displayHtml = displayAlternativeRisks.map((entry) => `
+              //if there are valid entries, display them in the html
+              if (displayAlternativeRisks.length > 0) {
+                // Sort by risk score (lowest first)
+                displayAlternativeRisks
+                  .sort((a, b) => b.score - a.score)
+                  .reverse();
+
+                const displayHtml = displayAlternativeRisks
+                  .map(
+                    (entry) => `
                 <div style="font-size: 13px; margin-bottom: 8px; display: flex; align-items: center;">
                   <span style="
                     display: inline-block;
@@ -1513,19 +1539,20 @@ export default function MyMap({
                   "></span>
                   <strong>${entry.name}</strong> ${entry.band} score: ${entry.score} ${entry.distance} km away
                 </div>
-              `).join('');
-              
-              AlternativeRoutesDiv.innerHTML = `
+              `
+                  )
+                  .join("");
+
+                AlternativeRoutesDiv.innerHTML = `
                 <div style="font-size: 13px;">
                   <strong>Alternative Routes within ${searchRadiusMiles} miles:</strong><br>
                   ${displayHtml}
                 </div>
               `;
-            } 
-            else {
-              AlternativeRoutesDiv.innerHTML = 
-                '<div style="color: #f44336;">No alternative routes found within search radius</div>';
-            }
+              } else {
+                AlternativeRoutesDiv.innerHTML =
+                  '<div style="color: #f44336;">No alternative routes found within search radius</div>';
+              }
             };
           }
 
@@ -1715,7 +1742,7 @@ export default function MyMap({
         map.removeLayer(baseRef.current);
       }
     } catch (e) {
-      console.warn('Error removing base layer:', e);
+      console.warn("Error removing base layer:", e);
     }
 
     baseRef.current = buildBaseLayer(mapType).addTo(map);
@@ -1733,7 +1760,7 @@ export default function MyMap({
               map.removeLayer(lyr);
             }
           } catch (e) {
-            console.warn('Error removing weather layer:', e);
+            console.warn("Error removing weather layer:", e);
           }
         });
       }
@@ -1746,7 +1773,7 @@ export default function MyMap({
           map.removeLayer(zoneLayersRef.current);
         }
       } catch (e) {
-        console.warn('Error removing zone layer:', e);
+        console.warn("Error removing zone layer:", e);
       }
       zoneLayersRef.current = null;
     }
@@ -1756,7 +1783,7 @@ export default function MyMap({
           map.removeLayer(maxImageLayerRef.current);
         }
       } catch (e) {
-        console.warn('Error removing max layer:', e);
+        console.warn("Error removing max layer:", e);
       }
       maxImageLayerRef.current = null;
     }
@@ -1961,15 +1988,14 @@ export default function MyMap({
                 radius: circleRadius,
                 fillColor: riskColor,
                 color: riskColor,
-              })
-                .addTo(zoneLayer)
-                .bindPopup(`Risk Score: ${riskCount}<br>
-                            Temperature: ${(temperatureK - 273.15).toFixed(2)} °C<br>
+              }).addTo(zoneLayer).bindPopup(`Risk Score: ${riskCount}<br>
+                            Temperature: ${(temperatureK - 273.15).toFixed(
+                              2
+                            )} °C<br>
                             Wind Speed: ${windSpeed}<br>
                             Wind Gust: ${windGusts}<br>
                             Peripitation: ${precipitationType}<br>
-                            `
-                );
+                            `);
             });
         }
       });
@@ -1997,9 +2023,9 @@ export default function MyMap({
       zoneLayer.clearLayers();
       routePointMatrix(allRoutePoints, 50000);
     }
-    if (zoneArea == "North Africa"){
+    if (zoneArea == "North Africa") {
       zoneLayer.clearLayers();
-      zonePointMatrix(38, 9, 60, -17, 5 );
+      zonePointMatrix(38, 9, 60, -17, 5);
     }
 
     if (zoneArea == "South America") {
@@ -2035,7 +2061,7 @@ export default function MyMap({
     }
 
     const interval = setInterval(() => {
-      if (zoneArea == "None"){
+      if (zoneArea == "None") {
         zoneLayer.clearLayers();
       }
       if (zoneArea == "US") {
@@ -2049,25 +2075,25 @@ export default function MyMap({
         zoneLayer.clearLayers();
         zonePointMatrix(57, 35, 50, -11, ZONE_SIZE_EUROPE);
       }
-      if (zoneArea == "North Africa"){
+      if (zoneArea == "North Africa") {
         zoneLayer.clearLayers();
-        zonePointMatrix(38, 9, 60, -17, 5 );
+        zonePointMatrix(38, 9, 60, -17, 5);
       }
 
       if (zoneArea == "South America") {
         zoneLayer.clearLayers();
         zonePointMatrix(12, -56, -34, -82, 10);
-      // Northern countries: Colombia, Venezuela, Ecuador, Guyana, Suriname, French Guiana
-      
-      //zonePointMatrix(12, -5, -34, -82, 10);
-      // // Central-Western region: Peru, Bolivia, Western Brazil, Northern Chile
-      //zonePointMatrix(-5, -20, -82, -50, 10);
+        // Northern countries: Colombia, Venezuela, Ecuador, Guyana, Suriname, French Guiana
 
-      // // Central-Eastern region: Brazil, Paraguay, Uruguay
-      // zonePointMatrix(-5, -25, -50, -34, 10);
+        //zonePointMatrix(12, -5, -34, -82, 10);
+        // // Central-Western region: Peru, Bolivia, Western Brazil, Northern Chile
+        //zonePointMatrix(-5, -20, -82, -50, 10);
 
-      // // Southern cone: Argentina, Southern Chile
-      // zonePointMatrix(-25, -56, -75, -50, 10);
+        // // Central-Eastern region: Brazil, Paraguay, Uruguay
+        // zonePointMatrix(-5, -25, -50, -34, 10);
+
+        // // Southern cone: Argentina, Southern Chile
+        // zonePointMatrix(-25, -56, -75, -50, 10);
       }
 
       if (zoneArea == "Trans-Atlantic") {
@@ -2082,7 +2108,7 @@ export default function MyMap({
         zonePointMatrix(20, 0, 0, -60, 10);
         // South South Atlantic (Southern part)
         zonePointMatrix(0, -20, 20, -60, 10);
-    }
+      }
 
       if (zoneArea == "Current Flights") {
         zoneLayer.clearLayers();
@@ -2168,6 +2194,16 @@ export default function MyMap({
             ).addTo(maxLayer);
           });
       });
+
+      setTimeout(() => {
+        if (Object.keys(listofGridReadings).length > 0) {
+          localStorage.setItem(
+            "latest layer",
+            JSON.stringify(listofGridReadings)
+          );
+          console.log("Max map layer saved to cache");
+        }
+      }, 5000);
     };
 
     //helper function to create the grid from Cache
@@ -2211,8 +2247,8 @@ export default function MyMap({
       console.log("Grid created from function call");
       localStorage.setItem("maxMapLastUpdate", now);
     } else {
-      let listofGridReadings = localStorage.getItem("latest layer");
-      CacheGridMaker(listofGridReadings, size);
+      const cachedMaxMap = localStorage.getItem("latest layer");
+      CacheGridMaker(cachedMaxMap, size);
     }
 
     return () => {
@@ -2240,27 +2276,24 @@ export default function MyMap({
 
   const displayedPlanes = !search
     ? sortedPlanes
-    : sortedPlanes.filter(
-        (p) =>{
-          const cs = (p.callsign || "").toString().toLowerCase();
-          const region = (p.region || "").toString().toLowerCase();
-          const dest = (p.destination || "").toString().toLowerCase();
-          return (
-            cs.includes(search) ||
-            region.includes(search) ||
-            dest.includes(search) 
-          );
-        });
+    : sortedPlanes.filter((p) => {
+        const cs = (p.callsign || "").toString().toLowerCase();
+        const region = (p.region || "").toString().toLowerCase();
+        const dest = (p.destination || "").toString().toLowerCase();
+        return (
+          cs.includes(search) ||
+          region.includes(search) ||
+          dest.includes(search)
+        );
+      });
 
   const displayedAirports = !search
     ? sortedAirports
     : sortedAirports.filter((ap) => {
-      const code = (ap.code || "").toString().toLowerCase();
-      const name = (ap.name || "").toString().toLowerCase();
-      return code.includes(search) || name.includes(search);
-    });
-          
-
+        const code = (ap.code || "").toString().toLowerCase();
+        const name = (ap.name || "").toString().toLowerCase();
+        return code.includes(search) || name.includes(search);
+      });
 
   // Apply risk settings when they change
   useEffect(() => {
@@ -2316,7 +2349,10 @@ export default function MyMap({
           if (!map.hasLayer(marker)) continue;
 
           const pos = marker.getLatLng();
-          const { color, band, points } = await getRiskAtPoint(pos.lat, pos.lng);
+          const { color, band, points } = await getRiskAtPoint(
+            pos.lat,
+            pos.lng
+          );
 
           marker.setIcon(makeairportIcon(color));
 
