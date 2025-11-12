@@ -557,6 +557,8 @@ export default function MyMap({
   const midpointsRef = useRef([]); //list of midpoints for zone route zone matrix
   const planesDataRef = useRef([]);
   const verifiedAirportMarkersRef = useRef({}); // ICAO code -> marker for verified airports
+  const verificationInProgressRef = useRef(new Set());
+  const mapTransitioningRef = useRef(false);
 
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
@@ -652,13 +654,17 @@ export default function MyMap({
   };
 
   const addVerifiedAirport = async (icaoCode, icao24 = null) => {
-    if (!icaoCode) return;
+    if (!icaoCode) {
+      return;
+    }
 
     const map = mapRef.current;
-    if (!map) return;
+    if (!map) {
+      return;
+    }
 
     if (verifiedAirportMarkersRef.current[icaoCode]) {
-      return;
+      return verifiedAirportMarkersRef.current[icaoCode];
     }
 
     const isDemoAirport = DEMO_AIRPORTS.some((ap) => ap.code === icaoCode);
@@ -666,15 +672,16 @@ export default function MyMap({
       return;
     }
 
-    const airportData = await getAirportByICAO(icaoCode);
-    if (!airportData) {
-      return;
-    }
+    try {
+      const airportData = await getAirportByICAO(icaoCode);
+      if (!airportData) {
+        return;
+      }
 
-    const { color, band, points } = await getRiskAtPoint(
-      airportData.lat,
-      airportData.lon
-    );
+      const { color, band, points } = await getRiskAtPoint(
+        airportData.lat,
+        airportData.lon
+      );
 
     const popupContent = `
       <div style="font-family:Arial, sans-serif; line-height:1.4;">
@@ -704,38 +711,47 @@ export default function MyMap({
     marker.bindPopup(popupContent);
 
     marker.on("mousedown", (e) => {
-      L.DomEvent.stopPropagation(e);
-      marker.openPopup();
-    });
-
-    marker.addTo(map);
-
-    verifiedAirportMarkersRef.current[icaoCode] = marker;
-
-    setVerifiedAirports((prev) => {
-      const next = new Map(prev);
-      next.set(icaoCode, {
-        ...airportData,
-        riskColor: color,
-        riskBand: band,
-        riskPoints: points,
-      });
-      return next;
-    });
-
-    // If icao24 provided, update the destination line for that plane
-    if (icao24 && destinationPathRef.current[icao24]) {
-      const planeMarker = markersRef.current[icao24];
-      if (planeMarker) {
-        const planePos = planeMarker.getLatLng();
-        destinationPathRef.current[icao24].setLatLngs([
-          [planePos.lat, planePos.lng],
-          [airportData.lat, airportData.lon],
-        ]);
+      try {
+        L.DomEvent.stopPropagation(e);
+        if (map.hasLayer(marker)) {
+          marker.openPopup();
+        }
+      } catch (error) {
+        console.warn('Error opening airport popup:', error);
       }
-    }
+    });
 
-    return airportData;
+      marker.addTo(map);
+
+      verifiedAirportMarkersRef.current[icaoCode] = marker;
+
+      setVerifiedAirports((prev) => {
+        const next = new Map(prev);
+        next.set(icaoCode, {
+          ...airportData,
+          riskColor: color,
+          riskBand: band,
+          riskPoints: points,
+        });
+        return next;
+      });
+
+      if (icao24 && destinationPathRef.current[icao24]) {
+        const planeMarker = markersRef.current[icao24];
+        if (planeMarker) {
+          const planePos = planeMarker.getLatLng();
+          destinationPathRef.current[icao24].setLatLngs([
+            [planePos.lat, planePos.lng],
+            [airportData.lat, airportData.lon],
+          ]);
+        }
+      }
+
+      return airportData;
+    } catch (error) {
+      console.error(`Error adding verified airport ${icaoCode}:`, error);
+      return null;
+    }
   };
 
   // Expose zoomToPlane function to parent component
@@ -1170,7 +1186,10 @@ export default function MyMap({
           const m = markers[icao24];
           m.setLatLng(pos);
           m.setIcon(createAircraftIcon(heading, color));
-          m.setPopupContent(popup);
+          
+          if (!m.getPopup() || !m.getPopup().isOpen()) {
+            m.setPopupContent(popup);
+          }
 
           // Apply filter visibility
           const planeRiskZone = getRiskZoneForPoints(points);
@@ -1188,44 +1207,68 @@ export default function MyMap({
             if (map.hasLayer(m)) map.removeLayer(m);
           }
 
-          window[`verifyFlightInfo_${icao24}`] = async () => {
-            const verifiedDiv = document.getElementById(
-              `verified-info-${icao24}`
-            );
-            if (!verifiedDiv) return;
-
-            verifiedDiv.style.display = "block";
-            verifiedDiv.innerHTML = "<strong>Loading...</strong>";
-
-            const flight = await getFlightByCallsign(cs);
-            const airports = getAirportInfo(flight);
-
-            if (airports) {
-              verifiedDiv.innerHTML = `
-                <div style="font-size: 13px;">
-                  <strong style="color: #4CAF50;">✓ Verified Flight Route</strong><br>
-                  <strong>Origin:</strong> ${airports.departure.airport} ${
-                airports.departure.icao ? `(${airports.departure.icao})` : ""
-              }<br>
-                  <strong>Destination:</strong> ${airports.arrival.airport} ${
-                airports.arrival.icao ? `(${airports.arrival.icao})` : ""
+          if (!window[`verifyFlightInfo_${icao24}`]) {
+            window[`verifyFlightInfo_${icao24}`] = async () => {
+              if (verificationInProgressRef.current.has(icao24)) {
+                return;
               }
-                </div>
-              `;
 
-              // Add origin airport
-              if (airports.departure.icao) {
-                await addVerifiedAirport(airports.departure.icao);
+              const verifiedDiv = document.getElementById(
+                `verified-info-${icao24}`
+              );
+              if (!verifiedDiv || !verifiedDiv.isConnected) {
+                verificationInProgressRef.current.delete(icao24);
+                return;
               }
-              // Add destination airport and update the dotted line
-              if (airports.arrival.icao) {
-                await addVerifiedAirport(airports.arrival.icao, icao24);
+
+              verificationInProgressRef.current.add(icao24);
+              verifiedDiv.style.display = "block";
+              verifiedDiv.innerHTML = "<strong>Loading...</strong>";
+
+              try {
+                const flight = await getFlightByCallsign(cs);
+                const airports = getAirportInfo(flight);
+
+                if (!verifiedDiv.isConnected) {
+                  verificationInProgressRef.current.delete(icao24);
+                  return;
+                }
+
+                if (airports) {
+                  verifiedDiv.innerHTML = `
+                    <div style="font-size: 13px;">
+                      <strong style="color: #4CAF50;">✓ Verified Flight Route</strong><br>
+                      <strong>Origin:</strong> ${airports.departure.airport} ${
+                    airports.departure.icao ? `(${airports.departure.icao})` : ""
+                  }<br>
+                      <strong>Destination:</strong> ${airports.arrival.airport} ${
+                    airports.arrival.icao ? `(${airports.arrival.icao})` : ""
+                  }
+                    </div>
+                  `;
+
+                  if (airports.departure.icao) {
+                    await addVerifiedAirport(airports.departure.icao);
+                    await new Promise(resolve => setTimeout(resolve, 150));
+                  }
+                  if (airports.arrival.icao) {
+                    await addVerifiedAirport(airports.arrival.icao, icao24);
+                  }
+                } else {
+                  verifiedDiv.innerHTML =
+                    '<div style="color: #f44336;">Unable to verify flight information</div>';
+                }
+              } catch (error) {
+                console.error('Verification error:', error);
+                if (verifiedDiv.isConnected) {
+                  verifiedDiv.innerHTML =
+                    '<div style="color: #f44336;">Error verifying flight information</div>';
+                }
+              } finally {
+                verificationInProgressRef.current.delete(icao24);
               }
-            } else {
-              verifiedDiv.innerHTML =
-                '<div style="color: #f44336;">Unable to verify flight information</div>';
-            }
-          };
+            };
+          }
 
           const path = paths[icao24];
           if (path) {
@@ -1289,48 +1332,71 @@ export default function MyMap({
 
           markers[icao24] = m;
 
-          window[`verifyFlightInfo_${icao24}`] = async () => {
-            const verifiedDiv = document.getElementById(
-              `verified-info-${icao24}`
-            );
-            if (!verifiedDiv) return;
-
-            verifiedDiv.style.display = "block";
-            verifiedDiv.innerHTML = "<strong>Loading...</strong>";
-
-            const flight = await getFlightByCallsign(cs);
-            const airports = getAirportInfo(flight);
-
-            if (airports) {
-              verifiedDiv.innerHTML = `
-                <div style="font-size: 13px;">
-                  <strong style="color: #4CAF50;">✓ Verified Flight Route</strong><br>
-                  <strong>Origin:</strong> ${airports.departure.airport} ${
-                airports.departure.icao ? `(${airports.departure.icao})` : ""
-              }<br>
-                  <strong>Destination:</strong> ${airports.arrival.airport} ${
-                airports.arrival.icao ? `(${airports.arrival.icao})` : ""
+          if (!window[`verifyFlightInfo_${icao24}`]) {
+            window[`verifyFlightInfo_${icao24}`] = async () => {
+              if (verificationInProgressRef.current.has(icao24)) {
+                return;
               }
-                </div>
-              `;
 
-              // Add origin airport
-              if (airports.departure.icao) {
-                await addVerifiedAirport(airports.departure.icao);
+              const verifiedDiv = document.getElementById(
+                `verified-info-${icao24}`
+              );
+              if (!verifiedDiv || !verifiedDiv.isConnected) {
+                verificationInProgressRef.current.delete(icao24);
+                return;
               }
-              // Add destination airport and update the dotted line
-              if (airports.arrival.icao) {
-                await addVerifiedAirport(airports.arrival.icao, icao24);
-              }
-            } else {
-              verifiedDiv.innerHTML =
-                '<div style="color: #f44336;">Unable to verify flight information</div>';
-            }
-          };
 
-        //implementation of the view alternative route buttons. 
-        //this button will generate a list of alternative risk if the plane were to fly there instead.
-          window[`AlternativeRoutes_${icao24}`] = async () => {
+              verificationInProgressRef.current.add(icao24);
+              verifiedDiv.style.display = "block";
+              verifiedDiv.innerHTML = "<strong>Loading...</strong>";
+
+              try {
+                const flight = await getFlightByCallsign(cs);
+                const airports = getAirportInfo(flight);
+
+                if (!verifiedDiv.isConnected) {
+                  verificationInProgressRef.current.delete(icao24);
+                  return;
+                }
+
+                if (airports) {
+                  verifiedDiv.innerHTML = `
+                    <div style="font-size: 13px;">
+                      <strong style="color: #4CAF50;">✓ Verified Flight Route</strong><br>
+                      <strong>Origin:</strong> ${airports.departure.airport} ${
+                    airports.departure.icao ? `(${airports.departure.icao})` : ""
+                  }<br>
+                      <strong>Destination:</strong> ${airports.arrival.airport} ${
+                    airports.arrival.icao ? `(${airports.arrival.icao})` : ""
+                  }
+                    </div>
+                  `;
+
+                  if (airports.departure.icao) {
+                    await addVerifiedAirport(airports.departure.icao);
+                    await new Promise(resolve => setTimeout(resolve, 150));
+                  }
+                  if (airports.arrival.icao) {
+                    await addVerifiedAirport(airports.arrival.icao, icao24);
+                  }
+                } else {
+                  verifiedDiv.innerHTML =
+                    '<div style="color: #f44336;">Unable to verify flight information</div>';
+                }
+              } catch (error) {
+                console.error('Verification error:', error);
+                if (verifiedDiv.isConnected) {
+                  verifiedDiv.innerHTML =
+                    '<div style="color: #f44336;">Error verifying flight information</div>';
+                }
+              } finally {
+                verificationInProgressRef.current.delete(icao24);
+              }
+            };
+          }
+
+          if (!window[`AlternativeRoutes_${icao24}`]) {
+            window[`AlternativeRoutes_${icao24}`] = async () => {
             const AlternativeRoutesDiv = document.getElementById(`alternativeRouteInfo-${icao24}`);
             if (!AlternativeRoutesDiv) return;
             AlternativeRoutesDiv.style.display = "block";
@@ -1405,10 +1471,8 @@ export default function MyMap({
               AlternativeRoutesDiv.innerHTML = 
                 '<div style="color: #f44336;">No alternative routes found within search radius</div>';
             }
-          };
-                    
-      
-
+            };
+          }
 
           const path = L.polyline([pos], {
             color: "#7cc7ff",
@@ -1444,6 +1508,12 @@ export default function MyMap({
           if (destinationPathRef.current[id]) {
             map.removeLayer(destinationPathRef.current[id]);
             delete destinationPathRef.current[id];
+          }
+          if (window[`verifyFlightInfo_${id}`]) {
+            delete window[`verifyFlightInfo_${id}`];
+          }
+          if (window[`AlternativeRoutes_${id}`]) {
+            delete window[`AlternativeRoutes_${id}`];
           }
           delete markers[id];
           delete paths[id];
@@ -1494,6 +1564,14 @@ export default function MyMap({
       Object.values(verifiedAirportMarkersRef.current).forEach((m) =>
         map.removeLayer(m)
       );
+      Object.keys(markersRef.current).forEach((id) => {
+        if (window[`verifyFlightInfo_${id}`]) {
+          delete window[`verifyFlightInfo_${id}`];
+        }
+        if (window[`AlternativeRoutes_${id}`]) {
+          delete window[`AlternativeRoutes_${id}`];
+        }
+      });
       markersRef.current = {};
       pathsRef.current = {};
       destinationPathRef.current = {};
@@ -1575,24 +1653,56 @@ export default function MyMap({
     const map = mapRef.current;
     if (!map) return;
 
-    if (baseRef.current) map.removeLayer(baseRef.current);
+    mapTransitioningRef.current = true;
+
+    try {
+      if (baseRef.current) {
+        map.removeLayer(baseRef.current);
+      }
+    } catch (e) {
+      console.warn('Error removing base layer:', e);
+    }
+
     baseRef.current = buildBaseLayer(mapType).addTo(map);
 
-    // Clear weather if not on zone map
+    setTimeout(() => {
+      mapTransitioningRef.current = false;
+    }, 500);
+
     if (mapType !== "zone") {
       const layers = Object.values(weatherLayersRef.current);
-      if (layers.length) layers.forEach((lyr) => map.removeLayer(lyr));
+      if (layers.length) {
+        layers.forEach((lyr) => {
+          try {
+            if (map.hasLayer(lyr)) {
+              map.removeLayer(lyr);
+            }
+          } catch (e) {
+            console.warn('Error removing weather layer:', e);
+          }
+        });
+      }
       weatherLayersRef.current = {};
       setActiveWeatherLayers((prev) => (prev.length ? [] : prev));
     }
-    // Clear the zone layer if not on zone
     if (mapType !== "zone" && zoneLayersRef.current) {
-      map.removeLayer(zoneLayersRef.current);
+      try {
+        if (map.hasLayer(zoneLayersRef.current)) {
+          map.removeLayer(zoneLayersRef.current);
+        }
+      } catch (e) {
+        console.warn('Error removing zone layer:', e);
+      }
       zoneLayersRef.current = null;
     }
-    // Clear the max image layer if not on max
     if (mapType !== "max" && maxImageLayerRef.current) {
-      map.removeLayer(maxImageLayerRef.current);
+      try {
+        if (map.hasLayer(maxImageLayerRef.current)) {
+          map.removeLayer(maxImageLayerRef.current);
+        }
+      } catch (e) {
+        console.warn('Error removing max layer:', e);
+      }
       maxImageLayerRef.current = null;
     }
 
@@ -2113,70 +2223,71 @@ export default function MyMap({
   // Update verified airports' risk data periodically
   useEffect(() => {
     const updateVerifiedAirportsRisk = async () => {
+      if (mapTransitioningRef.current) return;
+
       const markers = verifiedAirportMarkersRef.current;
       const map = mapRef.current;
 
       if (!map || Object.keys(markers).length === 0) return;
 
       for (const [icaoCode, marker] of Object.entries(markers)) {
-        const pos = marker.getLatLng();
+        try {
+          if (!map.hasLayer(marker)) continue;
 
-        // Get updated risk data
-        const { color, band, points } = await getRiskAtPoint(pos.lat, pos.lng);
+          const pos = marker.getLatLng();
+          const { color, band, points } = await getRiskAtPoint(pos.lat, pos.lng);
 
-        // Update marker icon
-        marker.setIcon(makeairportIcon(color));
+          marker.setIcon(makeairportIcon(color));
 
-        // Update state
-        setVerifiedAirports((prev) => {
-          const next = new Map(prev);
-          const existing = next.get(icaoCode);
-          if (existing) {
-            next.set(icaoCode, {
-              ...existing,
-              riskColor: color,
-              riskBand: band,
-              riskPoints: points,
-            });
+          setVerifiedAirports((prev) => {
+            const next = new Map(prev);
+            const existing = next.get(icaoCode);
+            if (existing) {
+              next.set(icaoCode, {
+                ...existing,
+                riskColor: color,
+                riskBand: band,
+                riskPoints: points,
+              });
+            }
+            return next;
+          });
+
+          const airport = verifiedAirports.get(icaoCode);
+          if (airport) {
+            const popupContent = `
+              <div style="font-family:Arial, sans-serif; line-height:1.4;">
+                <strong>${airport.code}</strong><br>
+                ${airport.name}<br>
+                <div style="margin-top:6px;">
+                  <strong>Risk:</strong> ${band} (score: ${points})
+                  <span style="
+                    display:inline-block;width:12px;height:12px;border-radius:50%;
+                    background-color:${color};border:1px solid #000;margin-left:6px;
+                    vertical-align:middle;
+                  "></span>
+                </div>
+                <div style="margin-top:6px;font-size:12px;color:#666;">
+                  <em>Verified destination airport</em>
+                </div>
+              </div>
+            `;
+            marker.setPopupContent(popupContent);
           }
-          return next;
-        });
-
-        // Update popup content
-        const airport = verifiedAirports.get(icaoCode);
-        if (airport) {
-          const popupContent = `
-            <div style="font-family:Arial, sans-serif; line-height:1.4;">
-              <strong>${airport.code}</strong><br>
-              ${airport.name}<br>
-              <div style="margin-top:6px;">
-                <strong>Risk:</strong> ${band} (score: ${points})
-                <span style="
-                  display:inline-block;width:12px;height:12px;border-radius:50%;
-                  background-color:${color};border:1px solid #000;margin-left:6px;
-                  vertical-align:middle;
-                "></span>
-              </div>
-              <div style="margin-top:6px;font-size:12px;color:#666;">
-                <em>Verified destination airport</em>
-              </div>
-            </div>
-          `;
-          marker.setPopupContent(popupContent);
+        } catch (error) {
+          console.warn(`Error updating verified airport ${icaoCode}:`, error);
         }
       }
     };
 
-    // Update immediately on mount if there are verified airports
     if (Object.keys(verifiedAirportMarkersRef.current).length > 0) {
       updateVerifiedAirportsRisk();
     }
 
-    // Update every 90 seconds (same as demo airports)
     const interval = setInterval(updateVerifiedAirportsRisk, 90_000);
 
     return () => clearInterval(interval);
-  }, [verifiedAirports]);
+  }, []);
 
   // HTML for the entire map and all buttons and overlays
   return (
