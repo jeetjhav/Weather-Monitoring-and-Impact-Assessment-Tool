@@ -2094,14 +2094,16 @@ export default function MyMap({
       //South South Atlantic
       zonePointMatrix(1, -20, 15, -43, 10);
     }
+    }, 300_000); // every 5 minutes
 
-      if (zoneArea == "Current Flights") {
+    const currentFlightZoneInterval= setInterval(() => {
+       if (zoneArea == "Current Flights") {
         zoneLayer.clearLayers();
         routePointMatrix(allRoutePoints, 50000);
       }
-    }, 300_000); // every 5 minutes
+    }, 90_000);
 
-    return () => clearInterval(interval);
+    return () => clearInterval(interval,currentFlightZoneInterval);
   }, [mapType, zoneArea, riskSettings]);
 
   // max map implementation
