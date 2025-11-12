@@ -739,29 +739,7 @@ export default function MyMap({
     return airportData;
   };
 
-  const search = riskSearch.trim().toLowerCase();
-
-  const displayedPlanes = !search
-    ? riskyPlanes
-    : riskyPlanes.filter((p) => {
-      const cs = (p.callsign || "").toLowerCase();
-      const region = (p.region || "").toLowerCase();
-      const dest = (p.destination || "").toLowerCase();
-      return (
-        cs.includes(search) ||
-        region.includes(search) ||
-        dest.includes(search)
-      );
-    });
-
-    const displayedAirports = !search
-    ? riskyAirports
-    : riskyAirports.filter((ap) => {
-      const code = (ap.code || "").toLowerCase();
-      const name = (ap.name || "").toLowerCase();
-      return code.includes(search) || name.includes(search);
-    });
-
+  
 
 
   // Expose zoomToPlane function to parent component
@@ -928,9 +906,9 @@ export default function MyMap({
             zIndexOffset: -50,
           }).addTo(demoAirportsLayer);
 
-          marker.bindPopup(setPopupContent);
+          marker.bindPopup(setPopupContent());
           marker.on("popupopen", () => {
-            marker.setPopupContent(updatedContent);
+            marker.setPopupContent(setPopupContent());
           });
         }
         setRiskyAirports(temp);
@@ -2103,6 +2081,32 @@ export default function MyMap({
 
   const sortedPlanes = [...filteredPlanes].sort(comparePlane);
   const sortedAirports = [...riskyAirports].sort(compareAirport);
+
+  const search = riskSearch.toLowerCase();
+
+  const displayedPlanes = !search
+    ? sortedPlanes
+    : sortedPlanes.filter(
+        (p) =>{
+          const cs = (p.callsign || "").toString().toLowerCase();
+          const region = (p.region || "").toString().toLowerCase();
+          const dest = (p.destination || "").toString().toLowerCase();
+          return (
+            cs.includes(search) ||
+            region.includes(search) ||
+            dest.includes(search) 
+          );
+        });
+
+  const displayedAirports = !search
+    ? sortedAirports
+    : sortedAirports.filter((ap) => {
+      const code = (ap.code || "").toString().toLowerCase();
+      const name = (ap.name || "").toString().toLowerCase();
+      return code.includes(search) || name.includes(search);
+    });
+          
+
 
   // Apply risk settings when they change
   useEffect(() => {
