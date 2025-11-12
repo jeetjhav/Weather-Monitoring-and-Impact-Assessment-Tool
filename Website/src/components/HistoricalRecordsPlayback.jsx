@@ -94,7 +94,7 @@ function useMarkerTransition(markerRef) {
 
 export default function HistoricalRecordPlayback() {
     // Flight Data
-    const [icao24, setIcao24] = useState("aae34c");
+    const [icao24, setIcao24] = useState("");
     const [flightData, setFlightData] = useState([]);
     const [flightLoading, setFlightLoading] = useState(false);
     const [flightError, setFlightError] = useState("");
@@ -157,90 +157,28 @@ export default function HistoricalRecordPlayback() {
         setFlightError("");
 
         try {
-            // Mock data for testing replace with DynamoDB call
-            const data = [
-                {
-                    timestamp: "2025-10-04T18:06:58.000Z",
-                    altitude: 7620,
-                    latitude: 36.7423,
-                    longitude: -121.3615,
-                    risk: 4,
-                    temperature_c: 15.56,
-                    weather_precipitation_type: "none",
-                    wind_gust_ms: 20.372,
-                    wind_speed_ms: 12.964
-                },
-                {
-                    timestamp: "2025-10-04T18:14:46.000Z",
-                    altitude: 7620,
-                    latitude: 35.8261,
-                    longitude: -120.8256,
-                    risk: 4,
-                    temperature_c: 16.11,
-                    weather_precipitation_type: "none",
-                    wind_gust_ms: 48.152,
-                    wind_speed_ms: 25.928
-                },
-                {
-                    timestamp: "2025-10-04T18:21:11.000Z",
-                    altitude: 6355.08,
-                    latitude: 35.0873,
-                    longitude: -120.4033,
-                    risk: 25,
-                    temperature_c: 8.89,
-                    weather_precipitation_type: "none",
-                    wind_gust_ms: 11.112,
-                    wind_speed_ms: 9.26
-                },
-                {
-                    timestamp: "2025-10-04T18:26:50.000Z",
-                    altitude: 2621.28,
-                    latitude: 34.5272,
-                    longitude: -120.1391,
-                    risk: 10,
-                    temperature_c: 12.22,
-                    weather_precipitation_type: "none",
-                    wind_gust_ms: 29.632,
-                    wind_speed_ms: 22.224
-                },
-                {
-                    timestamp: "2025-10-04T18:56:00.000Z",
-                    altitude: 2500,
-                    latitude: 34,
-                    longitude: -120,
-                    risk: 4,
-                    temperature_c: 15,
-                    weather_precipitation_type: "none",
-                    wind_gust_ms: 25,
-                    wind_speed_ms: 10
-                },
-                {
-                    timestamp: "2025-10-04T19:26:50.000Z",
-                    altitude: 2500,
-                    latitude: 33.5,
-                    longitude: -119,
-                    risk: 4,
-                    temperature_c: 15,
-                    weather_precipitation_type: "none",
-                    wind_gust_ms: 25,
-                    wind_speed_ms: 10
-                }
-            ];
+            console.log(`Fetching data for ICAO24: ${icao24}`);
+            const response = await fetch(`http://localhost:3002/api/flight-data/${icao24.toLowerCase()}`);
 
-            const sortedData = data.sort((a, b) =>
-                new Date(a.timestamp) - new Date(b.timestamp)
-            );
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error || 'Failed to fetch flight data');
+            }
 
-            setFlightData(sortedData);
+            const result = await response.json();
+            console.log(`Loaded ${result.count} records from API`);
+            setFlightData(result.data);
             setPlaybackIndex(0);
             setIsPlaying(false);
 
-            if (sortedData.length === 0) {
+            if (result.data.length === 0) {
                 setFlightError("No flight data found for this aircraft");
             }
+
         } catch (err) {
-            console.error("Error fetching flight data:", err);
+            console.error(err);
             setFlightError(err.message);
+            setFlightData([]);
         } finally {
             setFlightLoading(false);
         }
