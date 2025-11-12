@@ -913,6 +913,13 @@ export default function MyMap({
                 background-color:${color};border:1px solid #000;margin-left:6px;
                 vertical-align:middle;
             "></span>
+            <br>
+                <div style= "font-size: 12px; margin-left:10px;" >
+                  Temperature: ${(tempK - 273.15).toFixed(2)} °C <br>
+                  Wind Speed: ${wind} <br>
+                  Wind Gust: ${gust} <br>
+                  Precipitation: ${precip}
+                </div>
           </div>
 
         <div style="margin-top:10px;">
