@@ -839,7 +839,7 @@ export default function MyMap({
         let temp = [];
 
         for (const airport of DEMO_AIRPORTS) {
-          const { color, band, points } = await getRiskAtPoint(
+          const { color, band, points, tempK, wind, gust, precip } = await getRiskAtPoint(
             airport.lat,
             airport.lon
           );
@@ -906,6 +906,13 @@ export default function MyMap({
                   background-color:${color};border:1px solid #000;margin-left:6px;
                   vertical-align:middle;
                 "></span>
+                <br>
+                <div style= "font-size: 12px; margin-left:10px;" >
+                  Temperature: ${(tempK - 273.15).toFixed(2)} °C <br>
+                  Wind Speed: ${wind} <br>
+                  Wind Gust: ${gust} <br>
+                  Precipitation: ${precip}
+                </div>
               </div>
 
               <div style="margin-top:10px;">
