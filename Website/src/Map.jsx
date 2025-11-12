@@ -1941,7 +1941,7 @@ export default function MyMap({
               {
                 fillColor: riskColor,
                 fillOpacity: 0.25,
-                stroke: false,
+                //stroke: false,
               }
             ).addTo(zoneLayer);
           });
@@ -2030,34 +2030,25 @@ export default function MyMap({
 
     if (zoneArea == "South America") {
       zoneLayer.clearLayers();
-      zonePointMatrix(12, -56, -34, -82, 10);
-
-      // // Northern countries: Colombia, Venezuela, Ecuador, Guyana, Suriname, French Guiana
-      //zonePointMatrix(12, -5, -34, -82, 10);
-
-      // // Central-Western region: Peru, Bolivia, Western Brazil, Northern Chile
-      //zonePointMatrix(-5, -20, -82, -50, 10);
-
-      // // Central-Eastern region: Brazil, Paraguay, Uruguay
-      // zonePointMatrix(-5, -25, -50, -34, 10);
-
-      // // Southern cone: Argentina, Southern Chile
-      // zonePointMatrix(-25, -56, -75, -50, 10);
+      //northern region
+      zonePointMatrix(12, -26, -34, -82, 10);
+      // Southern regions
+      zonePointMatrix(-30, -56, -50, -75, 10);
     }
     if (zoneArea == "Trans-Atlantic") {
       zoneLayer.clearLayers();
 
       // North Atlantic
-      zonePointMatrix(70, 45, -10, -80, 10);
+      zonePointMatrix(70, 50, -10, -80, 10);
 
       // Central Atlantic
-      zonePointMatrix(45, 20, -10, -80, 10);
+      zonePointMatrix(45, 40, -10, -70, 10);
 
       // South Atlantic
-      zonePointMatrix(20, 0, 0, -60, 10);
+      zonePointMatrix(33, 10, -12, -97, 10);
 
       //South South Atlantic
-      zonePointMatrix(0, -20, 15, -43, 10);
+      zonePointMatrix(1, -20, 15, -43, 10);
     }
 
     const interval = setInterval(() => {
@@ -2082,33 +2073,27 @@ export default function MyMap({
 
       if (zoneArea == "South America") {
         zoneLayer.clearLayers();
-        zonePointMatrix(12, -56, -34, -82, 10);
-        // Northern countries: Colombia, Venezuela, Ecuador, Guyana, Suriname, French Guiana
-
-        //zonePointMatrix(12, -5, -34, -82, 10);
-        // // Central-Western region: Peru, Bolivia, Western Brazil, Northern Chile
-        //zonePointMatrix(-5, -20, -82, -50, 10);
-
-        // // Central-Eastern region: Brazil, Paraguay, Uruguay
-        // zonePointMatrix(-5, -25, -50, -34, 10);
-
-        // // Southern cone: Argentina, Southern Chile
-        // zonePointMatrix(-25, -56, -75, -50, 10);
+        //northern region
+        zonePointMatrix(12, -26, -34, -82, 10);
+        // Southern regions
+        zonePointMatrix(-30, -56, -50, -75, 10);
       }
 
       if (zoneArea == "Trans-Atlantic") {
-        zoneLayer.clearLayers();
-        // North Atlantic
-        zonePointMatrix(70, 45, -10, -80, 10);
+      zoneLayer.clearLayers();
 
-        // Central Atlantic
-        zonePointMatrix(45, 20, -10, -80, 10);
+      // North Atlantic
+      zonePointMatrix(70, 50, -10, -80, 10);
 
-        // South Atlantic
-        zonePointMatrix(20, 0, 0, -60, 10);
-        // South South Atlantic (Southern part)
-        zonePointMatrix(0, -20, 20, -60, 10);
-      }
+      // Central Atlantic
+      zonePointMatrix(45, 40, -10, -70, 10);
+
+      // South Atlantic
+      zonePointMatrix(33, 10, -12, -97, 10);
+
+      //South South Atlantic
+      zonePointMatrix(1, -20, 15, -43, 10);
+    }
 
       if (zoneArea == "Current Flights") {
         zoneLayer.clearLayers();
