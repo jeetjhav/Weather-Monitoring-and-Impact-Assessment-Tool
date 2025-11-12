@@ -542,6 +542,7 @@ export default function MyMap({
   const [latestPlanes, setLatestPlanes] = useState([]);
   const [verifiedAirports, setVerifiedAirports] = useState(new Map()); // Map of ICAO code -> airport data
   const [AlternativeRoutes, setAlternativeRoutes] = useState(new Map()); // Map of ICAO code -> airport data
+  const [riskSearch, setRiskSearch] = useState("");
 
   const mapDivRef = useRef(null);
   const mapRef = useRef(null);
@@ -754,6 +755,9 @@ export default function MyMap({
     }
   };
 
+  
+
+
   // Expose zoomToPlane function to parent component
   useEffect(() => {
     if (onZoomToPlane) {
@@ -806,6 +810,9 @@ export default function MyMap({
 
     baseRef.current = buildBaseLayer(mapType).addTo(map);
 
+    const apPane = map.createPane("apPane");
+    apPane.style.zIndex = 650; 
+
     // Prints the map that is currently displayed in different sizes and formats
     L.easyPrint({
       title: "Print Map Buttons",
@@ -829,7 +836,7 @@ export default function MyMap({
         let temp = [];
 
         for (const airport of DEMO_AIRPORTS) {
-          const { color, band, points } = await getRiskAtPoint(
+          const { color, band, points, tempK, wind, gust, precip } = await getRiskAtPoint(
             airport.lat,
             airport.lon
           );
@@ -843,78 +850,119 @@ export default function MyMap({
               riskPoints: points,
             });
           }
-          const inboundFlights =
-            planesDataRef.current?.filter((p) => {
-              if (!p.destination) return false;
-              if (
-                p.destination.toLowerCase().includes(airport.code.toLowerCase())
-              )
-                return true;
 
-              const airportCity = airport.name
-                .split("(")[0]
-                .trim()
-                .toLowerCase();
-              return p.destination.toLowerCase().includes(airportCity);
-            }) || [];
+    
+    const marker = L.marker([airport.lat, airport.lon], {
+      icon: makeairportIcon(color),
+      zIndexOffset: 100,
+      pane: "apPane",
+      interactive: true,
+      bubblingMouseEvents: false,
+    }).addTo(demoAirportsLayer);
 
-          const inboundList = inboundFlights.length
-            ? inboundFlights
-                .map((f) => {
-                  const displayCallsign =
-                    (f.callsign || "").toString().trim().replace(/\s+/g, "") ||
-                    (f.icao24 ? f.icao24.toUpperCase() : "Unknown");
+    marker.bindPopup('<div style="font-size:12px;color:#666;">Loading…</div>');
+  
 
-                  const etaText = f.isAirborne
-                    ? formatEtaHM(f.etaMinutes)
-                    : "On Ground";
+    marker.on("popupopen", () => {
+      const allInbound = 
+        planesDataRef.current?.filter((p) => {
+          if (!p.destination) return false;
+          if (p.destination.toLowerCase().includes(airport.code.toLowerCase())) 
+            return true;
 
-                  return `
-                  <div style="display:flex;align-items:center;margin:4px 0;font-size:13px;">
-                    <strong style="margin-left:4px;">${displayCallsign}</strong>
-                    <span style="
-                      background:${f.riskColor};
-                      width:10px;height:10px;border-radius:50%;
-                      border:1px solid #000;margin-left:6px;
-                    "></span>
-                    <span style="margin-left:8px;color:#666;">${etaText}</span>
-                  </div>
-              `;
-                })
-                .join("")
-            : `<div style="font-size:13px;color:#666;">None</div>`;
+          const airportCity = airport.name.split("(")[0].trim().toLowerCase();
+          return p.destination.toLowerCase().includes(airportCity);
+        }) || [];
+        
+      const maxToShow = 3;
+      const initialFlights = allInbound.slice(0, maxToShow);
 
-          const setPopupContent = () => {
-            return `
-            <div style="font-family:Arial, sans-serif; line-height:1.4;">
-              <strong>${airport.code}</strong><br>
-              ${airport.name}<br>
-              <div style="margin-top:6px;">
-                <strong>Risk:</strong> ${band} (score: ${points})
-                <span style="
-                  display:inline-block;width:12px;height:12px;border-radius:50%;
-                  background-color:${color};border:1px solid #000;margin-left:6px;
-                  vertical-align:middle;
-                "></span>
-              </div>
+      const renderFlightRow = (f) => {
+        const displayCallsign =
+        (f.callsign || "").toString().trim().replace(/\s+/g, "") ||
+        (f.icao24 ? f.icao24.toUpperCase() : "Unknown");
 
-              <div style="margin-top:10px;">
-                <strong>Inbound Flights:</strong><br>
-                ${inboundList}
-              </div>
-            </div>
-          `;
-          };
+        const etaText = f.isAirborne
+          ? formatEtaHM(f.etaMinutes)
+          : "On Ground";
 
-          const marker = L.marker([airport.lat, airport.lon], {
-            icon: makeairportIcon(color),
-            zIndexOffset: -50,
-          }).addTo(demoAirportsLayer);
+        return `
+          <div style="display:flex;align-items:center;margin:4px 0;font-size:13px;">
+            <strong style="margin-left:4px;">${displayCallsign}</strong>
+            <span style="
+              background:${f.riskColor};
+              width:10px;height:10px;border-radius:50%;
+              border:1px solid #000;margin-left:6px;
+            "></span>
+            <span style="margin-left:8px;color:#666;">${etaText}</span>
+          </div>
+       `;
+      };
 
-          marker.bindPopup(setPopupContent);
-          marker.on("popupopen", () => {
-            marker.setPopupContent(updatedContent);
-          });
+      const container = document.createElement("div");
+      container.style.fontFamily = "Arial, sans-serif";
+      container.style.lineHeight = "1.4";
+
+      container.innerHTML = `
+        <strong>${airport.code}</strong><br>
+          ${airport.name}<br>
+            <div style="margin-top:6px;">
+              <strong>Risk:</strong> ${band} (score: ${points})
+              <span style="
+                display:inline-block;width:12px;height:12px;border-radius:50%;
+                background-color:${color};border:1px solid #000;margin-left:6px;
+                vertical-align:middle;
+            "></span>
+          </div>
+
+        <div style="margin-top:10px;">
+          <strong>Inbound Flights:</strong><br>
+        <div class="airport-inbound-list">
+          ${
+              initialFlights.length
+                ? initialFlights.map(renderFlightRow).join("")
+                : `<div style="font-size:13px;color:#666;">None</div>`
+            }
+        </div>
+
+          ${
+              allInbound.length > maxToShow
+                ? `<div style="margin-top:4px;">
+                  <a href="#" class="airport-more-link" style="font-size:12px;color:#007bff;text-decoration:none;">
+                    Show all (${allInbound.length})
+                  </a>
+                </div>`
+              : ""
+            }
+          </div>
+        `;
+
+      marker.setPopupContent(container);
+
+  // Show all or Show less 
+  if (allInbound.length > maxToShow) {
+    const listEl = container.querySelector(".airport-inbound-list");
+    const linkEl = container.querySelector(".airport-more-link");
+    let expanded = false;
+
+    linkEl.addEventListener("click", (e) => {
+      e.preventDefault();
+      expanded = !expanded;
+
+      const flightsToRender = expanded
+        ? allInbound
+        : allInbound.slice(0, maxToShow);
+
+      listEl.innerHTML = flightsToRender
+        .map(renderFlightRow)
+        .join("");
+
+      linkEl.textContent = expanded
+        ? "Show less"
+        : `Show all (${allInbound.length})`;
+    });
+  }
+});
         }
         setRiskyAirports(temp);
       }
@@ -2181,6 +2229,32 @@ export default function MyMap({
   const sortedPlanes = [...filteredPlanes].sort(comparePlane);
   const sortedAirports = [...riskyAirports].sort(compareAirport);
 
+  const search = riskSearch.toLowerCase();
+
+  const displayedPlanes = !search
+    ? sortedPlanes
+    : sortedPlanes.filter(
+        (p) =>{
+          const cs = (p.callsign || "").toString().toLowerCase();
+          const region = (p.region || "").toString().toLowerCase();
+          const dest = (p.destination || "").toString().toLowerCase();
+          return (
+            cs.includes(search) ||
+            region.includes(search) ||
+            dest.includes(search) 
+          );
+        });
+
+  const displayedAirports = !search
+    ? sortedAirports
+    : sortedAirports.filter((ap) => {
+      const code = (ap.code || "").toString().toLowerCase();
+      const name = (ap.name || "").toString().toLowerCase();
+      return code.includes(search) || name.includes(search);
+    });
+          
+
+
   // Apply risk settings when they change
   useEffect(() => {
     if (!riskSettings) return;
@@ -2422,6 +2496,16 @@ export default function MyMap({
             </button>
           </div>
 
+          <div className="risk-search-wrapper">
+            <input
+              type="text"
+              className="risk-search-input"
+              placeholder="Search"
+              value={riskSearch}
+              onChange={(e) => setRiskSearch(e.target.value)}
+            />
+          </div>
+
           {/* Tabs */}
           <div className="risk-tabs">
             <button
@@ -2470,8 +2554,8 @@ export default function MyMap({
           <div className="risk-list">
             {/* Flights */}
             {(panelTab === "all" || panelTab === "planes") &&
-              (sortedPlanes.length ? (
-                sortedPlanes.map((p) => (
+              (displayedPlanes.length ? (
+                displayedPlanes.map((p) => (
                   <div key={p.icao24} className="risk-card">
                     <div
                       className="risk-chip"
@@ -2530,8 +2614,8 @@ export default function MyMap({
 
             {/* Airports */}
             {(panelTab === "all" || panelTab === "airports") &&
-              (sortedAirports.length ? (
-                sortedAirports.map((a) => (
+              (displayedAirports.length ? (
+                displayedAirports.map((a) => (
                   <div key={a.code} className="risk-card">
                     <div
                       className="risk-chip"
