@@ -1537,7 +1537,10 @@ export default function MyMap({
                     border: 1px solid #000;
                     margin-right: 6px;
                   "></span>
-                  <strong>${entry.name}</strong> ${entry.band} score: ${entry.score} ${entry.distance} km away
+                  <div style="display: flex; justify-content: space-between;">
+                    <span> <strong>${entry.name}</strong> <br>${entry.band} Risk</span>
+                    <span>Score: ${entry.score}<br>${entry.distance} Km away</span>
+                  </div>
                 </div>
               `
                   )
@@ -1941,7 +1944,7 @@ export default function MyMap({
               {
                 fillColor: riskColor,
                 fillOpacity: 0.25,
-                //stroke: false,
+                stroke: false,
               }
             ).addTo(zoneLayer);
           });
@@ -2101,9 +2104,11 @@ export default function MyMap({
         zoneLayer.clearLayers();
         routePointMatrix(allRoutePoints, 50000);
       }
-    }, 90_000);
+    }, 93_000); //the filghts need to update first, then the zones should be built
 
-    return () => clearInterval(interval,currentFlightZoneInterval);
+        return () => {clearInterval(interval); 
+                  clearInterval(currentFlightZoneInterval);
+    }
   }, [mapType, zoneArea, riskSettings]);
 
   // max map implementation
