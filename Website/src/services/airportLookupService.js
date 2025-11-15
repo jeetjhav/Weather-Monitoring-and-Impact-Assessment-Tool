@@ -112,3 +112,42 @@ export function preloadAirportDatabase() {
   });
 }
 
+/*
+Helper to calculate the distance between two objects. Used to find nearby airports.
+Accounts for the curvature of the earth
+*/
+function distanceKmBetween(lat1, lon1, lat2, lon2) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+/*
+Search for flights nearby a given flights latitude or longitude,
+Searches the CSV for nearby airports. 
+Used to implement the alternative routes button
+*/
+export async function getAirportsByDist(flightLat,flightLon, searchRadius) {
+  //load up the csv
+  const database = await loadAirportDatabase();
+  let results =[]; //empty list that will contain the valid airport information
+  //iterate through the map airport  
+  for ( const airport of database.values()){
+    //calculate the flight distance to the airport
+    const dist = distanceKmBetween(flightLat,flightLon, airport.lat, airport.lon) ;
+    //check if the airport is within the search radius
+    if (dist < searchRadius){
+      results.push([airport, dist]);
+    }
+}
+  //sort the list of airports by closest to farthest
+  results.sort((a,b) =>
+    a[1] - b[1] //if the distance is bigger, move to the end
+  ); 
+  return results || null;
+
+}

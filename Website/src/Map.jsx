@@ -12,6 +12,8 @@ import {
   getAirportInfo,
 } from "./services/flightVerificationService";
 import { getAirportByICAO } from "./services/airportLookupService";
+import { getAirportsByDist } from "./services/airportLookupService";
+
 
 L.Marker.prototype.options.icon = L.icon({
   iconUrl,
@@ -1457,7 +1459,7 @@ export default function MyMap({
               }
             };
           }
-
+          //What happens when you click the button for Alternative routes for a given flight
           if (!window[`AlternativeRoutes_${icao24}`]) {
             window[`AlternativeRoutes_${icao24}`] = async () => {
               const AlternativeRoutesDiv = document.getElementById(
@@ -1469,31 +1471,27 @@ export default function MyMap({
 
               //implementation
               //search for nearby airports within a radius
-              const searchRadiusMiles = 500; // 50 miles
+              const searchRadiusMiles = 10; // 50 miles
               //convert miles to km
               const searchRadiusKm = searchRadiusMiles * 1.60934;
               //A storage of results containg the airport name, risk band, and risk score. Displayed on button click
               let displayAlternativeRisks = [];
               //iterate through all airports to find this within the search radius.
-              for (const airport of DEMO_AIRPORTS) {
-                const distToAirport = distanceKmBetween(
-                  latitude,
-                  longitude,
-                  airport.lat,
-                  airport.lon
-                );
-                if (
-                  distToAirport <= searchRadiusKm &&
-                  !(airport.code.toLowerCase() === ICAOcode.toLowerCase())
-                ) {
+              try{
+                const nearbyAirports =  await getAirportsByDist(latitude, longitude, searchRadiusKm);
+                if (!nearbyAirports) {
+                return;
+                }
+                //iterate through each of the valid airports:
+                for (const validAirport of nearbyAirports){
                   //search for the risk level if the plane were flying to this airport instead.
                   //read the points along the points (determine where and how many)
                   const alternativePathPoints = routePointRead(
                     [latitude, longitude],
-                    [airport.lat, airport.lon],
+                    [validAirport[0].lat, validAirport[0].lon],
                     velocity
                   );
-                  //determine the risk at each point
+                  //determine the risk at each each airport
                   const alternativeRiskPromises = alternativePathPoints.map(
                     ([lat, lon]) => getRiskAtPoint(lat, lon)
                   );
@@ -1513,20 +1511,72 @@ export default function MyMap({
                   });
                   //push the results to the list
                   displayAlternativeRisks.push({
-                    name: airport.name,
+                    name: validAirport[0].name,
                     score: riskScore,
                     band: riskBand,
                     color: riskColor,
-                    distance: distToAirport.toFixed(2),
+                    distance: validAirport[1].toFixed(2),
                   });
+
                 }
+
               }
-              //if there are valid entries, display them in the html
+              catch (error) {
+                console.error(`Error adding verified airport ${icao24}:`, error);
+                return null;
+              }
+              // for (const airport of DEMO_AIRPORTS) {
+              //   const distToAirport = distanceKmBetween(
+              //     latitude,
+              //     longitude,
+              //     airport.lat,
+              //     airport.lon
+              //   );
+              //   if (
+              //     distToAirport <= searchRadiusKm &&
+              //     !(airport.code.toLowerCase() === ICAOcode.toLowerCase())
+              //   ) {
+              //     //search for the risk level if the plane were flying to this airport instead.
+              //     //read the points along the points (determine where and how many)
+              //     const alternativePathPoints = routePointRead(
+              //       [latitude, longitude],
+              //       [airport.lat, airport.lon],
+              //       velocity
+              //     );
+              //     //determine the risk at each point
+              //     const alternativeRiskPromises = alternativePathPoints.map(
+              //       ([lat, lon]) => getRiskAtPoint(lat, lon)
+              //     );
+              //     const alternativeRiskResults = await Promise.all(
+              //       alternativeRiskPromises
+              //     );
+              //     //determine which point had the worst risk for calulating the flights risk level
+              //     let riskScore = -1; //will be changed later
+              //     let riskBand;
+              //     let riskColor; //may not need
+              //     alternativeRiskResults.forEach((riskPoint) => {
+              //       if (riskPoint.points > riskScore) {
+              //         riskScore = riskPoint.points;
+              //         riskBand = riskPoint.band;
+              //         riskColor = riskPoint.color; //may not need
+              //       }
+              //     });
+              //     //push the results to the list
+              //     displayAlternativeRisks.push({
+              //       name: airport.name,
+              //       score: riskScore,
+              //       band: riskBand,
+              //       color: riskColor,
+              //       distance: distToAirport.toFixed(2),
+              //     });
+              //   }
+              // }
+              // //if there are valid entries, display them in the html
               if (displayAlternativeRisks.length > 0) {
-                // Sort by risk score (lowest first)
-                displayAlternativeRisks
-                  .sort((a, b) => b.score - a.score)
-                  .reverse();
+                // // Sort by risk score (lowest first)
+                // displayAlternativeRisks
+                //   .sort((a, b) => b.score - a.score)
+                //   .reverse();
 
                 const displayHtml = displayAlternativeRisks
                   .map(
