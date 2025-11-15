@@ -2001,7 +2001,7 @@ export default function MyMap({
                             )} °C<br>
                             Wind Speed: ${windSpeed}<br>
                             Wind Gust: ${windGusts}<br>
-                            Peripitation: ${precipitationType}<br>
+                            Percipitation: ${precipitationType}<br>
                             `);
             });
         }
