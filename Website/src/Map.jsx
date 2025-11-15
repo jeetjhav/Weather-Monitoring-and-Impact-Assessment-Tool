@@ -203,6 +203,9 @@ const setRiskCounter = (
   let count = 0;
 
   // Temperature risk
+  if (tempCelsius === undefined || tempCelsius === null){
+    count += RISK_WEIGHT_LOW;
+  }
   if (tempCelsius >= TEMP_SAFE_MIN && tempCelsius <= TEMP_SAFE_MAX) {
     count += RISK_WEIGHT_LOW;
   } else if (tempCelsius > TEMP_SAFE_MAX && tempCelsius <= TEMP_MEDIUM_MAX) {
@@ -217,7 +220,7 @@ const setRiskCounter = (
   }
 
   // Wind speed risk
-  if (windSpeed < WIND_LOW) {
+  if (windSpeed < WIND_LOW || windSpeed === undefined || windSpeed === null) {
     count += RISK_WEIGHT_LOW;
   } else if (windSpeed < WIND_MEDIUM) {
     count += RISK_WEIGHT_MEDIUM;
@@ -227,8 +230,9 @@ const setRiskCounter = (
     count += RISK_WEIGHT_HIGH;
   }
 
+
   // Wind gust risk
-  if (windGusts < GUST_LOW) {
+  if (windGusts < GUST_LOW || windGusts === undefined || windGusts === null) {
     count += RISK_WEIGHT_LOW;
   } else if (windGusts <= GUST_MEDIUM) {
     count += RISK_WEIGHT_MEDIUM;
@@ -469,7 +473,7 @@ const setDestination = (heading, latitude, longitude, groundedStatus) => {
   let dist = 1e9;
   //if a flight is grounded, set the destination to its current loacation
   if (groundedStatus === true) {
-    return (setdest = [[latitude, longitude], "Grounded Area"]); //The flight is not at a recognized airport, but it is clearly landed.
+    return (setdest = [[latitude, longitude], "Grounded Area", "No valid code"]); //The flight is not at a recognized airport, but it is clearly landed.
   }
   DEMO_AIRPORTS.forEach((airport) => {
     const d = (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2;
@@ -1185,7 +1189,7 @@ export default function MyMap({
                     <span> Wind Gust: ${currentWindGust} m/s </span>
                     <span> Wind Gust: ${worstWindGust} m/s </span>
                   </div>
-                Percipitation: ${precipitationEncountered}<br>
+                Precipitation: ${precipitationEncountered}<br>
                 </div>
               </div>
 
