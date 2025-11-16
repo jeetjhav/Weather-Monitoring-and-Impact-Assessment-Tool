@@ -14,6 +14,23 @@ import {
 import { getAirportByICAO } from "./services/airportLookupService";
 import { getAirportsByDist } from "./services/airportLookupService";
 
+const ALASKA_LAND_POINTS = [
+  // Row 1: 55°N (Southeast Panhandle)
+  [55, -135], [55, -130],
+  
+  // Row 2: 60°N (Gulf coast to Interior)
+  [60,-155], [60, -160], [60, -150], [60, -145], [60, -140], [60, -135], 
+  
+  // Row 3: 65°N (Interior to Western coast)
+  [65, -165], [65, -160], [65, -155], [65, -150], [65, -145],
+  
+  // Row 4: 70°N (North Slope Arctic coast)
+  [70, -165], [70, -160], [70, -155], [70, -150], [70, -145], 
+];
+
+
+
+
 
 L.Marker.prototype.options.icon = L.icon({
   iconUrl,
@@ -2005,6 +2022,61 @@ export default function MyMap({
       });
     };
 
+    /**
+     * Builds the 
+     * @param {*} listofPoints a precomputed list of points to build the polygons off of
+     * @param {*} degreeDistance How big the polygons should be. The higher the more coverage, but less accuracy
+     */
+    const zonePointMatrix2 = (listofPoints, degreeDistance) =>{
+      zoneLayer.clearLayers();
+      //calculate the radius based off the degree of distance
+      const radius = degreeDistance/2;
+      listofPoints.forEach(point =>{
+        //call the weather at the point
+        const weatherCall = `https://api.openweathermap.org/data/2.5/weather?lat=${point[0]}&lon=${point[1]}&appid=${OPENWEATHER_API_KEY}`;
+        fetch(weatherCall)
+          .then((res) => res.json())
+          .then((data) => {
+            //gather the readings for calculating risk
+            const temperatureK = data.main?.temp;
+            const windSpeed = data.wind?.speed;
+            const windGusts = data.wind?.gust;
+            const precipitationType = data.weather?.[0]?.main;
+            //calculate the risk score 
+            const riskCount = setRiskCounter(
+              temperatureK,
+              windSpeed,
+              windGusts,
+              precipitationType
+            );
+            //determine the risk color
+            const riskColor = setRiskColor(riskCount);
+            //build a polygon based off the radius. The color is assigned off the risk color
+            L.polygon(
+              [
+                [point[0] - radius, point[1] + radius],
+                [point[0] + radius, point[1] + radius],
+                [point[0] + radius, point[1] - radius],
+                [point[0] - radius, point[1] - radius],
+              ],
+              {
+                fillColor: riskColor,
+                fillOpacity: 0.25,
+                stroke: false,
+              }
+            ).addTo(zoneLayer);
+          });
+      })
+    }
+    /**
+     * Helper function to build the route point matrix. Determines if a point is within a 
+     * circle
+     * @param {*} lat the lattiude of a point a circle is about to made
+     * @param {*} lon the longitude of a point a circle is about to made
+     * @param {*} listofCircles the current list of circles that existed up to this point. 
+     * @param {*} radius the radius of circles being built (determined by isPointWithinCircle)
+     * @returns a boolean if the circle is considered within another
+     */
     const isPointWithinCircle = (lat, lon, listofCircles, radius) => {
       const radiusKm = radius / 1000; //convert m to km
       return listofCircles.some(([cLat, cLon]) => {
@@ -2056,8 +2128,6 @@ export default function MyMap({
             });
         }
       });
-
-      //});
     };
     const allRoutePoints = midpointsRef.current.flat();
     if (zoneArea == "None") {
@@ -2067,7 +2137,7 @@ export default function MyMap({
     if (zoneArea == "US") {
       zoneLayer.clearLayers();
       zonePointMatrix(49, 26, -67, -124, ZONE_SIZE_US); // US mainland
-      zonePointMatrix(71, 51, -129, -188, ZONE_SIZE_ALASKA); // Alaska
+      zonePointMatrix2(ALASKA_LAND_POINTS,5);
       zonePointMatrix(29, 17, -179, -153, ZONE_SIZE_HAWAII); // Hawaii
     }
 
@@ -2115,7 +2185,7 @@ export default function MyMap({
       if (zoneArea == "US") {
         zoneLayer.clearLayers();
         zonePointMatrix(49, 26, -67, -124, ZONE_SIZE_US);
-        zonePointMatrix(71, 51, -129, -188, ZONE_SIZE_ALASKA);
+        zonePointMatrix2(ALASKA_LAND_POINTS,5);
         zonePointMatrix(29, 17, -179, -153, ZONE_SIZE_HAWAII);
       }
 
@@ -2222,9 +2292,21 @@ export default function MyMap({
               precipitationType
             );
             const riskColor = setRiskColor(riskCount);
+            const riskBand =
+              points > 11
+                ? "High"
+                : points >= 8
+                ? "High/Medium"
+                : points >= 4
+                ? "Medium"
+                : "Low/No";
             //each element is {[lat, lon], risk color}
-            listofGridReadings[`${point[0]},${point[1]}`] = riskColor;
-
+            listofGridReadings[`${point[0]},${point[1]}`] = [riskColor, riskBand, riskCount,
+                                                            (data.daily?.[0]?.temp?.morn - 273.15).toFixed(2),
+                                                            (data.daily?.[0]?.temp?.day - 273.15).toFixed(2),
+                                                            (data.daily?.[0]?.temp?.eve - 273.15).toFixed(2),
+                                                            (data.daily?.[0]?.temp?.night - 273.15).toFixed(2),
+                                                            windSpeed,windGusts, precipitationType];
             L.polygon(
               [
                 [point[0] - radius, point[1] + radius],
@@ -2237,7 +2319,19 @@ export default function MyMap({
                 fillOpacity: 0.25,
                 stroke: false,
               }
-            ).addTo(maxLayer);
+            ).bindPopup(`   
+                        <span style="display:inline-block;background:${riskColor};width:10px;height:10px;border-radius:50%;
+                                    border:1px solid #000;margin-left:6px;"
+                        ></span>
+                        <strong>Risk :</strong> ${riskBand} (score: ${riskCount})<br>
+                        Morning Temperature: ${(data.daily?.[0]?.temp?.morn - 273.15).toFixed(2)} °C<br>
+                        Day Temperature: ${(data.daily?.[0]?.temp?.day - 273.15).toFixed(2)} °C<br>
+                        Evening Temperature: ${(data.daily?.[0]?.temp?.eve - 273.15).toFixed(2)} °C<br>
+                        Night Temperature: ${(data.daily?.[0]?.temp?.night - 273.15).toFixed(2)} °C<br>
+                        Wind Speed: ${windSpeed}<br>
+                        Wind Gust: ${windGusts}<br>
+                        Precipitation: ${precipitationType}<br>`
+                        ).addTo(maxLayer);
           });
       });
 
@@ -2258,8 +2352,13 @@ export default function MyMap({
       if (listofGridReadings) {
         //grid is reread as a json after it was stringified in local storage
         let grid = JSON.parse(listofGridReadings);
-        Object.entries(grid).forEach(([point, color]) => {
+        Object.entries(grid).forEach(([point, 
+                                            [color,riskBand, riskCount, 
+                                              mornTemp, dayTemp, eveTemp, 
+                                              nightTemp,windSpeed, windGusts,
+                                                                 precipType]]) => {
           const [lat, lon] = point.split(",").map(Number);
+
           const radius = size / 2.0;
           L.polygon(
             [
@@ -2273,9 +2372,21 @@ export default function MyMap({
               fillOpacity: 0.25,
               stroke: false,
             }
-          ).addTo(maxLayer);
+          ).bindPopup(`   
+                        <span style="display:inline-block;background:${color};width:10px;height:10px;border-radius:50%;
+                                    border:1px solid #000;margin-left:6px;"
+                        ></span>
+                        <strong>Risk :</strong> ${riskBand} (score: ${riskCount})<br>
+                        Morning Temperature: ${mornTemp} °C<br>
+                        Day Temperature: ${dayTemp} °C<br>
+                        Evening Temperature: ${eveTemp} °C<br>
+                        Night Temperature: ${nightTemp} °C<br>
+                        Wind Speed: ${windSpeed}<br>
+                        Wind Gust: ${windGusts}<br>
+                        Precipitation: ${precipType}<br>`
+                        ).addTo(maxLayer);
         });
-        console.log("Gid created from cache");
+        console.log("Grid created from cache");
       } else {
         console.log("list of points read from function call not found");
       }
