@@ -1845,59 +1845,9 @@ export default function MyMap({
                 console.error(`Error adding verified airport ${icao24}:`, error);
                 return null;
               }
-              // for (const airport of DEMO_AIRPORTS) {
-              //   const distToAirport = distanceKmBetween(
-              //     latitude,
-              //     longitude,
-              //     airport.lat,
-              //     airport.lon
-              //   );
-              //   if (
-              //     distToAirport <= searchRadiusKm &&
-              //     !(airport.code.toLowerCase() === ICAOcode.toLowerCase())
-              //   ) {
-              //     //search for the risk level if the plane were flying to this airport instead.
-              //     //read the points along the points (determine where and how many)
-              //     const alternativePathPoints = routePointRead(
-              //       [latitude, longitude],
-              //       [airport.lat, airport.lon],
-              //       velocity
-              //     );
-              //     //determine the risk at each point
-              //     const alternativeRiskPromises = alternativePathPoints.map(
-              //       ([lat, lon]) => getRiskAtPoint(lat, lon)
-              //     );
-              //     const alternativeRiskResults = await Promise.all(
-              //       alternativeRiskPromises
-              //     );
-              //     //determine which point had the worst risk for calulating the flights risk level
-              //     let riskScore = -1; //will be changed later
-              //     let riskBand;
-              //     let riskColor; //may not need
-              //     alternativeRiskResults.forEach((riskPoint) => {
-              //       if (riskPoint.points > riskScore) {
-              //         riskScore = riskPoint.points;
-              //         riskBand = riskPoint.band;
-              //         riskColor = riskPoint.color; //may not need
-              //       }
-              //     });
-              //     //push the results to the list
-              //     displayAlternativeRisks.push({
-              //       name: airport.name,
-              //       score: riskScore,
-              //       band: riskBand,
-              //       color: riskColor,
-              //       distance: distToAirport.toFixed(2),
-              //     });
-              //   }
-              // }
+              
               // //if there are valid entries, display them in the html
               if (displayAlternativeRisks.length > 0) {
-                // // Sort by risk score (lowest first)
-                // displayAlternativeRisks
-                //   .sort((a, b) => b.score - a.score)
-                //   .reverse();
-
                 const displayHtml = displayAlternativeRisks
                   .map(
                     (entry) => `
@@ -1913,7 +1863,7 @@ export default function MyMap({
                   "></span>
                   <div style="display: flex; justify-content: space-between;">
                     <span> <strong>${entry.name}</strong> <br>${entry.band} Risk</span>
-                    <span>Score: ${entry.score}<br>${entry.distance} Km away</span>
+                    <span>Score: ${entry.score}<br>${(entry.distance /1.609).toFixed(2)} Mi away</span>
                   </div>
                 </div>
               `
