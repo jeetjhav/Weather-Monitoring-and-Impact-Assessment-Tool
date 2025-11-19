@@ -237,66 +237,144 @@
   user-select: none;
 }
 
-/* Drawer panel (right side) */
+/* Risk panel (right side) */
 .risk-panel {
   position: absolute;
   top: 0;
   right: 0;
-  width: 380px;
-  height: 100%;
-  background: #fff;
-  box-shadow: -4px 0 16px rgba(0, 0, 0, 0.15);
-  z-index: 2001;
+  width: 380px;         
+  height: 100%;          
+  background: rgba(18, 18, 18, 0.96);
+  color: #f7f7f7;
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.85);
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  z-index: 2001;
+  font-family: "GT Zirkon", system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
 }
 
 .risk-panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
-  border-bottom: 1px solid #eee;
+  padding: 14px 18px;
   font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #262625, #1f1f1f);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .risk-close {
   border: none;
   background: transparent;
+  color: #f7f7f7;
   font-size: 18px;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.risk-close:hover {
+  opacity: 0.7;
+}
+
+.risk-search-wrapper {
+  padding: 10px 18px 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.risk-search-input {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: #141414;
+  color: #f7f7f7;
+  font-size: 13px;
+}
+.risk-search-input::placeholder {
+  color: #9b9b9b;
+}
+
+.risk-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 8px 18px 10px;
+}
+
+.risk-tabs .tab {
+  border: none;
+  background: transparent;
+  color: #c3c3c3;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 999px;
   cursor: pointer;
 }
 
+.risk-tabs .tab.active {
+  background: #f7f7f7;
+  color: #111111;
+}
+
+.risk-subtabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 18px 8px;
+}
+
+.risk-subtabs .chip {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: transparent;
+  color: #c3c3c3;
+  font-size: 11px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.risk-subtabs .chip.active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
 .risk-list {
-  padding: 10px 12px 16px 12px;
+  flex: 1;
+  padding: 8px 18px 16px;
   overflow-y: auto;
-  gap: 10px;
   display: flex;
   flex-direction: column;
+  gap: 10px;
 }
 
 .risk-card {
   display: grid;
   grid-template-columns: 16px 1fr auto;
   gap: 10px;
-  align-items: center;
-  background: #fafafa;
-  border: 1px solid #eee;
+  align-items: flex-start;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 12px;
-  padding: 10px;
+  padding: 10px 12px;
 }
 
 .risk-chip {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  border: 1px solid #111;
+  border: 1px solid rgba(0, 0, 0, 0.8);
 }
 
 .risk-info {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: 1.3;
   font-size: 13px;
 }
 
@@ -305,52 +383,27 @@
   margin-bottom: 2px;
 }
 .risk-line-2 {
-  color: #444;
+  color: #d0d0d0;
 }
 .risk-line-3 {
-  color: #666;
+  color: #9b9b9b;
   margin-top: 4px;
   font-style: italic;
 }
 
 .zoom-btn {
-  border: none;
-  background: #111;
-  color: #fff;
-  padding: 6px 10px;
-  border-radius: 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: transparent;
+  color: #f7f7f7;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
-  height: 30px;
+  align-self: center;
 }
-
-.zone-controls {
-  position: absolute;
-  top: 50px;
-  left: 10px;
-  background: rgba(255, 255, 255, 1);
-  padding: 15px;
-  border-radius: 8px;
-  border: 2px solid black;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  z-index: 1000;
-  min-width: 200px;
-}
-
-.weather-controls-inline {
-  margin-top: 8px;
-  padding-top: 12px;
-  border-top: 1px solid #e0e0e0;
-}
-
-.filter-label {
-  font-family: Arial, Helvetica, sans-serif;
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-size: 16px;
-  font-weight: 500;
-  color: #333;
-  user-select: none;
+.zoom-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
 }
 
 /* Weather Legend */

@@ -2975,7 +2975,7 @@ export default function MyMap({
               className={panelTab === "planes" ? "tab active" : "tab"}
               onClick={() => setPanelTab("planes")}
             >
-              Flights
+              Aircrafts
             </button>
             <button
               className={panelTab === "airports" ? "tab active" : "tab"}
@@ -3003,7 +3003,7 @@ export default function MyMap({
                 className={flightFilter === "ground" ? "chip active" : "chip"}
                 onClick={() => setFlightFilter("ground")}
               >
-                Grounded
+                On Ground
               </button>
             </div>
           )}
