@@ -406,6 +406,27 @@
   background: rgba(255, 255, 255, 0.12);
 }
 
+.zone-controls {
+  position: absolute;
+  top: 50px;        
+  left: 10px;
+  background: rgba(255, 255, 255, 1);             
+  padding: 15px;
+  border-radius: 8px;
+  border: 2px solid black;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  z-index: 1000;
+  min-width: 220px;
+}
+
+.weather-controls-inline {
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid #e0e0e0;
+  align-self: center;
+}
+
+
 /* Weather Legend */
 .weather-legend {
   position: absolute;
