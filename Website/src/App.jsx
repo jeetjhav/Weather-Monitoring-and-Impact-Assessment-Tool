@@ -20,6 +20,7 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isFiltering, setIsFiltering] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [satelliteEnabled, setSatelliteEnabled] = useState(false);
 
   // Risk settings defaults
   const [riskSettings, setRiskSettings] = useState({
@@ -126,6 +127,21 @@ export default function App() {
           >
             Historical Records
           </button>
+          
+          {activePage === "map" && (
+            <div className="satellite-toggle-container">
+              <label className="satellite-toggle-label">
+                <input
+                  type="checkbox"
+                  checked={satelliteEnabled}
+                  onChange={(e) => setSatelliteEnabled(e.target.checked)}
+                  className="satellite-checkbox"
+                />
+                <span>Satellite View</span>
+              </label>
+            </div>
+          )}
+          
           <button
             className="nav-menu-button settings-button"
             onClick={() => {
@@ -155,6 +171,7 @@ export default function App() {
             filterIcao24={isFiltering ? targetIcao24 : ""}
             filterRiskZone={isFiltering ? riskZone : "all"}
             riskSettings={riskSettings}
+            satelliteEnabled={satelliteEnabled}
           />
           <FilterDrawer
             onApply={(f) => setFilters(f)}

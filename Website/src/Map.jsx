@@ -837,11 +837,12 @@ export default function MyMap({
   filterIcao24 = "",
   filterRiskZone = "all",
   riskSettings,
+  satelliteEnabled = false,
 }) {
   const { flight = "" } = filters;
 
   const [isOpen, setIsOpen] = useState(false);
-  const [mapType, setMapType] = useState("satellite");
+  const [mapType, setMapType] = useState("zone");
   const [activeWeatherLayers, setActiveWeatherLayers] = useState([]);
   const [hasRisky, setHasRisky] = useState(false);
   const [riskyPlanes, setRiskyPlanes] = useState([]);
@@ -1075,9 +1076,8 @@ export default function MyMap({
     }
   }, [onZoomToPlane]);
 
-  // Build a base layer for the selected map type
-  const buildBaseLayer = (type) => {
-    if (type === "satellite") {
+  const buildBaseLayer = (useSatellite) => {
+    if (useSatellite) {
       return L.tileLayer(TILE_URLS.satellite, {
         attribution:
           '&copy; <a href="https://www.maptiler.com/">MapTiler</a> | &copy; OpenStreetMap',
@@ -1085,7 +1085,6 @@ export default function MyMap({
         noWrap: true,
       });
     }
-    // "weather", "zone", and "max" use OSM as a base
     return L.tileLayer(TILE_URLS.osm, {
       attribution: "&copy; OpenStreetMap contributors",
       maxZoom: 18,
@@ -1116,7 +1115,7 @@ export default function MyMap({
       })
       .addTo(map);
 
-    baseRef.current = buildBaseLayer(mapType).addTo(map);
+    baseRef.current = buildBaseLayer(satelliteEnabled).addTo(map);
 
     const apPane = map.createPane("apPane");
     apPane.style.zIndex = 650;
@@ -2057,7 +2056,7 @@ export default function MyMap({
       }
     });
   }, [filterIcao24, filterRiskZone, planesData]);
-  // Swap basemap when mapType changes
+  
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -2072,7 +2071,18 @@ export default function MyMap({
       console.warn("Error removing base layer:", e);
     }
 
-    baseRef.current = buildBaseLayer(mapType).addTo(map);
+    baseRef.current = buildBaseLayer(satelliteEnabled).addTo(map);
+
+    setTimeout(() => {
+      mapTransitioningRef.current = false;
+    }, 500);
+  }, [satelliteEnabled]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    mapTransitioningRef.current = true;
 
     setTimeout(() => {
       mapTransitioningRef.current = false;
@@ -2827,14 +2837,6 @@ export default function MyMap({
 
       {/* Map type buttons */}
       <div className="map-type-buttons">
-        <button
-          className={`map-type-button ${
-            mapType === "satellite" ? "active" : ""
-          }`}
-          onClick={() => setMapType("satellite")}
-        >
-          Satellite
-        </button>
         <button
           className={`map-type-button ${mapType === "zone" ? "active" : ""}`}
           onClick={() => setMapType("zone")}
