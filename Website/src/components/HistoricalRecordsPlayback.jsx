@@ -4,6 +4,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./HistoricalRecordsPlayback.css";
 import ChatBot from "./chatBot.jsx"
+import e from "cors";
 
 // This draws the plane icon
 const createAircraftIcon = (heading, color = "#43A047") =>
@@ -149,6 +150,7 @@ export default function HistoricalRecordPlayback() {
     };
 
     const fetchFlightData = async () => {
+
         if (!icao24.trim()) {
             return;
         }
@@ -184,7 +186,11 @@ export default function HistoricalRecordPlayback() {
         }
     };
 
-    const fetchAllTiles = async (timestamps) => {
+    
+
+
+
+    const fetchAllPrecipitationTiles = async (timestamps) => { //name to be precipitation tiles
         try {
             setWeatherLoading(true);
             const allData = {};
@@ -206,22 +212,74 @@ export default function HistoricalRecordPlayback() {
         }
     };
 
+
+    const fetchAllWindTiles = async (timestamps) => { //I need another lambda/api gateway set up to handle this
+        try {
+            setWeatherLoading(true);
+            const allData = {};
+            for (const ts of timestamps) {
+                const res = await fetch(
+                    `https://asckj8hmgk.execute-api.us-east-2.amazonaws.com/default/GetHistoricalWind?timestamp=${ts}`
+                );
+                if (!res.ok) throw new Error(`Failed to fetch tiles for ${ts}`);
+                const data = await res.json();
+                allData[ts] = data;
+            }
+            setTilesData(allData);
+            setWeatherError("");
+        } catch (err) {
+            console.error(err);
+            setWeatherError(err.message);
+        } finally {
+            setWeatherLoading(false);
+        }
+    };
+
     const handleWeatherSubmit = () => {
         const ts = selectedTime; // use passed timestamp if given
         if (!ts) return alert("Please select a date and time first!");
         const baseTimestamp = ts.replace(/[-:]/g, "").slice(0, 13);
         const newTimestamps = generateNextTimestamps(baseTimestamp);
         setWeatherTimestamps(newTimestamps);
-        fetchAllTiles(newTimestamps);
+        fetchAllPrecipitationTiles(newTimestamps); //This Needs to be changed to fetch precipitaion tiles
         setIsPlaying(false);
         setPlaybackIndex(0);
     };
 
+    const handleWindSubmit = () => {
+        const ts = selectedTime; // use passed timestamp if given
+        if (!ts) return alert("Please select a date and time first!");
+        const baseTimestamp = ts.replace(/[-:]/g, "").slice(0, 13);
+        const newTimestamps = generateNextTimestamps(baseTimestamp);
+        setWeatherTimestamps(newTimestamps);
+        fetchAllWindTiles(newTimestamps); //This needs to be changed to fetch wind tiles
+        setIsPlaying(false);
+        setPlaybackIndex(0);
+    };
+
+
+
+
     const handleChatBotWeatherSubmit = (timestamp) => {
+        if (!timestamp){
+            return;
+        }
         const ts = timestamp;
         const newTimestamps = generateNextTimestamps(ts);
         setWeatherTimestamps(newTimestamps);
-        fetchAllTiles(newTimestamps);
+        fetchAllPrecipitationTiles(newTimestamps);
+        setIsPlaying(false);
+        setPlaybackIndex(0); 
+    };
+
+    const handleChatBotWindSubmit = (timestamp) => {
+        if (!timestamp){
+            return;
+        }
+        const ts = timestamp;
+        const newTimestamps = generateNextTimestamps(ts);
+        setWeatherTimestamps(newTimestamps);
+        fetchAllWindTiles(newTimestamps); //Fetch wind tiles
         setIsPlaying(false);
         setPlaybackIndex(0); 
     };
@@ -449,7 +507,15 @@ export default function HistoricalRecordPlayback() {
                                 disabled={weatherLoading}
                                 className="btn btn-primary"
                             >
-                                {weatherLoading ? "Loading..." : "Load Weather"}
+                                {weatherLoading ? "Loading..." : "Load Precipitation"}
+                            </button>
+
+                            <button
+                                onClick={handleWindSubmit}
+                                disabled={weatherLoading}
+                                className="btn btn-primary"
+                            >
+                                {weatherLoading ? "Loading..." : "Load Wind"}
                             </button>
                         </div>
                         {weatherLoading && <p>Loading weather tiles...</p>}
@@ -598,10 +664,22 @@ export default function HistoricalRecordPlayback() {
                 </MapContainer>
             </div>
             <ChatBot
-                onTimeStampchat={(timestamp) => {
+                onTimeStampchat={(timestamp, typeOfWeather="precipitation", plane=null) => {
                 // Update the input first
-                handleChatBotWeatherSubmit(timestamp);
-                }}
+                if (typeOfWeather === "precipitation"){
+                    setSelectedTime(timestamp);
+                    handleChatBotWeatherSubmit(timestamp);
+                }
+                else if (typeOfWeather === "wind"){
+                    handleChatBotWindSubmit(timestamp)
+                }
+
+                if (plane){
+                    setIcao24(plane);
+                    console.log("submitted")
+                    fetchFlightData();
+                }
+            }}
             />
         </div>
     );

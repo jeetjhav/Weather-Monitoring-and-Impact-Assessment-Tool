@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import "./chatBot.css";
 
-function chatBot({ onTimeStampchat }) {
+function chatBot({onTimeStampchat}) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
     { sender: "bot", text: "Type in a plane/weather request with a time" }
@@ -55,8 +55,8 @@ function chatBot({ onTimeStampchat }) {
         botResponse
       ]);
 
-      if(response.timestamp && onTimeStampchat){
-        onTimeStampchat(response.timestamp)
+      if(response.data && onTimeStampchat){
+        onTimeStampchat(response.data.timestamp, response.data.weather, response.data.plane)
       }
 
 
