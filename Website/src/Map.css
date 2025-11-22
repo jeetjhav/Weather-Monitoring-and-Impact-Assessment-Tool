@@ -486,7 +486,43 @@
 .weather-legend .wind-light {
   background: #0479b9;
 }
+.wind-arrow-popup {
+  width: 100%;
+  height: 100%;
+}
 
+.wind-arrow-popup path {
+  stroke: #333;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+
+.wind-arrow-popup path {
+  stroke: #333;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.wind-arrow-popup.strong path {
+  stroke: #ff0000;
+  border: #000;
+}
+
+.wind-arrow-popup.moderate_high path {
+  stroke: #f57c00;
+  border: #000;
+}
+.wind-arrow-popup.moderate path {
+  stroke: #ffff00;
+  border: #000;
+}
+.wind-arrow-popup.light path {
+  stroke: #00ff00;
+  border: #000;
+}
 /* Temperature */
 .weather-legend .temp-hot {
   background: #e5791b;
@@ -505,3 +541,9 @@
 .weather-legend .pressure-low {
   background: #c4d738;
 }
+
+/* leaflet popup 
+.leaflet-popup-content-wrapper {
+
+}
+*/

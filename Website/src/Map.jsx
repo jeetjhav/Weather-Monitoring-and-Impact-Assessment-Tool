@@ -1135,6 +1135,40 @@ const setRiskColor = (riskCount) => {
   else if (riskCount > RISK_THRESHOLD_MEDIUM) return "#ffff00"; // yellow
   else return "#00ff00"; // green
 };
+/**
+ * Generate a color to see the risk determination of a wind speed. Used in popups for flights, airports and zones
+ * @param {*} windSpeed the windspeed of a flight
+ * @returns the color the dot next to the wind speed will be filled in
+ */
+const setWindSpeedRiskColor = (windSpeed) =>{
+  if (windSpeed > WIND_HIGH) return  "#ff0000"; 
+  else if (windSpeed > WIND_MEDIUM) return "#ff8c00";
+  else if (windSpeed > WIND_LOW) return "#ffff00";
+  else return "#00ff00";
+}
+/**
+ * Generate a color to see the risk determination of a wind gust. Used in popups for flights, airports and zones
+ * @param {*} windGust the given windgust
+ * @returns the color the dot next to the wind speed will be filled in based off its risk severity
+ */
+const setWindGustRiskColor = (windGust) =>{
+  if (windGust > GUST_HIGH) return "#ff0000"; 
+  else if (windGust > GUST_MEDIUM) return "#ff8c00";
+  else if (windGust > GUST_LOW) return "#ffff00";
+  else return "#00ff00";
+}
+/**
+ * Generate a color to see the risk determination of a temperature. Used in popups for flights, airports and zones
+ * @param {*} temp the given temperature (in Celsius)
+ * @returns the color the dot next to the wind speed will be filled in based off its risk severity
+ */
+const setTempRiskColor = (temp) =>{
+  if (temp < TEMP_HIGH_COLD || temp > TEMP_HIGH_HOT) return "#ff0000"; 
+  else if  ((temp >= TEMP_MEDIUM_MAX && temp <= TEMP_HIGH_HOT) || (temp >= TEMP_HIGH_COLD && temp < TEMP_SAFE_MIN)) return "#ff8c00";
+  else if  (temp > TEMP_SAFE_MAX && temp <= TEMP_MEDIUM_MAX) return '#ffff00';
+  else if (temp >= TEMP_SAFE_MIN && temp <= TEMP_SAFE_MAX) return "#00ff00";
+}
+
 
 // Which zone region a point falls in (origin + size)
 function regionForPoint(lat, lon) {
@@ -1260,17 +1294,24 @@ async function getRiskAtPoint(lat, lon) {
   const key = `${gLat.toFixed(2)},${gLon.toFixed(2)},${cfg.size}`;
   const hit = aheadRiskCache.get(key);
   if (hit && Date.now() - hit.ts < CACHE_TTL_MS) return hit;
-
+  //open weather call
   const url = `https://api.openweathermap.org/data/2.5/weather?lat=${gLat}&lon=${gLon}&appid=${OPENWEATHER_API_KEY}`;
+  const mateoUrl =`https://api.open-meteo.com/v1/forecast?latitude=${gLat}&longitude=${gLon}&hourly=wind_direction_180m`
   try {
     const r = await fetch(url);
+    const mateo_r = await fetch (mateoUrl);
+
     if (!r.ok) throw new Error(`owm ${r.status}`);
+    if (!mateo_r.ok) throw new Error(`owm ${mateo_r.status}`);
+
     const j = await r.json();
+    const mateo_j = await mateo_r.json();
 
     const tempK = j?.main?.temp;
     const wind = j?.wind?.speed;
     const gust = j?.wind?.gust;
     const precip = j?.weather?.[0]?.main;
+    const windDirection = mateo_j.hourly.wind_direction_180m[0];
 
     const points = setRiskCounter(tempK, wind, gust, precip);
     const color = setRiskColor(points);
@@ -1294,6 +1335,7 @@ async function getRiskAtPoint(lat, lon) {
       wind,
       gust,
       precip,
+      windDirection,
     };
     aheadRiskCache.set(key, val);
     return val;
@@ -1392,6 +1434,41 @@ const createAircraftIcon = (heading, color = "#43A047") =>
     iconSize: [25, 25],
     iconAnchor: [10, 10],
   });
+/**
+ * 
+ * @param {*} windSpeed the wind speed at a given location
+ * @param {*} windDirection the wind direction at a given location
+ * @returns an arrow icon that is pointed in the direction of the wind
+ */
+const createWindIcon = (windSpeed = 0, windDirection = 0) =>
+ //<svg viewBox="-2.4 -2.4 28.80 28.80" fill="none" xmlns="http://www.w3.org/2000/svg"><g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#000000" stroke-width="0.24000000000000005"></g><g id="SVGRepo_iconCarrier"> <path d="M12 4V20M12 4L8 8M12 4L16 8" stroke="#000000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path> </g></svg>
+L.divIcon({
+  className: "wind-icon",
+  html: `<div style="transform: rotate(${windDirection || 0}deg);
+        width: 25px;
+        height: 25px;
+        <svg viewBox="-2.4 -2.4 28.80 28.80" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g id="SVGRepo_bgCarrier" stroke-width="0"></g><g id="SVGRepo_tracerCarrier" stroke-linecap="round" stroke-linejoin="round" stroke="#000000" stroke-width="0.24000000000000005"></g><g id="SVGRepo_iconCarrier"> <path d="M12 4V20M12 4L8 8M12 4L16 8" stroke="#000000" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path> </g><
+        /svg>
+        </div>
+        `,
+  iconSize: [25, 25],
+  iconAnchor: [10, 10],
+});
+const createWindArrowHTML =(windSpeed, windGust, windDirection) =>{
+  //type used to dictate the color the symbol should be
+  const type = (windSpeed > WIND_HIGH || windGust > GUST_HIGH) ? 'strong' :
+                (windSpeed > WIND_MEDIUM || windGust > GUST_MEDIUM) ? 'moderate_high' :
+                (windSpeed > WIND_LOW || windGust > GUST_LOW) ? 'moderate':
+                'light';
+  return `
+          <div style="display:inline-block; transform:rotate(${windDirection || 0}deg); width:24px; height:24px; vertical-align:middle; margin-left:4px;">
+            <svg class="wind-arrow-popup ${type}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
+              <path d="M12 4V20M12 4L8 8M12 4L16 8"/>
+            </svg>
+          </div>
+        `;   
+};
 
 export default function MyMap({
   filters = {},
@@ -1706,8 +1783,11 @@ export default function MyMap({
         let temp = [];
 
         for (const airport of DEMO_AIRPORTS) {
-          const { color, band, points, tempK, wind, gust, precip } =
+          const { color, band, points, tempK, wind, gust, precip,windDirection } =
             await getRiskAtPoint(airport.lat, airport.lon);
+
+          const windArrow = createWindArrowHTML(wind, gust, windDirection);
+
 
           if (color === "#ff8c00" || color === "#ff0000") {
             temp.push({
@@ -1726,6 +1806,7 @@ export default function MyMap({
             interactive: true,
             bubblingMouseEvents: false,
           }).addTo(demoAirportsLayer);
+        
 
           marker.bindPopup(
             '<div style="font-size:12px;color:#666;">Loading…</div>'
@@ -1790,9 +1871,28 @@ export default function MyMap({
             "></span>
             <br>
                 <div style= "font-size: 12px; margin-left:10px;" >
-                  Temperature: ${(tempK - 273.15).toFixed(2)} °C <br>
-                  Wind Speed: ${wind} <br>
-                  Wind Gust: ${gust} <br>
+                  Temperature: ${(tempK - 273.15).toFixed(2)} °C 
+                    <span style="
+                        display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                        background-color:${setTempRiskColor((tempK - 273.15).toFixed(2))};margin:0 5px;vertical-align:middle;
+                        ">
+                    </span> 
+                  <br>
+                  Wind Direction: ${windDirection}° ${windArrow}
+                  <br>
+                  Wind Speed: ${wind} 
+                   <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindSpeedRiskColor(wind)};margin:0 5px;vertical-align:middle;
+                      "></span> 
+                  <br>
+                  Wind Gust: ${gust} 
+                   <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindGustRiskColor(gust)};margin:0 5px;vertical-align:middle;
+                      ">
+                    </span> 
+                  <br>
                   Precipitation: ${precip}
                 </div>
           </div>
@@ -1930,13 +2030,16 @@ export default function MyMap({
         let riskTs; //???
         let band;
         let color;
+        let worstWindDirection = null;
         let precipitationSet = new Set();
         let tempList = [];
         let windSpeedList = [];
         let windGustList = [];
+        let windDirectionList = [];
         let currentTemp = null;
         let currentWindSpeed = null;
         let currentWindGust = null;
+        let currentWindDirection = null;
 
         midpointsRef.current.push(pathPoints); //passed for current zone map.
 
@@ -1951,13 +2054,14 @@ export default function MyMap({
         currentTemp = (currentRisk.tempK - 273.15).toFixed(2);
         currentWindSpeed = currentRisk.wind;
         currentWindGust = currentRisk.gust;
+        currentWindDirection = currentRisk.windDirection;
 
-        //calculate the current wind direction through open Mateo
-        const windDirectionCall =`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=wind_direction_180m`
-        const r = await fetch(windDirectionCall);
-        const windDirectionObject = await r.json(); 
-        //parse the Object
-        const windDirection = windDirectionObject.hourly.wind_direction_180m[0];
+        // //calculate the current wind direction through open Mateo
+        // const windDirectionCall =`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=wind_direction_180m`
+        // const r = await fetch(windDirectionCall);
+        // const windDirectionObject = await r.json(); 
+        // //parse the Object
+        // const windDirection = windDirectionObject.hourly.wind_direction_180m[0];
         
         //iterate each risk to find and store critical values:
         riskResults.forEach((risk) => {
@@ -1966,17 +2070,20 @@ export default function MyMap({
             riskTs = risk.ts;
             band = risk.band;
             color = risk.color;
+            worstWindDirection = risk.windDirection;
           }
           //store these values for finding the critical factors
           tempList.push(risk.tempK - 273.15);
           windSpeedList.push(risk.wind);
           windGustList.push(risk.gust);
+          //windDirectionList.push(risk.windDirection);
           if (risk.precip) precipitationSet.add(risk.precip); //What weather will the flight encounter (no repeats)
         });
         //determine the critical weather factors based off of the storage
         const worstTempC = determineWorstTemperature(tempList);
         const worstWindSpeed = Math.max(...windSpeedList);
         const worstWindGust = Math.max(...windGustList);
+        //const worstWindDirection = Math.max(...windDirectionList );
         const precipitationEncountered = [...precipitationSet]; //an array of percipitation encountered.
 
         const isAirborne = !on_ground && (velocity ?? 0) > 10; // simple threshold
@@ -2025,6 +2132,32 @@ export default function MyMap({
             timezone: "UTC",
           }) + " UTC";
 
+        // //the type of arrow if the wind speed at risk.     
+        // const currentWindClass = (currentWindSpeed > WIND_HIGH || currentWindGust > GUST_HIGH) ? 'strong' : 
+        //                           (currentWindSpeed > WIND_MEDIUM ||currentWindGust > GUST_MEDIUM ) ? 'moderate_high' :
+        //                           (currentWindSpeed > WIND_LOW || currentWindGust > GUST_LOW) ? 'moderate':
+        //                            'light';
+        // //the html icon that will be put in the popups for flights. It is further customizable in css
+        // const currentWindArrowHtml = `
+        //   <div style="display:inline-block; transform:rotate(${windDirection || 0}deg); width:24px; height:24px; vertical-align:middle; margin-left:4px;">
+        //     <svg class="wind-arrow-popup ${currentWindClass}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
+        //       <path d="M12 4V20M12 4L8 8M12 4L16 8"/>
+        //     </svg>
+        //   </div>
+        // `;
+        // //the type of arrow if the wind speed at risk.     
+        // const criticalWindClass = (currentWindSpeed > WIND_HIGH || currentWindGust > GUST_HIGH) ? 'strong' : (currentWindSpeed > WIND_MEDIUM || currentWindGust > GUST_MEDIUM) ? 'moderate_high' : (currentWindSpeed > WIND_LOW || currentWindGust > GUST_LOW) ? 'moderate': 'light';
+        // //the html icon that will be put in the popups for flights. It is further customizable in css
+        // const criticalWindArrowHtml = `
+        //   <div style="display:inline-block; transform:rotate(${windDirection || 0}deg); width:24px; height:24px; vertical-align:middle; margin-left:4px;">
+        //     <svg class="wind-arrow-popup ${criticalWindClass}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
+        //       <path d="M12 4V20M12 4L8 8M12 4L16 8"/>
+        //     </svg>
+        //   </div>
+        // `;
+        const currentWindArrowHtml = createWindArrowHTML(currentWindSpeed,currentWindGust, currentWindDirection);
+        const worstWindArrowHtml = createWindArrowHTML(worstWindSpeed, worstWindGust, worstWindDirection);
+  
         const popup = `
           <div class="flight-info">
             <div class="flight-callsign"><strong>${cs}</strong></div>
@@ -2033,8 +2166,7 @@ export default function MyMap({
               <strong>Predicted Destination:</strong> ${destination[1]}<br>
               <strong>Country:</strong> ${origin_country || "Unknown"}<br>
               <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
-              <strong>Status:</strong> ${
-                on_ground ? "On Ground" : "Airborne"
+              <strong>Status:</strong> ${on_ground ? "On Ground" : "Airborne"
               }<br>
               <strong>Altitude:</strong> ${
                 baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"
@@ -2043,12 +2175,12 @@ export default function MyMap({
                 velocity ? msToKnots(velocity) + " kts" : "Unknown"
               }<br>
               <strong>Heading:</strong> ${Math.round(heading)}°<br>
-              <strong>Wind Direction: </strong>${windDirection}° <br>
+              
 
               <div class="Risk-Flight-Details" style="margin-top:4px;">
                 <strong>Route risk:</strong> ${band} (score: ${points})
                 <span style="
-                  display:inline-block;width:12px;height:12px;border-radius:50%;
+                  display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;
                   background-color:${color};margin:0 5px;vertical-align:middle;
                 "></span>
                 <br>
@@ -2058,18 +2190,57 @@ export default function MyMap({
                     <span> <strong> Critical Weather </strong> </span> 
                   </div>
                   <div style="display: flex; justify-content: space-between;">
-                    <span>Temp: ${currentTemp} °C </span>
-                    <span>Temp: ${worstTempC.toFixed(2)} °C </span> 
+                    <span>Temp: ${currentTemp} °C 
+                      <span style="
+                        display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                        background-color:${setTempRiskColor(currentTemp)};margin:0 5px;vertical-align:middle;
+                        ">
+                      </span> 
+                    </span>
+                    <span>Temp: ${worstTempC.toFixed(2)} °C 
+                      <span style="
+                        display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                        background-color:${setTempRiskColor(worstTempC.toFixed(2))};margin:0 5px;vertical-align:middle;
+                        ">
+                      </span> 
+                    </span> 
                   </div>
                   <div style="display: flex; justify-content: space-between;">
-                    <span> Wind Speed: ${currentWindSpeed} m/s </span>
-                    <span> Wind Speed: ${worstWindSpeed} m/s </span>
+                  <span> Wind Direction: ${currentWindDirection}° ${currentWindArrowHtml} </span>
+                  <span> Wind Direction: ${worstWindDirection}° ${worstWindArrowHtml} </span>
+                  </div>
+                  <div style="display: flex; justify-content: space-between;">
+                    <span> Wind Speed: ${currentWindSpeed} m/s
+                      <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindSpeedRiskColor(currentWindSpeed)};margin:0 5px;vertical-align:middle;
+                      "></span> 
+                  </span>
+                    <span> Wind Speed: ${worstWindSpeed} m/s 
+                      <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindSpeedRiskColor(worstWindSpeed)};margin:0 5px;vertical-align:middle;
+                      "></span> 
+                    </span>
+
                   </div>
                   <div style = "display: flex; justify-content: space-between;">
-                    <span> Wind Gust: ${currentWindGust} m/s </span>
-                    <span> Wind Gust: ${worstWindGust} m/s </span>
+                    <span> Wind Gust: ${currentWindGust} m/s 
+                      <span style="
+                      display:inline-block;width:8px;height:8px;;border-radius:50%;border:1px solid black;
+                      background-color:${setWindGustRiskColor(currentWindGust)};margin:0 5px;vertical-align:middle;
+                      "></span> 
+                    </span>
+                    <span> Wind Gust: ${worstWindGust} m/s
+                      <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindGustRiskColor(worstWindGust)};margin:0 5px;vertical-align:middle;
+                      "></span>                    
+                    </span>
                   </div>
                 Precipitation: ${precipitationEncountered}<br>
+                
+
                 </div>
               </div>
 
@@ -3163,13 +3334,13 @@ export default function MyMap({
                 4; 
               
               const windSpeed = data.daily?.[0].wind_speed;
-              const windGusts = data.daily?.[0].wind_gust;
+              const windGust = data.daily?.[0].wind_gust;
               const precipitationType = data.daily?.[0]?.weather?.[0]?.main; //no daily precipitation. Instead use condition
 
               const riskCount = setRiskCounter(
                 temperatureK, //converted to Celsius in the function
                 windSpeed,
-                windGusts,
+                windGust,
                 precipitationType
               );
               const riskColor = setRiskColor(riskCount);
@@ -3188,7 +3359,7 @@ export default function MyMap({
                                                               (data.daily?.[0]?.temp?.day - 273.15).toFixed(2),
                                                               (data.daily?.[0]?.temp?.eve - 273.15).toFixed(2),
                                                               (data.daily?.[0]?.temp?.night - 273.15).toFixed(2),
-                                                              windSpeed,windGusts, precipitationType];
+                                                              windSpeed,windGust, precipitationType];
               L.polygon(
                 [
                   [point[0] - radius, point[1] + radius],
@@ -3206,12 +3377,48 @@ export default function MyMap({
                                       border:1px solid #000;margin-left:6px;"
                           ></span>
                           <strong>Risk :</strong> ${riskBand} (score: ${riskCount})<br>
-                          Morning Temperature: ${(data.daily?.[0]?.temp?.morn - 273.15).toFixed(2)} °C<br>
-                          Day Temperature: ${(data.daily?.[0]?.temp?.day - 273.15).toFixed(2)} °C<br>
-                          Evening Temperature: ${(data.daily?.[0]?.temp?.eve - 273.15).toFixed(2)} °C<br>
-                          Night Temperature: ${(data.daily?.[0]?.temp?.night - 273.15).toFixed(2)} °C<br>
-                          Wind Speed: ${windSpeed}<br>
-                          Wind Gust: ${windGusts}<br>
+                          Morning Temperature: ${(data.daily?.[0]?.temp?.morn - 273.15).toFixed(2)} °C
+                           <span style="
+                                display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                                background-color:${setTempRiskColor((data.daily?.[0]?.temp?.morn - 273.15))};margin:0 5px;vertical-align:middle;
+                                ">
+                            </span>  
+                          <br>
+                          Day Temperature: ${(data.daily?.[0]?.temp?.day - 273.15).toFixed(2)} °C
+                            <span style="
+                                display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                                background-color:${setTempRiskColor((data.daily?.[0]?.temp?.day - 273.15))};margin:0 5px;vertical-align:middle;
+                                ">
+                            </span>  
+                          <br>
+                          Evening Temperature: ${(data.daily?.[0]?.temp?.eve - 273.15).toFixed(2)} °C
+                            <span style="
+                              display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                              background-color:${setTempRiskColor((data.daily?.[0]?.temp?.eve - 273.15))};margin:0 5px;vertical-align:middle;
+                              ">
+                            </span>  
+                          <br>
+                          Night Temperature: ${(data.daily?.[0]?.temp?.night - 273.15).toFixed(2)} °C
+                            <span style="
+                              display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                              background-color:${setTempRiskColor((data.daily?.[0]?.temp?.night - 273.15))};margin:0 5px;vertical-align:middle;
+                              ">
+                            </span>      
+                          <br>
+                          Wind Speed: ${windSpeed}
+                            <span style="
+                            display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                            background-color:${setWindSpeedRiskColor(windSpeed)};margin:0 5px;vertical-align:middle;
+                            ">
+                            </span>        
+                          <br>
+                          Wind Gust: ${windGust}
+                            <span style="
+                              display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                              background-color:${setWindGustRiskColor(windGust)};margin:0 5px;vertical-align:middle;
+                              ">
+                            </span>  
+                          <br>
                           Precipitation: ${precipitationType}<br>`
                           ).addTo(maxLayer);
             });
@@ -3267,12 +3474,48 @@ export default function MyMap({
                                     border:1px solid #000;margin-left:6px;"
                         ></span>
                         <strong>Risk :</strong> ${riskBand} (score: ${riskCount})<br>
-                        Morning Temperature: ${mornTemp} °C<br>
-                        Day Temperature: ${dayTemp} °C<br>
-                        Evening Temperature: ${eveTemp} °C<br>
-                        Night Temperature: ${nightTemp} °C<br>
-                        Wind Speed: ${windSpeed}<br>
-                        Wind Gust: ${windGusts}<br>
+                        Morning Temperature: ${mornTemp} °C
+                          <span style="
+                                display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                                background-color:${setTempRiskColor(mornTemp)};margin:0 5px;vertical-align:middle;
+                                ">
+                          </span>  
+                        <br>
+                        Day Temperature: ${dayTemp} °C
+                          <span style="
+                                display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                                background-color:${setTempRiskColor(dayTemp)};margin:0 5px;vertical-align:middle;
+                                ">
+                          </span>  
+                        <br>
+                        Evening Temperature: ${eveTemp} °C
+                          <span style="
+                                display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                                background-color:${setTempRiskColor(eveTemp)};margin:0 5px;vertical-align:middle;
+                                ">
+                          </span>  
+                        <br>
+                        Night Temperature: ${nightTemp} °C
+                          <span style="
+                                display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                                background-color:${setTempRiskColor(nightTemp)};margin:0 5px;vertical-align:middle;
+                                ">
+                          </span>  
+                        <br>
+                        Wind Speed: ${windSpeed}
+                          <span style="
+                                display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                                background-color:${setWindSpeedRiskColor(windSpeed)};margin:0 5px;vertical-align:middle;
+                                ">
+                          </span>  
+                        <br>
+                        Wind Gust: ${windGusts}
+                          <span style="
+                                display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                                background-color:${setWindGustRiskColor(windGusts)};margin:0 5px;vertical-align:middle;
+                                ">
+                          </span>  
+                        <br>
                         Precipitation: ${precipType}<br>`
                         ).addTo(maxLayer);
         });
