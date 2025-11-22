@@ -808,6 +808,83 @@ const NORTH_AFRICA_LAND_POINTS_10_DEGREE = [
   [10, -10], [10, 0], [10, 10], [10, 20]
 ];
 
+/// Max Map list of points ~940
+const US_MAINLAND_MAX_POINTS_1_DEGREE = [
+  // 25°N - Southern Florida tip
+  [25, -80], [25, -81],
+  
+  // 26°N - Florida
+  [26, -80], [26, -81], [26, -82],
+  
+  // 27°N - Florida
+  [27, -80], [27, -81], [27, -82], [27, -83],
+  
+  // 28°N - Florida, Southern Texas
+  [28, -80], [28, -81], [28, -82], [28, -83], [28, -97], [28, -98], [28, -99], [28, -100],
+  
+  // 29°N - FL, TX coast
+  [29, -81], [29, -82], [29, -83], [29, -84], [29, -85], [29, -89], [29, -92], [29, -93], [29, -94], [29, -95], [29, -96], [29, -97], [29, -98],
+  // 30°N - FL, AL, MS, LA, TX
+  [30, -81], [30, -82], [30, -83], [30, -84], [30, -85], [30, -86], [30, -87], [30, -88], [30, -89], [30, -90], [30, -91], [30, -92], [30, -93], [30, -94], [30, -95], [30, -96], [30, -97], [30, -98], [30, -99], [30, -100], [30, -101], [30, -102], [30, -103], [30, -104], [30, -105], [30, -106],
+  
+  // 31°N - GA, AL, MS, LA, TX, NM
+  [31, -81], [31, -82], [31, -83], [31, -84], [31, -85], [31, -86], [31, -87], [31, -88], [31, -89], [31, -90], [31, -91], [31, -92], [31, -93], [31, -94], [31, -95], [31, -96], [31, -97], [31, -98], [31, -99], [31, -100], [31, -101], [31, -102], [31, -103], [31, -104], [31, -105], [31, -106], [31, -107],
+  
+  // 32°N - SC, GA, AL, MS, LA, TX, NM, AZ, CA
+  [32, -80], [32, -81], [32, -82], [32, -83], [32, -84], [32, -85], [32, -86], [32, -87], [32, -88], [32, -89], [32, -90], [32, -91], [32, -92], [32, -93], [32, -94], [32, -95], [32, -96], [32, -97], [32, -98], [32, -99], [32, -100], [32, -101], [32, -102], [32, -103], [32, -104], [32, -105], [32, -106], [32, -107], [32, -108], [32, -109], [32, -110], [32, -111],[32,-112],[32,-113], [32, -114], [32, -115], [32, -116],
+  
+  // 33°N - SC, GA, AL, MS, LA, TX, NM, AZ, CA
+  [33, -79], [33, -80], [33, -81], [33, -82], [33, -83], [33, -84], [33, -85], [33, -86], [33, -87], [33, -88], [33, -89], [33, -90], [33, -91], [33, -92], [33, -93], [33, -94], [33, -95], [33, -96], [33, -97], [33, -98], [33, -99], [33, -100], [33, -101], [33, -102], [33, -103], [33, -104], [33, -105], [33, -106], [33, -107], [33, -108], [33, -109], [33, -110], [33, -111], [33, -112],[33,-113], [33, -114], [33, -115], [33, -116], [33, -117], [33, -118],
+  
+  // 34°N - NC, SC, GA, AL, MS, AR, TX, NM, AZ, CA
+  [34, -78], [34, -79], [34, -80], [34, -81], [34, -82], [34, -83], [34, -84], [34, -85], [34, -86], [34, -87], [34, -88], [34, -89], [34, -90], [34, -91], [34, -92], [34, -93], [34, -94], [34, -95], [34, -96], [34, -97], [34, -98], [34, -99], [34, -100], [34, -101], [34, -102], [34, -103], [34, -104], [34, -105], [34, -106], [34, -107], [34, -108], [34, -109], [34, -110], [34, -111], [34, -112], [34,-113], [34, -114], [34, -115], [34, -116], [34, -117], [34, -118], [34, -119], [34, -120],
+  
+  // 35°N - NC, TN, AR, OK, TX, NM, AZ, CA
+  [35, -76], [35, -77], [35, -78], [35, -79], [35, -80], [35, -81], [35, -82], [35, -83], [35, -84], [35, -85], [35, -86], [35, -87], [35, -88], [35, -89], [35, -90], [35, -91], [35, -92], [35, -93], [35, -94], [35, -95], [35, -96], [35, -97], [35, -98], [35, -99], [35, -100], [35, -101], [35, -102], [35, -103], [35, -104], [35, -105], [35, -106], [35, -107], [35, -108], [35, -109], [35, -110], [35, -111], [35, -112], [35, -113], [35, -114], [35, -115], [35, -116], [35, -117], [35, -118], [35, -119], [35, -120],
+  
+  // 36°N - VA, NC, TN, AR, OK, TX, NM, AZ, NV, CA
+  [36, -76], [36, -77], [36, -78], [36, -79], [36, -80], [36, -81], [36, -82], [36, -83], [36, -84], [36, -85], [36, -86], [36, -87], [36, -88], [36, -89], [36, -90], [36, -91], [36, -92], [36, -93], [36, -94], [36, -95], [36, -96], [36, -97], [36, -98], [36, -99], [36, -100], [36, -101], [36, -102], [36, -103], [36, -104], [36, -105], [36, -106], [36, -107], [36, -108], [36, -109], [36, -110], [36, -111], [36, -112], [36, -113], [36, -114], [36, -115], [36, -116], [36, -117], [36, -118], [36, -119], [36, -120], [36, -121], [36, -122],
+  
+  // 37°N - VA, WV, KY, TN, MO, AR, OK, CO, NM, AZ, UT, NV, CA
+  [37, -76], [37, -77], [37, -78], [37, -79], [37, -80], [37, -81], [37, -82], [37, -83], [37, -84], [37, -85], [37, -86], [37, -87], [37, -88], [37, -89], [37, -90], [37, -91], [37, -92], [37, -93], [37, -94], [37, -95], [37, -96], [37, -97], [37, -98], [37, -99], [37, -100], [37, -101], [37, -102], [37, -103], [37, -104], [37, -105], [37, -106], [37, -107], [37, -108], [37, -109], [37, -110], [37, -111], [37, -112], [37, -113], [37, -114], [37, -115], [37, -116], [37, -117], [37, -118], [37, -119], [37, -120], [37, -121], [37, -122], [37, -123],
+  
+  // 38°N - VA, WV, KY, IL, MO, KS, CO, UT, NV, CA
+  [38, -75], [38, -76], [38, -77], [38, -78], [38, -79], [38, -80], [38, -81], [38, -82], [38, -83], [38, -84], [38, -85], [38, -86], [38, -87], [38, -88], [38, -89], [38, -90], [38, -91], [38, -92], [38, -93], [38, -94], [38, -95], [38, -96], [38, -97], [38, -98], [38, -99], [38, -100], [38, -101], [38, -102], [38, -103], [38, -104], [38, -105], [38, -106], [38, -107], [38, -108], [38, -109], [38, -110], [38, -111], [38, -112], [38, -113], [38, -114], [38, -115], [38, -116], [38, -117], [38, -118], [38, -119], [38, -120], [38, -121], [38, -122], [38, -123],
+  
+  // 39°N - MD, WV, OH, IN, IL, MO, KS, CO, UT, NV, CA
+  [39, -75], [39, -76], [39, -77], [39, -78], [39, -79], [39, -80], [39, -81], [39, -82], [39, -83], [39, -84], [39, -85], [39, -86], [39, -87], [39, -88], [39, -89], [39, -90], [39, -91], [39, -92], [39, -93], [39, -94], [39, -95], [39, -96], [39, -97], [39, -98], [39, -99], [39, -100], [39, -101], [39, -102], [39, -103], [39, -104], [39, -105], [39, -106], [39, -107], [39, -108], [39, -109], [39, -110], [39, -111], [39, -112], [39, -113], [39, -114], [39, -115], [39, -116], [39, -117], [39, -118], [39, -119], [39, -120], [39, -121], [39, -122], [39, -123], [39, -124],
+  
+  // 40°N - NJ, PA, OH, IN, IL, MO, KS, NE, CO, UT, NV, CA
+  [40, -74], [40, -75], [40, -76], [40, -77], [40, -78], [40, -79], [40, -80], [40, -81], [40, -82], [40, -83], [40, -84], [40, -85], [40, -86], [40, -87], [40, -88], [40, -89], [40, -90], [40, -91], [40, -92], [40, -93], [40, -94], [40, -95], [40, -96], [40, -97], [40, -98], [40, -99], [40, -100], [40, -101], [40, -102], [40, -103], [40, -104], [40, -105], [40, -106], [40, -107], [40, -108], [40, -109], [40, -110], [40, -111], [40, -112], [40, -113], [40, -114], [40, -115], [40, -116], [40, -117], [40, -118], [40, -119], [40, -120], [40, -121], [40, -122], [40, -123], [40, -124],
+  
+  // 41°N - NJ, NY, PA, OH, IN, IL, IA, NE, WY, UT, NV, CA
+  [41, -73], [41, -74], [41, -75], [41, -76], [41, -77], [41, -78], [41, -79], [41, -80], [41, -81], [41, -82], [41, -83], [41, -84], [41, -85], [41, -86], [41, -87], [41, -88], [41, -89], [41, -90], [41, -91], [41, -92], [41, -93], [41, -94], [41, -95], [41, -96], [41, -97], [41, -98], [41, -99], [41, -100], [41, -101], [41, -102], [41, -103], [41, -104], [41, -105], [41, -106], [41, -107], [41, -108], [41, -109], [41, -110], [41, -111], [41, -112], [41, -113], [41, -114], [41, -115], [41, -116], [41, -117], [41, -118], [41, -119], [41, -120], [41, -121], [41, -122], [41, -123], [41, -124],
+  
+  // 42°N - CT, RI, MA, NY, PA, OH, MI, IN, IL, WI, IA, SD, NE, WY, ID, OR
+  [42, -71], [42, -72], [42, -73], [42, -74], [42, -75], [42, -76], [42, -77], [42, -78], [42, -79], [42, -80], [42, -81], [42, -82], [42, -83], [42, -84], [42, -85], [42, -86], [42, -87], [42, -88], [42, -89], [42, -90], [42, -91], [42, -92], [42, -93], [42, -94], [42, -95], [42, -96], [42, -97], [42, -98], [42, -99], [42, -100], [42, -101], [42, -102], [42, -103], [42, -104], [42, -105], [42, -106], [42, -107], [42, -108], [42, -109], [42, -110], [42, -111], [42, -112], [42, -113], [42, -114], [42, -115], [42, -116], [42, -117], [42, -118], [42, -119], [42, -120], [42, -121], [42, -122], [42, -123], [42, -124],
+  
+  // 43°N - MA, NY, PA, MI, WI, MN, SD, WY, MT, ID, OR
+  [43, -70], [43, -71], [43, -72], [43, -73], [43, -74], [43, -75], [43, -76], [43, -77], [43, -78], [43, -79], [43, -84], [43, -85], [43, -86], [43, -87], [43, -88], [43, -89], [43, -90], [43, -91], [43, -92], [43, -93], [43, -94], [43, -95], [43, -96], [43, -97], [43, -98], [43, -99], [43, -100], [43, -101], [43, -102], [43, -103], [43, -104], [43, -105], [43, -106], [43, -107], [43, -108], [43, -109], [43, -110], [43, -111], [43, -112], [43, -113], [43, -114], [43, -115], [43, -116], [43, -117], [43, -118], [43, -119], [43, -120], [43, -121], [43, -122], [43, -123], [43, -124],
+  
+  // 44°N - NH, VT, NY, MI, WI, MN, SD, WY, MT, ID, OR
+  [44, -68], [44, -69], [44, -70], [44, -71], [44, -72], [44, -73], [44, -74], [44, -75], [44, -76], [44, -84], [44, -85], [44, -86], [44, -87], [44, -88], [44, -89], [44, -90], [44, -91], [44, -92], [44, -93], [44, -94], [44, -95], [44, -96], [44, -97], [44, -98], [44, -99], [44, -100], [44, -101], [44, -102], [44, -103], [44, -104], [44, -105], [44, -106], [44, -107], [44, -108], [44, -109], [44, -110], [44, -111], [44, -112], [44, -113], [44, -114], [44, -115], [44, -116], [44, -117], [44, -118], [44, -119], [44, -120], [44, -121], [44, -122], [44, -123], [44, -124],
+  
+  // 45°N - ME, NH, VT, NY, MI, WI, MN, SD, ND, MT, ID, WA, OR
+  [45, -67], [45, -68], [45, -69], [45, -70], [45, -71], [45, -72], [45, -73], [45, -74], [45, -75], [45, -76], [45, -84], [45, -85], [45, -86], [45, -87], [45, -88], [45, -89], [45, -90], [45, -91], [45, -92], [45, -93], [45, -94], [45, -95], [45, -96], [45, -97], [45, -98], [45, -99], [45, -100], [45, -101], [45, -102], [45, -103], [45, -104], [45, -105], [45, -106], [45, -107], [45, -108], [45, -109], [45, -110], [45, -111], [45, -112], [45, -113], [45, -114], [45, -115], [45, -116], [45, -117], [45, -118], [45, -119], [45, -120], [45, -121], [45, -122], [45, -123], [45, -124],
+  
+  // 46°N - ME, MI, WI, MN, ND, MT, ID, WA, OR
+  [46, -67], [46, -68], [46, -69], [46, -70], [46, -71], [46, -84], [46, -85], [46, -86], [46, -87], [46, -88], [46, -89], [46, -90], [46, -91], [46, -92], [46, -93], [46, -94], [46, -95], [46, -96], [46, -97], [46, -98], [46, -99], [46, -100], [46, -101], [46, -102], [46, -103], [46, -104], [46, -105], [46, -106], [46, -107], [46, -108], [46, -109], [46, -110], [46, -111], [46, -112], [46, -113], [46, -114], [46, -115], [46, -116], [46, -117], [46, -118], [46, -119], [46, -120], [46, -121], [46, -122], [46, -123], [46, -124],
+  
+  // 47°N - ME, MI, WI, MN, ND, MT, ID, WA
+  [47, -68],[47,-69], [47, -85], [47, -86], [47, -87], [47, -88], [47, -89], [47, -90], [47, -91], [47, -92], [47, -93], [47, -94], [47, -95], [47, -96], [47, -97], [47, -98], [47, -99], [47, -100], [47, -101], [47, -102], [47, -103], [47, -104], [47, -105], [47, -106], [47, -107], [47, -108], [47, -109], [47, -110], [47, -111], [47, -112], [47, -113], [47, -114], [47, -115], [47, -116], [47, -117], [47, -118], [47, -119], [47, -120], [47, -121], [47, -122], [47, -123], [47, -124],
+  
+  // 48°N - MI, MN, ND, MT, ID, WA
+  [48, -84], [48, -85], [48, -86], [48, -87], [48, -88], [48, -89], [48, -90], [48, -91], [48, -92], [48, -93], [48, -94], [48, -95], [48, -96], [48, -97], [48, -98], [48, -99], [48, -100], [48, -101], [48, -102], [48, -103], [48, -104], [48, -105], [48, -106], [48, -107], [48, -108], [48, -109], [48, -110], [48, -111], [48, -112], [48, -113], [48, -114], [48, -115], [48, -116], [48, -117], [48, -118], [48, -119], [48, -120], [48, -121], [48, -122], [48, -123], [48, -124],
+  
+  // 49°N - MN, ND, MT, WA (northern border)
+  [49, -95], [49, -96], [49, -97], [49, -98], [49, -99], [49, -100], [49, -101], [49, -102], [49, -103], [49, -104], [49, -105], [49, -106], [49, -107], [49, -108], [49, -109], [49, -110], [49, -111], [49, -112], [49, -113], [49, -114], [49, -115], [49, -116], [49, -117], [49, -118], [49, -119], [49, -120], [49, -121], [49, -122], [49, -123]
+];
+
 
 L.Marker.prototype.options.icon = L.icon({
   iconUrl,
@@ -1875,6 +1952,13 @@ export default function MyMap({
         currentWindSpeed = currentRisk.wind;
         currentWindGust = currentRisk.gust;
 
+        //calculate the current wind direction through open Mateo
+        const windDirectionCall =`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=wind_direction_180m`
+        const r = await fetch(windDirectionCall);
+        const windDirectionObject = await r.json(); 
+        //parse the Object
+        const windDirection = windDirectionObject.hourly.wind_direction_180m[0];
+        
         //iterate each risk to find and store critical values:
         riskResults.forEach((risk) => {
           if (risk.points > points) {
@@ -1959,6 +2043,7 @@ export default function MyMap({
                 velocity ? msToKnots(velocity) + " kts" : "Unknown"
               }<br>
               <strong>Heading:</strong> ${Math.round(heading)}°<br>
+              <strong>Wind Direction: </strong>${windDirection}° <br>
 
               <div class="Risk-Flight-Details" style="margin-top:4px;">
                 <strong>Route risk:</strong> ${band} (score: ${points})
@@ -3049,88 +3134,177 @@ export default function MyMap({
 
     const MaxMapReloadTime = 90_000; //time for the map to reload data. Set to 24hours later
     let listofGridReadings = {}; //{point, risk color}
-    const size = 5;
+    const size = 1;
     //implement a zone point matrix that reads the daily weather and adds it to maxImageLayer:
     const maxLayer = L.layerGroup().addTo(map);
     maxImageLayerRef.current = maxLayer;
 
-    const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
-      //maxLayer.clearLayers();
-      const points = [];
-      for (let lat = minLat; lat <= maxLat; lat += size) {
-        for (let lon = minLon; lon <= maxLon; lon += size) {
-          points.push([lat, lon]);
-        }
-      }
-      const radius = size / 2.0;
-      maxLayer.clearLayers();
-      points.forEach((point) => {
-        //using open Weather's One call instead of the other call. Gives daily reads
-        const weatherCall = `https://api.openweathermap.org/data/3.0/onecall?lat=${point[0]}&lon=${point[1]}&exclude=minutely,hourly,alerts&appid=${OPENWEATHER_API_KEY}`;
-        fetch(weatherCall)
-          .then((res) => res.json())
-          .then((data) => {
-            //Ensure handling if values are null.
-            const temperatureK =
-              (data.daily?.[0]?.temp?.morn +
-                data.daily?.[0]?.temp?.day +
-                data.daily?.[0]?.temp?.eve +
-                data.daily?.[0]?.temp?.night) /
-              4; //Average of all 4 temps.
-            const windSpeed = data.daily?.[0].wind_speed;
-            const windGusts = data.daily?.[0].wind_gust;
-            const precipitationType = data.daily?.[0]?.weather?.[0]?.main; //no daily precipitation. Instead use condition
+    // const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
+    //   //maxLayer.clearLayers();
+    //   const points = [];
+    //   for (let lat = minLat; lat <= maxLat; lat += size) {
+    //     for (let lon = minLon; lon <= maxLon; lon += size) {
+    //       points.push([lat, lon]);
+    //     }
+    //   }
+    //   const radius = size / 2.0;
+    //   maxLayer.clearLayers();
+    //   points.forEach((point) => {
+    //     //using open Weather's One call instead of the other call. Gives daily reads
+    //     const weatherCall = `https://api.openweathermap.org/data/3.0/onecall?lat=${point[0]}&lon=${point[1]}&exclude=minutely,hourly,alerts&appid=${OPENWEATHER_API_KEY}`;
+    //     fetch(weatherCall)
+    //       .then((res) => res.json())
+    //       .then((data) => {
+    //         //Ensure handling if values are null.
+    //         const temperatureK =
+    //           (data.daily?.[0]?.temp?.morn +
+    //             data.daily?.[0]?.temp?.day +
+    //             data.daily?.[0]?.temp?.eve +
+    //             data.daily?.[0]?.temp?.night) /
+    //           4; //Average of all 4 temps.
+    //         const windSpeed = data.daily?.[0].wind_speed;
+    //         const windGusts = data.daily?.[0].wind_gust;
+    //         const precipitationType = data.daily?.[0]?.weather?.[0]?.main; //no daily precipitation. Instead use condition
 
-            const riskCount = setRiskCounter(
-              temperatureK, //converted to C in the function
-              windSpeed,
-              windGusts,
-              precipitationType
-            );
-            const riskColor = setRiskColor(riskCount);
-            const riskBand =
-              points > 11
-                ? "High"
-                : points >= 8
-                ? "High/Medium"
-                : points >= 4
-                ? "Medium"
-                : "Low/No";
-            //each element is {[lat, lon], risk color}
-            listofGridReadings[`${point[0]},${point[1]}`] = [riskColor, riskBand, riskCount,
-                                                            (data.daily?.[0]?.temp?.morn - 273.15).toFixed(2),
-                                                            (data.daily?.[0]?.temp?.day - 273.15).toFixed(2),
-                                                            (data.daily?.[0]?.temp?.eve - 273.15).toFixed(2),
-                                                            (data.daily?.[0]?.temp?.night - 273.15).toFixed(2),
-                                                            windSpeed,windGusts, precipitationType];
-            L.polygon(
-              [
-                [point[0] - radius, point[1] + radius],
-                [point[0] + radius, point[1] + radius],
-                [point[0] + radius, point[1] - radius],
-                [point[0] - radius, point[1] - radius],
-              ],
-              {
-                fillColor: riskColor,
-                fillOpacity: 0.25,
-                //stroke: false,
-              }
-            ).bindPopup(`   
-                        <span style="display:inline-block;background:${riskColor};width:10px;height:10px;border-radius:50%;
-                                    border:1px solid #000;margin-left:6px;"
-                        ></span>
-                        <strong>Risk :</strong> ${riskBand} (score: ${riskCount})<br>
-                        Morning Temperature: ${(data.daily?.[0]?.temp?.morn - 273.15).toFixed(2)} °C<br>
-                        Day Temperature: ${(data.daily?.[0]?.temp?.day - 273.15).toFixed(2)} °C<br>
-                        Evening Temperature: ${(data.daily?.[0]?.temp?.eve - 273.15).toFixed(2)} °C<br>
-                        Night Temperature: ${(data.daily?.[0]?.temp?.night - 273.15).toFixed(2)} °C<br>
-                        Wind Speed: ${windSpeed}<br>
-                        Wind Gust: ${windGusts}<br>
-                        Precipitation: ${precipitationType}<br>`
-                        ).addTo(maxLayer);
-          });
-      });
+    //         const riskCount = setRiskCounter(
+    //           temperatureK, //converted to C in the function
+    //           windSpeed,
+    //           windGusts,
+    //           precipitationType
+    //         );
+    //         const riskColor = setRiskColor(riskCount);
+    //         const riskBand =
+    //           points > 11
+    //             ? "High"
+    //             : points >= 8
+    //             ? "High/Medium"
+    //             : points >= 4
+    //             ? "Medium"
+    //             : "Low/No";
+    //         //each element is {[lat, lon], risk color}
+    //         listofGridReadings[`${point[0]},${point[1]}`] = [riskColor, riskBand, riskCount,
+    //                                                         (data.daily?.[0]?.temp?.morn - 273.15).toFixed(2),
+    //                                                         (data.daily?.[0]?.temp?.day - 273.15).toFixed(2),
+    //                                                         (data.daily?.[0]?.temp?.eve - 273.15).toFixed(2),
+    //                                                         (data.daily?.[0]?.temp?.night - 273.15).toFixed(2),
+    //                                                         windSpeed,windGusts, precipitationType];
+    //         L.polygon(
+    //           [
+    //             [point[0] - radius, point[1] + radius],
+    //             [point[0] + radius, point[1] + radius],
+    //             [point[0] + radius, point[1] - radius],
+    //             [point[0] - radius, point[1] - radius],
+    //           ],
+    //           {
+    //             fillColor: riskColor,
+    //             fillOpacity: 0.25,
+    //             //stroke: false,
+    //           }
+    //         ).bindPopup(`   
+    //                     <span style="display:inline-block;background:${riskColor};width:10px;height:10px;border-radius:50%;
+    //                                 border:1px solid #000;margin-left:6px;"
+    //                     ></span>
+    //                     <strong>Risk :</strong> ${riskBand} (score: ${riskCount})<br>
+    //                     Morning Temperature: ${(data.daily?.[0]?.temp?.morn - 273.15).toFixed(2)} °C<br>
+    //                     Day Temperature: ${(data.daily?.[0]?.temp?.day - 273.15).toFixed(2)} °C<br>
+    //                     Evening Temperature: ${(data.daily?.[0]?.temp?.eve - 273.15).toFixed(2)} °C<br>
+    //                     Night Temperature: ${(data.daily?.[0]?.temp?.night - 273.15).toFixed(2)} °C<br>
+    //                     Wind Speed: ${windSpeed}<br>
+    //                     Wind Gust: ${windGusts}<br>
+    //                     Precipitation: ${precipitationType}<br>`
+    //                     ).addTo(maxLayer);
+    //       });
+    //   });
 
+    //   setTimeout(() => {
+    //     if (Object.keys(listofGridReadings).length > 0) {
+    //       localStorage.setItem(
+    //         "latest layer",
+    //         JSON.stringify(listofGridReadings)
+    //       );
+    //       console.log("Max map layer saved to cache");
+    //     }
+    //   }, 5000);
+    // };
+      /**
+       * builds risks zones for demo(maximized calls map) based on the daily weather readings on the US
+       * @param {*} listofPoints a precomputed list of points around the US that will read the weather and assign its zone a risk color
+       * @param {*} size the difference in degrees on lattitdue and longitude of how far apart the points are, Determines how big the zones are
+       */
+      const zonePointMatrix = (listofPoints, size) => {
+        maxLayer.clearLayers();
+        const radius = size / 2.0;
+        //iterate throught the listofPoints
+        listofPoints.forEach(point =>{
+          //using open Weather's One call instead of the other call. Gives daily reads instead of current
+          const weatherCall = `https://api.openweathermap.org/data/3.0/onecall?lat=${point[0]}&lon=${point[1]}&exclude=minutely,hourly,alerts&appid=${OPENWEATHER_API_KEY}`;
+          fetch(weatherCall)
+            .then((res) => res.json())
+            .then((data) => {
+              //Ensure handling if values are null.
+              //Takes the average of all 4 temperature calculated byt the weather call
+              const temperatureK =
+                (data.daily?.[0]?.temp?.morn +
+                  data.daily?.[0]?.temp?.day +
+                  data.daily?.[0]?.temp?.eve +
+                  data.daily?.[0]?.temp?.night) /
+                4; 
+              
+              const windSpeed = data.daily?.[0].wind_speed;
+              const windGusts = data.daily?.[0].wind_gust;
+              const precipitationType = data.daily?.[0]?.weather?.[0]?.main; //no daily precipitation. Instead use condition
+
+              const riskCount = setRiskCounter(
+                temperatureK, //converted to Celsius in the function
+                windSpeed,
+                windGusts,
+                precipitationType
+              );
+              const riskColor = setRiskColor(riskCount);
+              const riskBand =
+                riskCount > 11
+                  ? "High"
+                  : riskCount >= 8
+                  ? "High/Medium"
+                  : riskCount >= 4
+                  ? "Medium"
+                  : "Low/No";
+              //store the readings in the dictionary associated with the point so that it can be accessed through the cache. 
+              //each element is {[lat, lon], risk color}
+              listofGridReadings[`${point[0]},${point[1]}`] = [riskColor, riskBand, riskCount,
+                                                              (data.daily?.[0]?.temp?.morn - 273.15).toFixed(2),
+                                                              (data.daily?.[0]?.temp?.day - 273.15).toFixed(2),
+                                                              (data.daily?.[0]?.temp?.eve - 273.15).toFixed(2),
+                                                              (data.daily?.[0]?.temp?.night - 273.15).toFixed(2),
+                                                              windSpeed,windGusts, precipitationType];
+              L.polygon(
+                [
+                  [point[0] - radius, point[1] + radius],
+                  [point[0] + radius, point[1] + radius],
+                  [point[0] + radius, point[1] - radius],
+                  [point[0] - radius, point[1] - radius],
+                ],
+                {
+                  fillColor: riskColor,
+                  fillOpacity: 0.25,
+                  //stroke: false,
+                }
+              ).bindPopup(`   
+                          <span style="display:inline-block;background:${riskColor};width:10px;height:10px;border-radius:50%;
+                                      border:1px solid #000;margin-left:6px;"
+                          ></span>
+                          <strong>Risk :</strong> ${riskBand} (score: ${riskCount})<br>
+                          Morning Temperature: ${(data.daily?.[0]?.temp?.morn - 273.15).toFixed(2)} °C<br>
+                          Day Temperature: ${(data.daily?.[0]?.temp?.day - 273.15).toFixed(2)} °C<br>
+                          Evening Temperature: ${(data.daily?.[0]?.temp?.eve - 273.15).toFixed(2)} °C<br>
+                          Night Temperature: ${(data.daily?.[0]?.temp?.night - 273.15).toFixed(2)} °C<br>
+                          Wind Speed: ${windSpeed}<br>
+                          Wind Gust: ${windGusts}<br>
+                          Precipitation: ${precipitationType}<br>`
+                          ).addTo(maxLayer);
+            });
+
+        });
       setTimeout(() => {
         if (Object.keys(listofGridReadings).length > 0) {
           localStorage.setItem(
@@ -3140,7 +3314,15 @@ export default function MyMap({
           console.log("Max map layer saved to cache");
         }
       }, 5000);
+
     };
+
+
+
+
+
+
+
 
     //helper function to create the grid from Cache
     const CacheGridMaker = (listofGridReadings, size) => {
@@ -3195,7 +3377,7 @@ export default function MyMap({
     //if 24 hours past, or first time openeing, load the graph
     if (!lastUpdate || now - lastUpdate > MaxMapReloadTime) {
       listofGridReadings = {}; //reset the dictionary for a new layer
-      zonePointMatrix(49, 26, -67, -124, size);
+      zonePointMatrix(US_MAINLAND_MAX_POINTS_1_DEGREE, size);
       maxImageLayerRef.current = null;
       console.log("Grid created from function call");
       localStorage.setItem("maxMapLastUpdate", now);
