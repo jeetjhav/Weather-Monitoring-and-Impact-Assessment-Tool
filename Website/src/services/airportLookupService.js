@@ -28,6 +28,10 @@ async function loadAirportDatabase() {
         const fields = parseCSVLine(line);
         if (fields.length < 6) continue;
         
+        if (fields[2]== 'heliport' || fields[2] == 'seaplane_base' || fields[2] == 'closed'){
+          continue;
+        }
+
         const ident = fields[1];
         const name = fields[3];
         const lat = parseFloat(fields[4]);
@@ -72,6 +76,8 @@ function parseCSVLine(line) {
     } else {
       current += char;
     }
+  
+   
   }
   
   fields.push(current);

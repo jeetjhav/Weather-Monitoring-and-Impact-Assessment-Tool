@@ -1287,7 +1287,7 @@ async function estimateRiskETA(lat, lon, Destlat, Destlon, groundspeedMps) {
 const aheadRiskCache = new Map();
 const CACHE_TTL_MS = 120_000;
 
-async function getRiskAtPoint(lat, lon) {
+async function getRiskAtPoint(lat, lon,fifteenMinInterval=0) {
   const cfg = regionForPoint(lat, lon); // { minLat, minLon, size }
   const { lat: gLat, lon: gLon } = snapToZoneGridCenter(lat, lon, cfg);
   //store the snapped location of a grid center.
@@ -1311,7 +1311,7 @@ async function getRiskAtPoint(lat, lon) {
     const wind = j?.wind?.speed;
     const gust = j?.wind?.gust;
     const precip = j?.weather?.[0]?.main;
-    const windDirection = mateo_j.hourly.wind_direction_180m[0];
+    const windDirection = mateo_j.hourly.wind_direction_180m[fifteenMinInterval];
 
     const points = setRiskCounter(tempK, wind, gust, precip);
     const color = setRiskColor(points);
@@ -1370,12 +1370,14 @@ function routePointRead(origin, destination, speed) {
     const step = distance / midpointAmnt;
     //determine location of each point and store in list
     for (let i = 1; i < midpointAmnt + 1; i++) {
+
       //break into section and add the sections up incrementally
       const d = step * i;
       //find the lat, lon of the new distance in the angle
       const p = projectPoint(originLat, originLon, angle, d);
       listofRoutePoints.push([p.lat, p.lon]);
-      console.log("point added in routePoint ahead:", [p.lat, p.lon]);
+      
+      //console.log("point added in routePoint ahead:", [p.lat, p.lon]);
     }
   }
   //list of lat and lon of mid points [[lat,lon], [lat,lon]]
@@ -2521,7 +2523,7 @@ export default function MyMap({
 
               //implementation
               //search for nearby airports within a radius
-              const searchRadiusMiles = 10; // 50 miles
+              const searchRadiusMiles = 20; // 50 miles
               //convert miles to km
               const searchRadiusKm = searchRadiusMiles * 1.60934;
               //A storage of results containg the airport name, risk band, and risk score. Displayed on button click
