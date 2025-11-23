@@ -2983,58 +2983,12 @@ export default function MyMap({
     const zoneLayer = L.layerGroup().addTo(map);
     zoneLayersRef.current = zoneLayer;
 
-    // Zone grid helpers
-    const zonePointMatrix = (maxLat, minLat, maxLon, minLon, size) => {
-      zoneLayer.clearLayers();
-      const points = [];
-      for (let lat = minLat; lat <= maxLat; lat += size) {
-        for (let lon = minLon; lon <= maxLon; lon += size) {
-          points.push([lat, lon]);
-        }
-      }
-      const radius = size / 2.0;
-
-      points.forEach((point) => {
-        const weatherCall = `https://api.openweathermap.org/data/2.5/weather?lat=${point[0]}&lon=${point[1]}&appid=${OPENWEATHER_API_KEY}`;
-        fetch(weatherCall)
-          .then((res) => res.json())
-          .then((data) => {
-            const temperatureK = data.main?.temp;
-            const windSpeed = data.wind?.speed;
-            const windGusts = data.wind?.gust;
-            const precipitationType = data.weather?.[0]?.main;
-
-            const riskCount = setRiskCounter(
-              temperatureK,
-              windSpeed,
-              windGusts,
-              precipitationType
-            );
-            const riskColor = setRiskColor(riskCount);
-
-            L.polygon(
-              [
-                [point[0] - radius, point[1] + radius],
-                [point[0] + radius, point[1] + radius],
-                [point[0] + radius, point[1] - radius],
-                [point[0] - radius, point[1] - radius],
-              ],
-              {
-                fillColor: riskColor,
-                fillOpacity: 0.25,
-                stroke: false,
-              }
-            ).addTo(zoneLayer);
-          });
-      });
-    };
-
     /**
-     * Builds the 
+     * Builds the zones that read the current weather risk at that point
      * @param {*} listofPoints a precomputed list of points to build the polygons off of
      * @param {*} degreeDistance How big the polygons should be. The higher the more coverage, but less accuracy
      */
-    const zonePointMatrix2 = (listofPoints, degreeDistance) =>{
+    const zonePointMatrix = (listofPoints, degreeDistance) =>{
       zoneLayer.clearLayers();
       //calculate the radius based off the degree of distance
       const radius = degreeDistance/2;
@@ -3144,40 +3098,40 @@ export default function MyMap({
     if (zoneArea == "US") {
       zoneLayer.clearLayers();
        if (ZONE_SIZE_US == 1){
-        zonePointMatrix2(US_MAINLAND_LAND_POINTS_1_DEGREE, 1);
-        zonePointMatrix2(ALASKA_LAND_POINTS_1_DEGREE,1);
-        zonePointMatrix2(HAWAII_LAND_POINTS_1_DEGREE,1);
+        zonePointMatrix(US_MAINLAND_LAND_POINTS_1_DEGREE, 1);
+        zonePointMatrix(ALASKA_LAND_POINTS_1_DEGREE,1);
+        zonePointMatrix(HAWAII_LAND_POINTS_1_DEGREE,1);
        }
        else if (ZONE_SIZE_US == 3){
-        zonePointMatrix2(US_MAINLAND_LAND_POINTS_3_DEGREE, 3);
-        zonePointMatrix2(ALASKA_LAND_POINTS_3_DEGREE, 3);
-        zonePointMatrix2(HAWAII_LAND_POINTS_3_DEGREE, 3);
+        zonePointMatrix(US_MAINLAND_LAND_POINTS_3_DEGREE, 3);
+        zonePointMatrix(ALASKA_LAND_POINTS_3_DEGREE, 3);
+        zonePointMatrix(HAWAII_LAND_POINTS_3_DEGREE, 3);
        }
        else if (ZONE_SIZE_US == 5){
-        zonePointMatrix2(US_MAINLAND_LAND_POINTS_5_DEGREE,5);
-        zonePointMatrix2(ALASKA_LAND_POINTS_5_DEGREE,5);
-        zonePointMatrix2(HAWAII_LAND_POINTS_5_DEGREE,5)
+        zonePointMatrix(US_MAINLAND_LAND_POINTS_5_DEGREE,5);
+        zonePointMatrix(ALASKA_LAND_POINTS_5_DEGREE,5);
+        zonePointMatrix(HAWAII_LAND_POINTS_5_DEGREE,5)
        }
        else if (ZONE_SIZE_US == 10){
-        zonePointMatrix2(US_MAINLAND_LAND_POINTS_10_DEGREE, 10);
-        zonePointMatrix2(ALASKA_LAND_POINTS_10_DEGREE,10);
-        zonePointMatrix2(HAWAII_LAND_POINTS_10_DEGREE,10);
+        zonePointMatrix(US_MAINLAND_LAND_POINTS_10_DEGREE, 10);
+        zonePointMatrix(ALASKA_LAND_POINTS_10_DEGREE,10);
+        zonePointMatrix(HAWAII_LAND_POINTS_10_DEGREE,10);
        }
     }
 
     if (zoneArea == "Europe") {
       zoneLayer.clearLayers();
       if (ZONE_SIZE_EUROPE == 1){
-        zonePointMatrix2(EUROPE_LAND_POINTS_1_DEGREE,1);
+        zonePointMatrix(EUROPE_LAND_POINTS_1_DEGREE,1);
       }
       else if (ZONE_SIZE_EUROPE == 3){
-        zonePointMatrix2(EUROPE_LAND_POINTS_3_DEGREE, 3);
+        zonePointMatrix(EUROPE_LAND_POINTS_3_DEGREE, 3);
       }
       else if (ZONE_SIZE_EUROPE == 5){
-        zonePointMatrix2(EUROPE_LAND_POINTS_5_DEGREE,5);
+        zonePointMatrix(EUROPE_LAND_POINTS_5_DEGREE,5);
       }
       else if (ZONE_SIZE_EUROPE == 10){
-        zonePointMatrix2(EUROPE_LAND_POINTS_10_DEGREE, 10);
+        zonePointMatrix(EUROPE_LAND_POINTS_10_DEGREE, 10);
       }
     }
 
@@ -3187,32 +3141,16 @@ export default function MyMap({
     }
     if (zoneArea == "North Africa") {
       zoneLayer.clearLayers();
-      zonePointMatrix2(NORTH_AFRICA_LAND_POINTS_5_DEGREE,5);
+      zonePointMatrix(NORTH_AFRICA_LAND_POINTS_5_DEGREE,5);
     }
 
     if (zoneArea == "South America") {
       zoneLayer.clearLayers();
-      // //northern region
-      // zonePointMatrix(12, -26, -34, -82, 10);
-      // // Southern regions
-      // zonePointMatrix(-30, -56, -50, -75, 10);
-      zonePointMatrix2(SOUTH_AMERICA_LAND_POINTS_5_DEGREE,5);
+      zonePointMatrix(SOUTH_AMERICA_LAND_POINTS_5_DEGREE,5);
     }
     if (zoneArea == "Trans-Atlantic") {
       zoneLayer.clearLayers();
-
-      // // North Atlantic
-      // zonePointMatrix(70, 50, -10, -80, 10);
-
-      // // Central Atlantic
-      // zonePointMatrix(45, 40, -10, -70, 10);
-
-      // // South Atlantic
-      // zonePointMatrix(33, 10, -12, -97, 10);
-
-      // //South South Atlantic
-      // zonePointMatrix(1, -20, 15, -43, 10);
-      zonePointMatrix2(TRANS_ATLANTIC_LAND_POINTS_5_DEGREE,5);
+      zonePointMatrix(TRANS_ATLANTIC_LAND_POINTS_5_DEGREE,5);
 
     }
 
@@ -3223,24 +3161,24 @@ export default function MyMap({
       if (zoneArea == "US") {
         zoneLayer.clearLayers();
         if (ZONE_SIZE_US == 1){
-          zonePointMatrix2(US_MAINLAND_LAND_POINTS_1_DEGREE, 1);
-          zonePointMatrix2(ALASKA_LAND_POINTS_1_DEGREE,1);
-          zonePointMatrix2(HAWAII_LAND_POINTS_1_DEGREE,1);
+          zonePointMatrix(US_MAINLAND_LAND_POINTS_1_DEGREE, 1);
+          zonePointMatrix(ALASKA_LAND_POINTS_1_DEGREE,1);
+          zonePointMatrix(HAWAII_LAND_POINTS_1_DEGREE,1);
         }
         else if (ZONE_SIZE_US == 3){
-          zonePointMatrix2(US_MAINLAND_LAND_POINTS_3_DEGREE, 3);
-          zonePointMatrix2(ALASKA_LAND_POINTS_3_DEGREE, 3);
-          zonePointMatrix2(HAWAII_LAND_POINTS_3_DEGREE, 3);
+          zonePointMatrix(US_MAINLAND_LAND_POINTS_3_DEGREE, 3);
+          zonePointMatrix(ALASKA_LAND_POINTS_3_DEGREE, 3);
+          zonePointMatrix(HAWAII_LAND_POINTS_3_DEGREE, 3);
         }
         else if (ZONE_SIZE_US == 5){
-          zonePointMatrix2(US_MAINLAND_LAND_POINTS_5_DEGREE,5);
-          zonePointMatrix2(ALASKA_LAND_POINTS_5_DEGREE,5);
-          zonePointMatrix2(HAWAII_LAND_POINTS_5_DEGREE,5)
+          zonePointMatrix(US_MAINLAND_LAND_POINTS_5_DEGREE,5);
+          zonePointMatrix(ALASKA_LAND_POINTS_5_DEGREE,5);
+          zonePointMatrix(HAWAII_LAND_POINTS_5_DEGREE,5)
         }
         else if (ZONE_SIZE_US ==10){
-          zonePointMatrix2(US_MAINLAND_LAND_POINTS_10_DEGREE, 10);
-          zonePointMatrix2(ALASKA_LAND_POINTS_10_DEGREE,10);
-          zonePointMatrix2(HAWAII_LAND_POINTS_10_DEGREE,10);
+          zonePointMatrix(US_MAINLAND_LAND_POINTS_10_DEGREE, 10);
+          zonePointMatrix(ALASKA_LAND_POINTS_10_DEGREE,10);
+          zonePointMatrix(HAWAII_LAND_POINTS_10_DEGREE,10);
         }
       }
 
@@ -3248,32 +3186,32 @@ export default function MyMap({
         zoneLayer.clearLayers();
         //zonePointMatrix(57, 35, 50, -11, ZONE_SIZE_EUROPE);
         if (ZONE_SIZE_EUROPE == 1){
-          zonePointMatrix2(EUROPE_LAND_POINTS_1_DEGREE,1);
+          zonePointMatrix(EUROPE_LAND_POINTS_1_DEGREE,1);
         }
         else if (ZONE_SIZE_EUROPE == 3){
-          zonePointMatrix2(EUROPE_LAND_POINTS_3_DEGREE, 3);
+          zonePointMatrix(EUROPE_LAND_POINTS_3_DEGREE, 3);
         }
         else if (ZONE_SIZE_EUROPE == 5){
-          zonePointMatrix2(EUROPE_LAND_POINTS_5_DEGREE,5);
+          zonePointMatrix(EUROPE_LAND_POINTS_5_DEGREE,5);
         }
         else if (ZONE_SIZE_EUROPE == 10){
-          zonePointMatrix2(EUROPE_LAND_POINTS_10_DEGREE, 10);
+          zonePointMatrix(EUROPE_LAND_POINTS_10_DEGREE, 10);
         }
       }
       if (zoneArea == "North Africa") {
         zoneLayer.clearLayers();
         // zonePointMatrix(38, 9, 60, -17, 5);
-        zonePointMatrix2(NORTH_AFRICA_LAND_POINTS_5_DEGREE,5);
+        zonePointMatrix(NORTH_AFRICA_LAND_POINTS_5_DEGREE,5);
       }
 
       if (zoneArea == "South America") {
         zoneLayer.clearLayers();
-        zonePointMatrix2(SOUTH_AMERICA_LAND_POINTS_5_DEGREE,5);
+        zonePointMatrix(SOUTH_AMERICA_LAND_POINTS_5_DEGREE,5);
       }
 
       if (zoneArea == "Trans-Atlantic") {
         zoneLayer.clearLayers();
-        zonePointMatrix2(TRANS_ATLANTIC_LAND_POINTS_5_DEGREE,5);
+        zonePointMatrix(TRANS_ATLANTIC_LAND_POINTS_5_DEGREE,5);
       }
     }, 300_000); // every 5 minutes
 
