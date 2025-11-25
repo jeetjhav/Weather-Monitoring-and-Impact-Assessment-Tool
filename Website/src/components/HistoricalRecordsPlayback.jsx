@@ -4,7 +4,6 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "./HistoricalRecordsPlayback.css";
 import ChatBot from "./chatBot.jsx"
-import e from "cors";
 
 // This draws the plane icon
 const createAircraftIcon = (heading, color = "#43A047") =>
@@ -114,7 +113,7 @@ export default function HistoricalRecordPlayback() {
     const playbackIntervalRef = useRef(null);
 
     // Resizer state
-    const [headerHeight, setHeaderHeight] = useState(50);
+    const [headerHeight, setHeaderHeight] = useState(30);
     const [isResizing, setIsResizing] = useState(false);
     const containerRef = useRef(null);
 
@@ -137,6 +136,38 @@ export default function HistoricalRecordPlayback() {
             pad(d.getHours()) +
             pad(d.getMinutes())
         );
+    };
+
+    // Round time to nearest 30-minute interval
+    const roundToNearest30Minutes = (dateString) => {
+        if (!dateString) return "";
+        const date = new Date(dateString);
+        const minutes = date.getMinutes();
+
+        let roundedMinutes = 0;
+        if (minutes < 15) {
+            roundedMinutes = 0;
+        } else if (minutes < 45) {
+            roundedMinutes = 30;
+        } else {
+            roundedMinutes = 0;
+        }
+
+        if (roundedMinutes === 0 && minutes >= 45) {
+            date.setHours(date.getHours() + 1);
+        }
+
+        date.setMinutes(roundedMinutes);
+        date.setSeconds(0);
+        date.setMilliseconds(0);
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const mins = String(date.getMinutes()).padStart(2, '0');
+
+        return `${year}-${month}-${day}T${hours}:${mins}`;
     };
 
     const generateNextTimestamps = (baseTimestamp) => {
@@ -186,9 +217,12 @@ export default function HistoricalRecordPlayback() {
         }
     };
 
-    
-
-
+    const clearFlightData = () => {
+        setFlightData([]);
+        setFlightError("");
+        setPlaybackIndex(0);
+        setIsPlaying(false);
+    };
 
     const fetchAllPrecipitationTiles = async (timestamps) => { //name to be precipitation tiles
         try {
@@ -481,6 +515,13 @@ export default function HistoricalRecordPlayback() {
                                 {flightLoading ? "Loading..." : "Load Flight"}
                             </button>
                             <button
+                                onClick={clearFlightData}
+                                disabled={flightData.length === 0}
+                                className="btn btn-secondary"
+                            >
+                                Remove Flight
+                            </button>
+                            <button
                                 onClick={exportFlightDataToCSV}
                                 disabled={flightData.length === 0}
                                 className="btn btn-secondary"
@@ -499,7 +540,8 @@ export default function HistoricalRecordPlayback() {
                             <input
                                 type="datetime-local"
                                 step="1800"
-                                onChange={(e) => setSelectedTime(e.target.value)}
+                                value={selectedTime}
+                                onChange={(e) => setSelectedTime(roundToNearest30Minutes(e.target.value))}
                                 className="flight-input"
                             />
                             <button
