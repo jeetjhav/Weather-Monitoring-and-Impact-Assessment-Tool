@@ -925,6 +925,7 @@ const PRECIP_MEDIUM_HIGH = [
   "Squall",
 ];
 const PRECIP_HIGH = ["Hail"];
+//other precipitation: clouds, fog
 
 // Score weights
 let RISK_WEIGHT_LOW = 1;
@@ -1363,7 +1364,7 @@ function routePointRead(origin, destination, speed) {
   //compute the haversine distance
   const distance = distanceKmBetween(originLat, originLon, destLat, destLon);
   if (distance) {
-    let flightHours = distance / (speedKmHr); //point for each hour traveled
+    let flightHours = distance / (speedKmHr/2); //point for each hour traveled
     const midpointAmnt = Math.max(1, Math.floor(flightHours));
     //const midpointAmnt = 3;
     //let midpointDistance = distance/midpointAmnt;
@@ -1457,6 +1458,13 @@ L.divIcon({
   iconSize: [25, 25],
   iconAnchor: [10, 10],
 });
+/**
+ * Creates an html svg that is an arrow pointed in the way of the wind Direction for flight popups
+ * @param {*} windSpeed The speed of the wind
+ * @param {*} windGust the wind gust
+ * @param {*} windDirection the direction in degrees the wind is moving in. 
+ * @returns an html object that shows an arrow pointed in the way of the wind Direction for flight popups
+ */
 const createWindArrowHTML =(windSpeed, windGust, windDirection) =>{
   //type used to dictate the color the symbol should be
   const type = (windSpeed > WIND_HIGH || windGust > GUST_HIGH) ? 'strong' :
@@ -1464,14 +1472,1094 @@ const createWindArrowHTML =(windSpeed, windGust, windDirection) =>{
                 (windSpeed > WIND_LOW || windGust > GUST_LOW) ? 'moderate':
                 'light';
   return `
-          <div style="display:inline-block; transform:rotate(${windDirection || 0}deg); width:24px; height:24px; vertical-align:middle; margin-left:4px;">
+          <div style="display:inline-block; transform:rotate(${windDirection || 0}deg); width:18px; height:18px; vertical-align:middle; margin-left:4px;filter:drop-shadow(0 0 1px black);">
             <svg class="wind-arrow-popup ${type}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
               <path d="M12 4V20M12 4L8 8M12 4L16 8"/>
             </svg>
           </div>
         `;   
 };
+/**
+ * Loads the precipitation graphic on Popups
+ * @param {*} precipitation the precipitation it wants to show up on the html
+ */
+const createPrecipitationGraphicHTML = (precipitation) =>{
+  if (!precipitation) {
+    return ''; // or return empty string
+  }
+  const type = precipitation.toLowerCase();
+  
+  if (type == "clear" || type == "none"){
+    return createSunnyPopup();
+  }
+  else if (type.includes("cloud"))  return createCloudyPopup();
+  else if (type.includes("freezing rain")) return createFreezingRainPopup();
+  else if (type.includes("heavy rain")) return createHeavyRainPopup();
+  else if (type.includes("rain")) return createRainyPopup();
+  else if (type.includes('drizzle')) return createDrizzlePopup();
+  else if (type.includes('tornado')) return createTornadoPopup()
+  else if (type.includes("fog")) return createFogPopup();
+  else if (type.includes("sleet")) return createSleetPopup();
+  else if (type.includes("snow")) return createSnowPopup();
+  else if (type.includes("thunderstorm")) return createThunderstormPopup();
+  else if (type.includes("Squall")) return createSquallPopup();
 
+
+}
+
+const createSunnyPopup =() =>{
+  return ` 
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+        <defs>
+            <linearGradient id="a" x1="149.99" y1="119.24" x2="234.01" y2="264.76" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#fbbf24"/>
+                <stop offset="0.45" stop-color="#fbbf24"/>
+                <stop offset="1" stop-color="#f59e0b"/>
+            </linearGradient>
+            <symbol id="b" viewBox="0 0 384 384">
+    =
+                <circle cx="192" cy="192" r="84" stroke="#f8af18" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
+
+      
+                <path d="M192,61.66V12m0,360V322.34M284.17,99.83l35.11-35.11M64.72,319.28l35.11-35.11m0-184.34L64.72,64.72M319.28,319.28l-35.11-35.11M61.66,192H12m360,0H322.34" fill="none" stroke="#fbbf24" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24">
+                    <animateTransform
+                        attributeName="transform"
+                        additive="sum"
+                        type="rotate"
+                        values="0 192 192; 45 192 192"
+                        dur="6s"
+                        repeatCount="indefinite"/>
+                </path>
+            </symbol>
+        </defs>
+        <use width="384" height="384" transform="translate(64 64)" xlink:href="#b"/>
+    </svg>
+  </div>`
+};
+const createRainyPopup =() =>{
+return ` 
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+        <defs>
+            <linearGradient id="a" x1="99.45" y1="30.68" x2="232.64" y2="261.37" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#f3f7fe"/>
+                <stop offset="0.45" stop-color="#f3f7fe"/>
+                <stop offset="1" stop-color="#deeafb"/>
+            </linearGradient>
+            <linearGradient id="b" x1="1381.32" y1="-1144.67" x2="1399.47" y2="-1097.39" gradientTransform="translate(-1189.41 1353.24) rotate(-9)" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#0b65ed"/>
+                <stop offset="0.45" stop-color="#0a5ad4"/>
+                <stop offset="1" stop-color="#0950bc"/>
+            </linearGradient>
+            <linearGradient id="c" x1="1436.71" y1="-1137" x2="1454.86" y2="-1089.72" gradientTransform="translate(-1189.32 1354.33) rotate(-9)" xlink:href="#b"/>
+            <linearGradient id="d" x1="1492.12" y1="-1129.34" x2="1510.27" y2="-1082.06" gradientTransform="translate(-1189.24 1355.43) rotate(-9)" xlink:href="#b"/>
+            <symbol id="e" viewBox="0 0 350 222">
+                <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#e6effc" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
+            </symbol>
+            <symbol id="f" viewBox="0 0 129 57" overflow="visible">
+                <!-- raindrop-1 -->
+                <path d="M8.5,56.5a8,8,0,0,1-8-8V8.5a8,8,0,0,1,16,0v40A8,8,0,0,1,8.5,56.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#b)" opacity="0">
+                    <animateTransform
+                        id="x1"
+                        attributeName="transform"
+                        additive="sum"
+                        type="translate"
+                        values="0 -60; 0 60"
+                        begin="0s; x1.end+.33s"
+                        dur=".67s"/>
+
+                    <animate
+                        id="y1"
+                        attributeName="opacity"
+                        values="0; 1; 0"
+                        begin="0s; y1.end+.33s"
+                        dur=".67s"
+                        keyTimes="0; .25; 1"/>
+                </path>
+
+                <!-- raindrop-2 -->
+                <path d="M64.5,56.5a8,8,0,0,1-8-8V8.5a8,8,0,0,1,16,0v40A8,8,0,0,1,64.5,56.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#c)" opacity="0">
+                    <animateTransform
+                        id="x2"
+                        attributeName="transform"
+                        additive="sum"
+                        type="translate"
+                        values="0 -60; 0 60"
+                        begin=".33s; x2.end+.33s"
+                        dur=".67s"/>
+
+                    <animate
+                        id="y2"
+                        attributeName="opacity"
+                        values="0; 1; 0"
+                        begin=".33s; y2.end+.33s"
+                        dur=".67s"
+                        keyTimes="0; .25; 1"/>
+                </path>
+
+                <!-- raindrop-3 -->
+                <path d="M120.5,56.5a8,8,0,0,1-8-8V8.5a8,8,0,0,1,16,0v40A8,8,0,0,1,120.5,56.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#d)" opacity="0">
+                    <animateTransform
+                        id="x3"
+                        attributeName="transform"
+                        additive="sum"
+                        type="translate"
+                        values="0 -60; 0 60"
+                        begin="-.33s; x3.end+.33s"
+                        dur=".67s"/>
+
+                    <animate
+                        id="y3"
+                        attributeName="opacity"
+                        values="0; 1; 0"
+                        begin="-.33s; y3.end+.33s"
+                        dur=".67s"
+                        keyTimes="0; .25; 1"/>
+                </path>
+            </symbol>
+        </defs>
+        <use width="350" height="222" transform="translate(81 145)" xlink:href="#e"/>
+        <use width="129" height="57" transform="translate(191.5 343.5)" xlink:href="#f"/>
+    </svg>
+  </div>`
+};
+const createCloudyPopup =() =>{
+return ` 
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+      <defs>
+          <linearGradient id="a" x1="99.45" y1="30.68" x2="232.64" y2="261.37" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#f3f7fe"/>
+              <stop offset="0.45" stop-color="#f3f7fe"/>
+              <stop offset="1" stop-color="#deeafb"/>
+          </linearGradient>
+          <symbol id="b" viewBox="0 0 350 222">
+              <!-- cloud -->
+              <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#e6effc" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
+          </symbol>
+      </defs>
+      <use width="350" height="222" transform="translate(81 145)" xlink:href="#b">
+          <animateTransform
+              attributeName="transform"
+              additive="sum"
+              type="translate"
+              values="-18 0; 18 0; -18 0"
+              dur="6s"
+              repeatCount="indefinite"/>
+      </use>
+    </svg>
+  </div>`
+};
+const createDrizzlePopup =()=>{
+  return ` 
+    <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+      <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+          <defs>
+              <linearGradient id="a" x1="99.45" y1="30.68" x2="232.64" y2="261.37" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#f3f7fe"/>
+                  <stop offset="0.45" stop-color="#f3f7fe"/>
+                  <stop offset="1" stop-color="#deeafb"/>
+              </linearGradient>
+              <linearGradient id="b" x1="1314.78" y1="-739.91" x2="1324.24" y2="-715.27" gradientTransform="translate(-989.44 1287.05) rotate(-9)" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#0b65ed"/>
+                  <stop offset="0.45" stop-color="#0a5ad4"/>
+                  <stop offset="1" stop-color="#0950bc"/>
+              </linearGradient>
+              <linearGradient id="c" x1="1370.09" y1="-731.15" x2="1379.55" y2="-706.51" xlink:href="#b"/>
+              <linearGradient id="d" x1="1425.4" y1="-722.39" x2="1434.86" y2="-697.75" xlink:href="#b"/>
+              <symbol id="e" viewBox="0 0 350 222">
+                  <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#e6effc" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
+              </symbol>
+          </defs>
+
+          <!-- cloud -->
+          <use width="350" height="222" transform="translate(81 145)" xlink:href="#e"/>
+
+          <!-- raindrop-1 -->
+          <path d="M200,376a8,8,0,0,1-8-8V356a8,8,0,0,1,16,0v12A8,8,0,0,1,200,376Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#b)" opacity="0">
+              <animateTransform
+                  id="x1"
+                  attributeName="transform"
+                  additive="sum"
+                  type="translate"
+                  values="0 -32; 0 -32; 0 120;"
+                  begin="0s; x1.end+1s"
+                  dur="1s"
+                  keyTimes="0; .25; 1"/>
+
+              <animate
+                  id="y1"
+                  attributeName="opacity"
+                  values="0; 1; 0"
+                  begin="0s; y1.end+1s"
+                  dur="1s"
+                  keyTimes="0; .25; 1"/>
+          </path>
+
+          <!-- raindrop-2 -->
+          <path d="M256,376a8,8,0,0,1-8-8V356a8,8,0,0,1,16,0v12A8,8,0,0,1,256,376Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#c)" opacity="0">
+              <animateTransform
+                  id="x2"
+                  attributeName="transform"
+                  additive="sum"
+                  type="translate"
+                  values="0 -32; 0 -32; 0 120;"
+                  begin="1.34s; x2.end+1s"
+                  dur="1s"
+                  keyTimes="0; .25; 1"/>
+
+              <animate
+                  id="y2"
+                  attributeName="opacity"
+                  values="0; 1; 0"
+                  begin="1.34s; y2.end+1s"
+                  dur="1s"
+                  keyTimes="0; .25; 1"/>
+          </path>
+
+          <!-- raindrop-3 -->
+          <path d="M312,376a8,8,0,0,1-8-8V356a8,8,0,0,1,16,0v12A8,8,0,0,1,312,376Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#d)" opacity="0">
+              <animateTransform
+                  id="x3"
+                  attributeName="transform"
+                  additive="sum"
+                  type="translate"
+                  values="0 -32; 0 -32; 0 120;"
+                  begin=".67s; x3.end+1s"
+                  dur="1s"
+                  keyTimes="0; .25; 1"/>
+
+              <animate
+                  id="y3"
+                  attributeName="opacity"
+                  values="0; 1; 0"
+                  begin=".67s; y3.end+1s"
+                  dur="1s"
+                  keyTimes="0; .25; 1"/>
+          </path>
+      </svg>
+    </div>;`
+};
+const createHeavyRainPopup =() =>{
+  return `
+    <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+        <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+        <defs>
+            <linearGradient id="a" x1="52.74" y1="9.62" x2="133.36" y2="149.27" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#9ca3af"/>
+                <stop offset="0.45" stop-color="#9ca3af"/>
+                <stop offset="1" stop-color="#6b7280"/>
+            </linearGradient>
+            <linearGradient id="b" x1="99.45" y1="30.68" x2="232.64" y2="261.37" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#6b7280"/>
+                <stop offset="0.45" stop-color="#6b7280"/>
+                <stop offset="1" stop-color="#4b5563"/>
+            </linearGradient>
+            <linearGradient id="c" x1="1381.32" y1="-1144.67" x2="1399.47" y2="-1097.39" gradientTransform="translate(-1189.41 1353.24) rotate(-9)" gradientUnits="userSpaceOnUse">
+                <stop offset="0" stop-color="#0b65ed"/>
+                <stop offset="0.45" stop-color="#0a5ad4"/>
+                <stop offset="1" stop-color="#0950bc"/>
+            </linearGradient>
+            <linearGradient id="d" x1="1436.71" y1="-1137" x2="1454.86" y2="-1089.72" gradientTransform="translate(-1189.32 1354.33) rotate(-9)" xlink:href="#c"/>
+            <linearGradient id="e" x1="1492.12" y1="-1129.34" x2="1510.27" y2="-1082.06" gradientTransform="translate(-1189.24 1355.43) rotate(-9)" xlink:href="#c"/>
+            <symbol id="g" viewBox="0 0 200.26 126.12">
+                <path d="M.5,93.18a32.44,32.44,0,0,0,32.44,32.44H162.69v-.12c.77,0,1.53.12,2.31.12a34.75,34.75,0,0,0,6.49-68.89A32.38,32.38,0,0,0,123,23.62,48.58,48.58,0,0,0,34.4,60.81c-.49,0-1-.07-1.46-.07A32.44,32.44,0,0,0,.5,93.18Z" stroke="#848b98" stroke-miterlimit="10" fill="url(#a)"/>
+            </symbol>
+            <symbol id="h" viewBox="0 0 350 222">
+                <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#5b6472" stroke-miterlimit="10" stroke-width="6" fill="url(#b)"/>
+            </symbol>
+            <symbol id="f" viewBox="0 0 398 222" overflow="visible">
+                <!-- dark-cloud -->
+                <use width="200.26" height="126.12" transform="translate(198 27)" xlink:href="#g">
+                    <animateTransform
+                        attributeName="transform"
+                        additive="sum"
+                        type="translate"
+                        values="-9 0; 9 0; -9 0"
+                        dur="6s"
+                        repeatCount="indefinite"/>
+                </use>
+
+                <!-- black-cloud -->
+                <use width="350" height="222" xlink:href="#h">
+                    <animateTransform
+                        attributeName="transform"
+                        additive="sum"
+                        type="translate"
+                        values="-18 0; 18 0; -18 0"
+                        dur="6s"
+                        repeatCount="indefinite"/>
+                </use>
+            </symbol>
+            <symbol id="i" viewBox="0 0 129 57" overflow="visible">
+                <!-- raindrop-1 -->
+                <path d="M8.5,56.5a8,8,0,0,1-8-8V8.5a8,8,0,0,1,16,0v40A8,8,0,0,1,8.5,56.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#c)" opacity="0">
+                    <animateTransform
+                        id="x1"
+                        attributeName="transform"
+                        additive="sum"
+                        type="translate"
+                        values="0 -60; 0 60"
+                        begin="0s; x1.end+.33s"
+                        dur=".67s"/>
+
+                    <animate
+                        id="y1"
+                        attributeName="opacity"
+                        values="0; 1; 0"
+                        begin="0s; y1.end+.33s"
+                        dur=".67s"
+                        keyTimes="0; .25; 1"/>
+                </path>
+
+                <!-- raindrop-2 -->
+                <path d="M64.5,56.5a8,8,0,0,1-8-8V8.5a8,8,0,0,1,16,0v40A8,8,0,0,1,64.5,56.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#d)" opacity="0">
+                    <animateTransform
+                        id="x2"
+                        attributeName="transform"
+                        additive="sum"
+                        type="translate"
+                        values="0 -60; 0 60"
+                        begin=".33s; x2.end+.33s"
+                        dur=".67s"/>
+
+                    <animate
+                        id="y2"
+                        attributeName="opacity"
+                        values="0; 1; 0"
+                        begin=".33s; y2.end+.33s"
+                        dur=".67s"
+                        keyTimes="0; .25; 1"/>
+                </path>
+
+                <!-- raindrop-3 -->
+                <path d="M120.5,56.5a8,8,0,0,1-8-8V8.5a8,8,0,0,1,16,0v40A8,8,0,0,1,120.5,56.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#e)" opacity="0">
+                    <animateTransform
+                        id="x3"
+                        attributeName="transform"
+                        additive="sum"
+                        type="translate"
+                        values="0 -60; 0 60"
+                        begin="-.33s; x3.end+.33s"
+                        dur=".67s"/>
+
+                    <animate
+                        id="y3"
+                        attributeName="opacity"
+                        values="0; 1; 0"
+                        begin="-.33s; y3.end+.33s"
+                        dur=".67s"
+                        keyTimes="0; .25; 1"/>
+                </path>
+            </symbol>
+        </defs>
+        <use width="398" height="222" transform="translate(68.84 145)" xlink:href="#f"/>
+        <use width="129" height="57" transform="translate(191.5 343.5)" xlink:href="#i"/>
+    </svg>
+    </div>`
+};
+const createFogPopup =() =>{
+  return ` 
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+  <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+      <defs>
+          <linearGradient id="a" x1="99.45" y1="30.68" x2="232.64" y2="261.37" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#f3f7fe"/>
+              <stop offset="0.45" stop-color="#f3f7fe"/>
+              <stop offset="1" stop-color="#deeafb"/>
+          </linearGradient>
+          <linearGradient id="b" x1="96" y1="-2.35" x2="168" y2="122.35" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#d4d7dd"/>
+              <stop offset="0.45" stop-color="#d4d7dd"/>
+              <stop offset="1" stop-color="#bec1c6"/>
+          </linearGradient>
+          <linearGradient id="c" y1="-50.35" x2="168" y2="74.35" xlink:href="#b"/>
+          <symbol id="d" viewBox="0 0 350 222">
+              <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#e6effc" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
+          </symbol>
+          <symbol id="e" viewBox="0 0 264 72" overflow="visible">
+              <line x1="12" y1="60" x2="252" y2="60" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24" stroke="url(#b)">
+                  <animateTransform
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="-24 0; 24 0; -24 0"
+                      dur="6s"
+                      repeatCount="indefinite"/>
+              </line>
+              <line x1="12" y1="12" x2="252" y2="12" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24" stroke="url(#c)">
+                  <animateTransform
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="24 0; -24 0; 24 0"
+                      dur="6s"
+                      repeatCount="indefinite"/>
+              </line>
+          </symbol>
+      </defs>
+      <use width="350" height="222" transform="translate(81 145)" xlink:href="#d"/>
+      <use width="264" height="72" transform="translate(124 402)" xlink:href="#e"/>
+  </svg>
+  </div>`
+};
+const createSleetPopup =() =>{
+  return ` 
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+      <defs>
+          <linearGradient id="a" x1="99.45" y1="30.68" x2="232.64" y2="261.37" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#f3f7fe"/>
+              <stop offset="0.45" stop-color="#f3f7fe"/>
+              <stop offset="1" stop-color="#deeafb"/>
+          </linearGradient>
+          <linearGradient id="b" x1="1399.27" y1="-1137.35" x2="1408.73" y2="-1112.71" gradientTransform="translate(-1188.61 1355.32) rotate(-9)" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#0b65ed"/>
+              <stop offset="0.45" stop-color="#0a5ad4"/>
+              <stop offset="1" stop-color="#0950bc"/>
+          </linearGradient>
+          <linearGradient id="c" x1="1454.58" y1="-1128.59" x2="1464.04" y2="-1103.95" xlink:href="#b"/>
+          <linearGradient id="d" x1="1509.89" y1="-1119.83" x2="1519.35" y2="-1095.19" xlink:href="#b"/>
+          <linearGradient id="e" x1="11.38" y1="5.93" x2="32.82" y2="43.07" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#86c3db"/>
+              <stop offset="0.45" stop-color="#86c3db"/>
+              <stop offset="1" stop-color="#5eafcf"/>
+          </linearGradient>
+          <linearGradient id="f" x1="67.38" y1="5.93" x2="88.82" y2="43.07" xlink:href="#e"/>
+          <linearGradient id="g" x1="123.38" y1="5.93" x2="144.82" y2="43.07" xlink:href="#e"/>
+          <symbol id="h" viewBox="0 0 350 222">
+              <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#e6effc" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
+          </symbol>
+          <symbol id="j" viewBox="0 0 156.2 49" overflow="visible">
+              <!-- snowflake-1 -->
+              <g>
+                  <path d="M41.67,31l-5.78-3.3a13.74,13.74,0,0,0,0-6.47L41.67,18a4,4,0,0,0,1.49-5.46A4.08,4.08,0,0,0,37.62,11l-5.79,3.3a13.61,13.61,0,0,0-2.64-2,13.84,13.84,0,0,0-3-1.28V4.5a4.05,4.05,0,0,0-8.1,0v6.6a14.25,14.25,0,0,0-5.69,3.23L6.58,11A4.08,4.08,0,0,0,1,12.5,4,4,0,0,0,2.53,18l5.78,3.3a13.74,13.74,0,0,0,0,6.47L2.53,31A4,4,0,0,0,1,36.5a4.08,4.08,0,0,0,3.52,2,4,4,0,0,0,2-.54l5.79-3.3a13.61,13.61,0,0,0,2.64,2,13.8,13.8,0,0,0,3,1.27V44.5a4.05,4.05,0,0,0,8.1,0V37.89a14.22,14.22,0,0,0,5.68-3.23L37.62,38a4,4,0,0,0,2,.54,4.08,4.08,0,0,0,3.52-2A4,4,0,0,0,41.67,31ZM19.06,29.7a6,6,0,0,1-2.22-8.2,6.1,6.1,0,0,1,5.27-3,6.16,6.16,0,0,1,3,.8,6,6,0,0,1,2.22,8.2A6.12,6.12,0,0,1,19.06,29.7Z" stroke="#86c3db" stroke-miterlimit="10" fill="url(#e)" opacity="0">
+                      <animateTransform
+                          attributeName="transform"
+                          additive="sum"
+                          type="rotate"
+                          values="0 24 24; 360 24 24"
+                          dur="6s"
+                          repeatCount="indefinite"/>
+
+                      <animate
+                          id="t1"
+                          attributeName="opacity"
+                          values="0; 1; 1; 0"
+                          begin="0s; t1.end+1s"
+                          dur="2s"
+                          keyTimes="0; .17; .83; 1"/>
+                  </path>
+
+                  <animateTransform
+                      id="s1"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -36; 0 92;"
+                      begin="0s; s1.end+1s"
+                      dur="2s"/>
+              </g>
+
+              <!-- snowflake-2 -->
+              <g>
+                  <path d="M97.67,31l-5.78-3.3a13.74,13.74,0,0,0,0-6.47L97.67,18a4,4,0,0,0,1.49-5.46A4.08,4.08,0,0,0,93.62,11l-5.79,3.3a13.61,13.61,0,0,0-2.64-2,13.84,13.84,0,0,0-3-1.28V4.5a4.05,4.05,0,0,0-8.1,0v6.6a14.25,14.25,0,0,0-5.69,3.23L62.58,11A4.08,4.08,0,0,0,57,12.5,4,4,0,0,0,58.53,18l5.78,3.3a13.74,13.74,0,0,0,0,6.47L58.53,31A4,4,0,0,0,57,36.5a4.08,4.08,0,0,0,3.52,2,4,4,0,0,0,2-.54l5.79-3.3a13.61,13.61,0,0,0,2.64,2,13.8,13.8,0,0,0,3,1.27V44.5a4.05,4.05,0,0,0,8.1,0V37.89a14.22,14.22,0,0,0,5.68-3.23L93.62,38a4,4,0,0,0,2,.54,4.08,4.08,0,0,0,3.52-2A4,4,0,0,0,97.67,31ZM75.06,29.7a6,6,0,0,1-2.22-8.2,6.1,6.1,0,0,1,5.27-3,6.16,6.16,0,0,1,3,.8,6,6,0,0,1,2.22,8.2A6.12,6.12,0,0,1,75.06,29.7Z" stroke="#86c3db" stroke-miterlimit="10" fill="url(#f)" opacity="0">
+                      <animateTransform
+                          attributeName="transform"
+                          additive="sum"
+                          type="rotate"
+                          values="0 80 24; 360 80 24"
+                          dur="6s"
+                          repeatCount="indefinite"/>
+
+                      <animate
+                          id="t2"
+                          attributeName="opacity"
+                          values="0; 1; 1; 0"
+                          begin="-.83s; t2.end+1s"
+                          dur="2s"
+                          keyTimes="0; .17; .83; 1"/>
+                  </path>
+
+                  <animateTransform
+                      id="s2"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -36; 0 92;"
+                      begin="-.83s; s2.end+1s"
+                      dur="2s"/>
+              </g>
+
+              <!-- snowflake-3 -->
+              <g>
+                  <path d="M153.67,31l-5.78-3.3a13.74,13.74,0,0,0,0-6.47L153.67,18a4,4,0,0,0,1.49-5.46A4.08,4.08,0,0,0,149.62,11l-5.79,3.3a13.61,13.61,0,0,0-2.64-2,13.84,13.84,0,0,0-3-1.28V4.5a4.05,4.05,0,0,0-8.1,0v6.6a14.25,14.25,0,0,0-5.69,3.23L118.58,11A4.08,4.08,0,0,0,113,12.5,4,4,0,0,0,114.53,18l5.78,3.3a13.74,13.74,0,0,0,0,6.47L114.53,31A4,4,0,0,0,113,36.5a4.08,4.08,0,0,0,3.52,2,4,4,0,0,0,2-.54l5.79-3.3a13.61,13.61,0,0,0,2.64,2,13.8,13.8,0,0,0,3,1.27V44.5a4.05,4.05,0,0,0,8.1,0V37.89a14.22,14.22,0,0,0,5.68-3.23l5.79,3.3a4,4,0,0,0,2,.54,4.08,4.08,0,0,0,3.52-2A4,4,0,0,0,153.67,31ZM131.06,29.7a6,6,0,0,1-2.22-8.2,6.1,6.1,0,0,1,5.27-3,6.16,6.16,0,0,1,3,.8,6,6,0,0,1,2.22,8.2A6.12,6.12,0,0,1,131.06,29.7Z" stroke="#86c3db" stroke-miterlimit="10" fill="url(#g)" opacity="0">
+                      <animateTransform
+                          attributeName="transform"
+                          additive="sum"
+                          type="rotate"
+                          values="0 136 24; 360 136 24"
+                          dur="6s"
+                          repeatCount="indefinite"/>
+
+                      <animate
+                          id="t3"
+                          attributeName="opacity"
+                          values="0; 1; 1; 0"
+                          begin=".83s; t3.end+1s"
+                          dur="2s"
+                          keyTimes="0; .17; .83; 1"/>
+                  </path>
+
+                  <animateTransform
+                      id="s3"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -36; 0 92;"
+                      begin=".83s; s3.end+1s"
+                      dur="2s"/>
+              </g>
+          </symbol>
+          <symbol id="i" viewBox="0 0 156.2 49" overflow="visible">
+              <use width="156.2" height="49" xlink:href="#j"/>
+
+              <!-- raindrop-1 -->
+              <path d="M22.1,38.5a8,8,0,0,1-8-8v-12a8,8,0,0,1,16,0v12A8,8,0,0,1,22.1,38.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#b)" opacity="0">
+                  <animateTransform
+                      id="x1"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -32; 0 -32; 0 120;"
+                      begin="0s; x1.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+
+                  <animate
+                      id="y1"
+                      attributeName="opacity"
+                      values="0; 1; 0"
+                      begin="0s; y1.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+              </path>
+
+              <!-- raindrop-2 -->
+              <path d="M78.1,38.5a8,8,0,0,1-8-8v-12a8,8,0,0,1,16,0v12A8,8,0,0,1,78.1,38.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#c)" opacity="0">
+                  <animateTransform
+                      id="x2"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -32; 0 -32; 0 120;"
+                      begin="1.34s; x2.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+
+                  <animate
+                      id="y2"
+                      attributeName="opacity"
+                      values="0; 1; 0"
+                      begin="1.34s; y2.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+              </path>
+
+              <!-- raindrop-3 -->
+              <path d="M134.1,38.5a8,8,0,0,1-8-8v-12a8,8,0,0,1,16,0v12A8,8,0,0,1,134.1,38.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#d)" opacity="0">
+                  <animateTransform
+                      id="x3"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -32; 0 -32; 0 120;"
+                      begin=".67s; x3.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+
+                  <animate
+                      id="y3"
+                      attributeName="opacity"
+                      values="0; 1; 0"
+                      begin=".67s; y3.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+              </path>
+          </symbol>
+      </defs>
+      <use width="350" height="222" transform="translate(81 145)" xlink:href="#h"/>
+      <use width="156.2" height="49" transform="translate(177.9 337.5)" xlink:href="#i"/>
+  </svg>
+  </div>`
+};
+const createSnowPopup =() =>{
+return ` 
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+    <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+      <defs>
+          <linearGradient id="a" x1="99.45" y1="30.68" x2="232.64" y2="261.37" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#f3f7fe"/>
+              <stop offset="0.45" stop-color="#f3f7fe"/>
+              <stop offset="1" stop-color="#deeafb"/>
+          </linearGradient>
+          <linearGradient id="b" x1="1399.27" y1="-1137.35" x2="1408.73" y2="-1112.71" gradientTransform="translate(-1188.61 1355.32) rotate(-9)" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#0b65ed"/>
+              <stop offset="0.45" stop-color="#0a5ad4"/>
+              <stop offset="1" stop-color="#0950bc"/>
+          </linearGradient>
+          <linearGradient id="c" x1="1454.58" y1="-1128.59" x2="1464.04" y2="-1103.95" xlink:href="#b"/>
+          <linearGradient id="d" x1="1509.89" y1="-1119.83" x2="1519.35" y2="-1095.19" xlink:href="#b"/>
+          <linearGradient id="e" x1="11.38" y1="5.93" x2="32.82" y2="43.07" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="#86c3db"/>
+              <stop offset="0.45" stop-color="#86c3db"/>
+              <stop offset="1" stop-color="#5eafcf"/>
+          </linearGradient>
+          <linearGradient id="f" x1="67.38" y1="5.93" x2="88.82" y2="43.07" xlink:href="#e"/>
+          <linearGradient id="g" x1="123.38" y1="5.93" x2="144.82" y2="43.07" xlink:href="#e"/>
+          <symbol id="h" viewBox="0 0 350 222">
+              <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#e6effc" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
+          </symbol>
+          <symbol id="j" viewBox="0 0 156.2 49" overflow="visible">
+              <!-- snowflake-1 -->
+              <g>
+                  <path d="M41.67,31l-5.78-3.3a13.74,13.74,0,0,0,0-6.47L41.67,18a4,4,0,0,0,1.49-5.46A4.08,4.08,0,0,0,37.62,11l-5.79,3.3a13.61,13.61,0,0,0-2.64-2,13.84,13.84,0,0,0-3-1.28V4.5a4.05,4.05,0,0,0-8.1,0v6.6a14.25,14.25,0,0,0-5.69,3.23L6.58,11A4.08,4.08,0,0,0,1,12.5,4,4,0,0,0,2.53,18l5.78,3.3a13.74,13.74,0,0,0,0,6.47L2.53,31A4,4,0,0,0,1,36.5a4.08,4.08,0,0,0,3.52,2,4,4,0,0,0,2-.54l5.79-3.3a13.61,13.61,0,0,0,2.64,2,13.8,13.8,0,0,0,3,1.27V44.5a4.05,4.05,0,0,0,8.1,0V37.89a14.22,14.22,0,0,0,5.68-3.23L37.62,38a4,4,0,0,0,2,.54,4.08,4.08,0,0,0,3.52-2A4,4,0,0,0,41.67,31ZM19.06,29.7a6,6,0,0,1-2.22-8.2,6.1,6.1,0,0,1,5.27-3,6.16,6.16,0,0,1,3,.8,6,6,0,0,1,2.22,8.2A6.12,6.12,0,0,1,19.06,29.7Z" stroke="#86c3db" stroke-miterlimit="10" fill="url(#e)" opacity="0">
+                      <animateTransform
+                          attributeName="transform"
+                          additive="sum"
+                          type="rotate"
+                          values="0 24 24; 360 24 24"
+                          dur="6s"
+                          repeatCount="indefinite"/>
+
+                      <animate
+                          id="t1"
+                          attributeName="opacity"
+                          values="0; 1; 1; 0"
+                          begin="0s; t1.end+1s"
+                          dur="2s"
+                          keyTimes="0; .17; .83; 1"/>
+                  </path>
+
+                  <animateTransform
+                      id="s1"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -36; 0 92;"
+                      begin="0s; s1.end+1s"
+                      dur="2s"/>
+              </g>
+
+              <!-- snowflake-2 -->
+              <g>
+                  <path d="M97.67,31l-5.78-3.3a13.74,13.74,0,0,0,0-6.47L97.67,18a4,4,0,0,0,1.49-5.46A4.08,4.08,0,0,0,93.62,11l-5.79,3.3a13.61,13.61,0,0,0-2.64-2,13.84,13.84,0,0,0-3-1.28V4.5a4.05,4.05,0,0,0-8.1,0v6.6a14.25,14.25,0,0,0-5.69,3.23L62.58,11A4.08,4.08,0,0,0,57,12.5,4,4,0,0,0,58.53,18l5.78,3.3a13.74,13.74,0,0,0,0,6.47L58.53,31A4,4,0,0,0,57,36.5a4.08,4.08,0,0,0,3.52,2,4,4,0,0,0,2-.54l5.79-3.3a13.61,13.61,0,0,0,2.64,2,13.8,13.8,0,0,0,3,1.27V44.5a4.05,4.05,0,0,0,8.1,0V37.89a14.22,14.22,0,0,0,5.68-3.23L93.62,38a4,4,0,0,0,2,.54,4.08,4.08,0,0,0,3.52-2A4,4,0,0,0,97.67,31ZM75.06,29.7a6,6,0,0,1-2.22-8.2,6.1,6.1,0,0,1,5.27-3,6.16,6.16,0,0,1,3,.8,6,6,0,0,1,2.22,8.2A6.12,6.12,0,0,1,75.06,29.7Z" stroke="#86c3db" stroke-miterlimit="10" fill="url(#f)" opacity="0">
+                      <animateTransform
+                          attributeName="transform"
+                          additive="sum"
+                          type="rotate"
+                          values="0 80 24; 360 80 24"
+                          dur="6s"
+                          repeatCount="indefinite"/>
+
+                      <animate
+                          id="t2"
+                          attributeName="opacity"
+                          values="0; 1; 1; 0"
+                          begin="-.83s; t2.end+1s"
+                          dur="2s"
+                          keyTimes="0; .17; .83; 1"/>
+                  </path>
+
+                  <animateTransform
+                      id="s2"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -36; 0 92;"
+                      begin="-.83s; s2.end+1s"
+                      dur="2s"/>
+              </g>
+
+              <!-- snowflake-3 -->
+              <g>
+                  <path d="M153.67,31l-5.78-3.3a13.74,13.74,0,0,0,0-6.47L153.67,18a4,4,0,0,0,1.49-5.46A4.08,4.08,0,0,0,149.62,11l-5.79,3.3a13.61,13.61,0,0,0-2.64-2,13.84,13.84,0,0,0-3-1.28V4.5a4.05,4.05,0,0,0-8.1,0v6.6a14.25,14.25,0,0,0-5.69,3.23L118.58,11A4.08,4.08,0,0,0,113,12.5,4,4,0,0,0,114.53,18l5.78,3.3a13.74,13.74,0,0,0,0,6.47L114.53,31A4,4,0,0,0,113,36.5a4.08,4.08,0,0,0,3.52,2,4,4,0,0,0,2-.54l5.79-3.3a13.61,13.61,0,0,0,2.64,2,13.8,13.8,0,0,0,3,1.27V44.5a4.05,4.05,0,0,0,8.1,0V37.89a14.22,14.22,0,0,0,5.68-3.23l5.79,3.3a4,4,0,0,0,2,.54,4.08,4.08,0,0,0,3.52-2A4,4,0,0,0,153.67,31ZM131.06,29.7a6,6,0,0,1-2.22-8.2,6.1,6.1,0,0,1,5.27-3,6.16,6.16,0,0,1,3,.8,6,6,0,0,1,2.22,8.2A6.12,6.12,0,0,1,131.06,29.7Z" stroke="#86c3db" stroke-miterlimit="10" fill="url(#g)" opacity="0">
+                      <animateTransform
+                          attributeName="transform"
+                          additive="sum"
+                          type="rotate"
+                          values="0 136 24; 360 136 24"
+                          dur="6s"
+                          repeatCount="indefinite"/>
+
+                      <animate
+                          id="t3"
+                          attributeName="opacity"
+                          values="0; 1; 1; 0"
+                          begin=".83s; t3.end+1s"
+                          dur="2s"
+                          keyTimes="0; .17; .83; 1"/>
+                  </path>
+
+                  <animateTransform
+                      id="s3"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -36; 0 92;"
+                      begin=".83s; s3.end+1s"
+                      dur="2s"/>
+              </g>
+          </symbol>
+          <symbol id="i" viewBox="0 0 156.2 49" overflow="visible">
+              <use width="156.2" height="49" xlink:href="#j"/>
+
+              <!-- raindrop-1 -->
+              <path d="M22.1,38.5a8,8,0,0,1-8-8v-12a8,8,0,0,1,16,0v12A8,8,0,0,1,22.1,38.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#b)" opacity="0">
+                  <animateTransform
+                      id="x1"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -32; 0 -32; 0 120;"
+                      begin="0s; x1.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+
+                  <animate
+                      id="y1"
+                      attributeName="opacity"
+                      values="0; 1; 0"
+                      begin="0s; y1.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+              </path>
+
+              <!-- raindrop-2 -->
+              <path d="M78.1,38.5a8,8,0,0,1-8-8v-12a8,8,0,0,1,16,0v12A8,8,0,0,1,78.1,38.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#c)" opacity="0">
+                  <animateTransform
+                      id="x2"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -32; 0 -32; 0 120;"
+                      begin="1.34s; x2.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+
+                  <animate
+                      id="y2"
+                      attributeName="opacity"
+                      values="0; 1; 0"
+                      begin="1.34s; y2.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+              </path>
+
+              <!-- raindrop-3 -->
+              <path d="M134.1,38.5a8,8,0,0,1-8-8v-12a8,8,0,0,1,16,0v12A8,8,0,0,1,134.1,38.5Z" stroke="#0a5ad4" stroke-miterlimit="10" fill="url(#d)" opacity="0">
+                  <animateTransform
+                      id="x3"
+                      attributeName="transform"
+                      additive="sum"
+                      type="translate"
+                      values="0 -32; 0 -32; 0 120;"
+                      begin=".67s; x3.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+
+                  <animate
+                      id="y3"
+                      attributeName="opacity"
+                      values="0; 1; 0"
+                      begin=".67s; y3.end+1s"
+                      dur="1s"
+                      keyTimes="0; .25; 1"/>
+              </path>
+          </symbol>
+      </defs>
+      <use width="350" height="222" transform="translate(81 145)" xlink:href="#h"/>
+      <use width="156.2" height="49" transform="translate(177.9 337.5)" xlink:href="#i"/>
+  </svg>
+  </div>`
+};
+const createFreezingRainPopup =() =>{
+  return ` 
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+  <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+    <defs>
+        <linearGradient id="a" x1="14.85" y1="42.34" x2="124.18" y2="231.72" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#3392d6"/>
+            <stop offset="0.45" stop-color="#3392d6"/>
+            <stop offset="1" stop-color="#2477b2"/>
+        </linearGradient>
+        <linearGradient id="b" x1="-7.17" y1="36.31" x2="116.44" y2="250.4" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#515a69" stop-opacity="0.05"/>
+            <stop offset="0.45" stop-color="#6b7280" stop-opacity="0.05"/>
+            <stop offset="1" stop-color="#384354" stop-opacity="0.1"/>
+        </linearGradient>
+        <linearGradient id="c" x1="-8.67" y1="33.71" x2="117.94" y2="253" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#d4d7dd"/>
+            <stop offset="0.45" stop-color="#d4d7dd"/>
+            <stop offset="1" stop-color="#bec1c6"/>
+        </linearGradient>
+        <clipPath id="d">
+            <path d="M333.92,392c-30.93,0-56-25.45-56-56.84a57,57,0,0,1,24-46.6V152.46a32.23,32.23,0,0,1,32-32.47H167.4V392Zm4-192h28m-28-32h28m-28,64h28" fill="none"/>
+        </clipPath>
+        <symbol id="e" viewBox="0 0 164 245.57">
+            <path d="M82,3.57c-48.7,72-80,117-80,160.75s35.79,79.25,80,79.25,80-35.47,80-79.25S130.7,75.54,82,3.57Z" stroke="#2885c7" stroke-miterlimit="10" stroke-width="4" fill="url(#a)"/>
+        </symbol>
+        <symbol id="g" viewBox="0 0 72 168">
+            <circle cx="36" cy="132" r="36" fill="#ef4444"/>
+            <path d="M36,12V132" fill="none" stroke="#ef4444" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24">
+                <animateTransform
+                    attributeName="transform"
+                    type="translate"
+                    values="0 0; 0 18; 0 0"
+                    dur="1s"
+                    calcMode="spline"
+                    keySplines=".42, 0, .58, 1; .42, 0, .58, 1"
+                    repeatCount="indefinite"/>
+            </path>
+        </symbol>
+        <symbol id="h" viewBox="0 0 118 278">
+            <path d="M115,218.16C115,249.55,89.93,275,59,275S3,249.55,3,218.16a57,57,0,0,1,24-46.6V35.48a32,32,0,1,1,64,0V171.56A57,57,0,0,1,115,218.16ZM63,83H91M63,51H91M63,115H91" stroke-linecap="round" stroke-linejoin="round" stroke-width="6" fill="url(#b)" stroke="url(#c)"/>
+        </symbol>
+        <symbol id="f" viewBox="0 0 118 278">
+            <use width="72" height="168" transform="translate(23 87)" xlink:href="#g"/>
+            <use width="118" height="278" xlink:href="#h"/>
+        </symbol>
+    </defs>
+    <g clip-path="url(#d)">
+        <use width="164" height="245.57" transform="translate(173.93 133.01)" xlink:href="#e"/>
+    </g>
+    <use width="118" height="278" transform="translate(275 117)" xlink:href="#f"/>
+</svg>
+  </div>`
+};
+const createThunderstormPopup=()=>{
+  return `
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+  <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+    <defs>
+        <linearGradient id="a" x1="52.74" y1="9.62" x2="133.36" y2="149.27" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#9ca3af"/>
+            <stop offset="0.45" stop-color="#9ca3af"/>
+            <stop offset="1" stop-color="#6b7280"/>
+        </linearGradient>
+        <linearGradient id="b" x1="99.45" y1="30.68" x2="232.64" y2="261.37" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#6b7280"/>
+            <stop offset="0.45" stop-color="#6b7280"/>
+            <stop offset="1" stop-color="#4b5563"/>
+        </linearGradient>
+        <linearGradient id="c" x1="8.67" y1="17.07" x2="80.88" y2="142.14" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#f7b23b"/>
+            <stop offset="0.45" stop-color="#f7b23b"/>
+            <stop offset="1" stop-color="#f59e0b"/>
+        </linearGradient>
+        <symbol id="e" viewBox="0 0 200.26 126.12">
+            <path d="M.5,93.18a32.44,32.44,0,0,0,32.44,32.44H162.69v-.12c.77,0,1.53.12,2.31.12a34.75,34.75,0,0,0,6.49-68.89A32.38,32.38,0,0,0,123,23.62,48.58,48.58,0,0,0,34.4,60.81c-.49,0-1-.07-1.46-.07A32.44,32.44,0,0,0,.5,93.18Z" stroke="#848b98" stroke-miterlimit="10" fill="url(#a)"/>
+        </symbol>
+        <symbol id="f" viewBox="0 0 350 222">
+            <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#5b6472" stroke-miterlimit="10" stroke-width="6" fill="url(#b)"/>
+        </symbol>
+        <symbol id="d" viewBox="0 0 398 222" overflow="visible">
+            <!-- dark-cloud -->
+            <use width="200.26" height="126.12" transform="translate(198 27)" xlink:href="#e">
+                <animateTransform
+                    attributeName="transform"
+                    additive="sum"
+                    type="translate"
+                    values="-9 0; 9 0; -9 0"
+                    dur="6s"
+                    repeatCount="indefinite"/>
+            </use>
+
+            <!-- black-cloud -->
+            <use width="350" height="222" xlink:href="#f">
+                <animateTransform
+                    attributeName="transform"
+                    additive="sum"
+                    type="translate"
+                    values="-18 0; 18 0; -18 0"
+                    dur="6s"
+                    repeatCount="indefinite"/>
+            </use>
+        </symbol>
+        <symbol id="g" viewBox="0 0 102.66 186.75">
+            <!-- lightning-bolt -->
+            <polygon points="34.77 2 2.77 98 34.77 98 18.77 178 98.78 66 50.77 66 82.78 2 34.77 2" stroke="#f6a823" stroke-miterlimit="10" stroke-width="4" fill="url(#c)">
+                <animate
+                    id="x1"
+                    attributeName="opacity"
+                    values="1; 1; 0; 1; 0; 1; 0; 1"
+                    begin="0s; x1.end+.67s"
+                    dur="1.33s"
+                    keyTimes="0; .38; .5; .63; .75; .86; .94; 1"/>
+            </polygon>
+        </symbol>
+    </defs>
+    <use width="398" height="222" transform="translate(68.84 145)" xlink:href="#d"/>
+    <use width="102.66" height="186.74" transform="translate(205.23 291)" xlink:href="#g"/>
+</svg>
+  </div>`
+};
+const createTornadoPopup =()=>{
+  return `
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+  <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+    <defs>
+        <linearGradient id="a" x1="220" y1="97.65" x2="292" y2="222.35" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#d4d7dd"/>
+            <stop offset="0.45" stop-color="#d4d7dd"/>
+            <stop offset="1" stop-color="#bec1c6"/>
+        </linearGradient>
+        <linearGradient id="b" x1="224" y1="152.57" x2="288" y2="263.43" xlink:href="#a"/>
+        <linearGradient id="c" x1="229" y1="209.23" x2="283" y2="302.77" xlink:href="#a"/>
+        <linearGradient id="d" x1="234" y1="265.89" x2="278" y2="342.11" xlink:href="#a"/>
+        <linearGradient id="e" x1="242" y1="327.75" x2="270" y2="376.25" xlink:href="#a"/>
+    </defs>
+
+    <!-- layer-1 -->
+    <line x1="136" y1="160" x2="376" y2="160" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24" stroke="url(#a)">
+        <animateTransform
+            id="x2"
+            attributeName="transform"
+            additive="sum"
+            type="translate"
+            values="-12 0; 12 0; -12 0"
+            dur="3s"
+            calcMode="spline"
+            keySplines=".42, 0, .58, 1; .42, 0, .58, 1"
+            repeatCount="indefinite"/>
+    </line>
+
+    <!-- layer-2 -->
+    <line x1="152" y1="208" x2="360" y2="208" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24" stroke="url(#b)">
+        <animateTransform
+            id="x2"
+            attributeName="transform"
+            additive="sum"
+            type="translate"
+            values="-24 0; 24 0; -24 0"
+            dur="3s"
+            calcMode="spline"
+            keySplines=".42, 0, .58, 1; .42, 0, .58, 1"
+            repeatCount="indefinite"/>
+    </line>
+
+    <!-- layer-3 -->
+    <line x1="172" y1="256" x2="340" y2="256" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24" stroke="url(#c)">
+        <animateTransform
+            id="x2"
+            attributeName="transform"
+            additive="sum"
+            type="translate"
+            values="-36 0; 36 0; -36 0"
+            dur="3s"
+            calcMode="spline"
+            keySplines=".42, 0, .58, 1; .42, 0, .58, 1"
+            repeatCount="indefinite"/>
+    </line>
+
+    <!-- layer-4 -->
+    <line x1="192" y1="304" x2="320" y2="304" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24" stroke="url(#d)">
+        <animateTransform
+            id="x2"
+            attributeName="transform"
+            additive="sum"
+            type="translate"
+            values="-48 0; 48 0; -48 0"
+            dur="3s"
+            calcMode="spline"
+            keySplines=".42, 0, .58, 1; .42, 0, .58, 1"
+            repeatCount="indefinite"/>
+    </line>
+
+    <!-- layer-5 -->
+    <line x1="224" y1="352" x2="288" y2="352" fill="none" stroke-linecap="round" stroke-miterlimit="10" stroke-width="24" stroke="url(#e)">
+        <animateTransform
+            id="x2"
+            attributeName="transform"
+            additive="sum"
+            type="translate"
+            values="-60 0; 60 0; -60 0"
+            dur="3s"
+            calcMode="spline"
+            keySplines=".42, 0, .58, 1; .42, 0, .58, 1"
+            repeatCount="indefinite"/>
+    </line>
+</svg>
+</div>`
+};
+const createSquallPopup =() =>{
+  return `
+  <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512">
+    <defs>
+        <linearGradient id="a" x1="54.52" y1="2.17" x2="89.18" y2="62.19" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#d4d7dd"/>
+            <stop offset="0.45" stop-color="#d4d7dd"/>
+            <stop offset="1" stop-color="#bec1c6"/>
+        </linearGradient>
+        <linearGradient id="b" x1="31.42" y1="37.6" x2="68.27" y2="101.43" xlink:href="#a"/>
+        <linearGradient id="c" x1="-2350.61" y1="4798.1" x2="-2230.48" y2="5006.17" gradientTransform="translate(5344.26 -1582.19) rotate(45)" xlink:href="#a"/>
+        <linearGradient id="d" x1="-2191.36" y1="5157.82" x2="-2110.09" y2="5298.58" gradientTransform="translate(5497.74 -1952.71) rotate(45)" gradientUnits="userSpaceOnUse">
+            <stop offset="0" stop-color="#f87171"/>
+            <stop offset="0.45" stop-color="#f87171"/>
+            <stop offset="1" stop-color="#dc2626"/>
+        </linearGradient>
+        <symbol id="e" viewBox="0 0 138 96">
+            <!-- blow-1 -->
+            <path d="M105.23,10.78a15.55,15.55,0,1,1,11.21,26.33H6" fill="none" stroke-dasharray="58" stroke-linecap="round" stroke-miterlimit="10" stroke-width="12" stroke="url(#a)">
+                <animate attributeName="stroke-dashoffset" values="0; 1274" dur="6s" repeatCount="indefinite"/>
+            </path>
+
+            <!-- blow-2 -->
+            <path d="M60.67,85.22A15.55,15.55,0,1,0,71.89,58.89H6.56" fill="none" stroke-dasharray="43" stroke-linecap="round" stroke-miterlimit="10" stroke-width="12" stroke="url(#b)">
+                <animate attributeName="stroke-dashoffset" values="0; 857" dur="6s" repeatCount="indefinite"/>
+            </path>
+        </symbol>
+    </defs>
+
+    <!-- umbrella -->
+    <g transform="rotate(45 256 256)">
+        <!-- handle -->
+        <path d="M304,355a24,24,0,0,1-48,0V133" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="12" stroke="url(#c)"/>
+
+        <!-- cloth -->
+        <g transform="rotate(180 256 175)">
+            <path d="M376,237c0-53-53.73-96-120-96s-120,43-120,96l12.74-5.85c17.9-8.23,40.88-8,58.49.52l11,5.33,6.81-3.5c18.53-9.51,43.41-9.51,61.94,0l6.81,3.5,11-5.33c17.61-8.54,40.59-8.75,58.49-.52Z" stroke="#ef4444" stroke-miterlimit="10" stroke-width="4" fill="url(#d)"/>
+            <path d="M293.78,237c6.66-53.6-37.78-96-37.78-96s-44.44,42.4-37.78,96" fill="none" stroke="#ef4444" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+
+            <animateTransform
+                attributeName="transform"
+                additive="sum"
+                type="scale"
+                values="1 1; .9 1.1; 1 1"
+                dur="6s"
+                calcMode="spline"
+                keySplines=".42, 0, .58, 1; .42, 0, .58, 1"
+                repeatCount="indefinite"/>
+
+            <animateTransform
+                attributeName="transform"
+                additive="sum"
+                type="translate"
+                values="0 0; 29 -14; 0 0"
+                dur="6s"
+                calcMode="spline"
+                keySplines=".42, 0, .58, 1; .42, 0, .58, 1"
+                repeatCount="indefinite"/>
+        </g>
+    </g>
+
+    <!--wind -->
+    <use width="138" height="96" transform="translate(62.5 201)" xlink:href="#e"/>
+</svg>
+  </div>`
+};
 export default function MyMap({
   filters = {},
   onZoomToPlane,
@@ -1860,64 +2948,83 @@ export default function MyMap({
             const container = document.createElement("div");
             container.style.fontFamily = "Arial, sans-serif";
             container.style.lineHeight = "1.4";
-
             container.innerHTML = `
-        <strong>${airport.code}</strong><br>
-          ${airport.name}<br>
-            <div style="margin-top:6px;">
-              <strong>Risk:</strong> ${band} (score: ${points})
-              <span style="
-                display:inline-block;width:12px;height:12px;border-radius:50%;
-                background-color:${color};border:1px solid #000;margin-left:6px;
-                vertical-align:middle;
-            "></span>
-            <br>
-                <div style= "font-size: 12px; margin-left:10px;" >
-                  Temperature: ${(tempK - 273.15).toFixed(2)} °C 
+            <div class = "airport-popup" 
+              style="text-align:center;">
+              <div class ="Airport-Identification"
+                style ="text-align:center;font-size:14px;">
+                <strong>${airport.code}</strong><br>
+                <strong> ${airport.name}</strong>
+              </div>
+              <div class = "Risk label"
+                style="margin-top:6px;text-align:center;font-size:14px;">
+                <strong>Risk:</strong> ${band} (score: ${points})
+                <span style="
+                  display:inline-block;width:12px;height:12px;border-radius:50%;
+                  background-color:${color};border:1px solid #000;margin-left:6px;
+                  vertical-align:middle;
+              "></span>
+              <br>
+              </div>
+              <div class =" Percipitation Graphics"
+                  style= "text-align:center;font-size:12px;" >
+                  ${createPrecipitationGraphicHTML(precip)} 
+                  <br>
+                  ${precip}
+              </div>
+              <div class = "Current-Temperature-Stats"
+                  style="text-align:center;font-size:14px;">
+                  ${(tempK - 273.15).toFixed(2)} °C
+                  <span style="
+                          display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;
+                          background-color:${setTempRiskColor(tempK - 273.15)};margin:0 5px;vertical-align:middle;
+                          ">
+                    </span> 
+              </div>
+              <div class = "Current-Wind-Stats"
+                  style= "display: flex; justify-content: space-between;font-size:12px">
+                  <span> Wind Speed: <br>
+                        ${wind} m/s 
                     <span style="
                         display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
-                        background-color:${setTempRiskColor((tempK - 273.15).toFixed(2))};margin:0 5px;vertical-align:middle;
+                        background-color:${setWindSpeedRiskColor(wind)};margin:0 5px;vertical-align:middle;
                         ">
                     </span> 
-                  <br>
-                  Wind Direction: ${windDirection}° ${windArrow}
-                  <br>
-                  Wind Speed: ${wind} 
-                   <span style="
-                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
-                      background-color:${setWindSpeedRiskColor(wind)};margin:0 5px;vertical-align:middle;
-                      "></span> 
-                  <br>
-                  Wind Gust: ${gust} 
-                   <span style="
-                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
-                      background-color:${setWindGustRiskColor(gust)};margin:0 5px;vertical-align:middle;
-                      ">
+                  </span>
+
+                  <span> Wind Direction :<br> 
+                        ${windDirection}° ${windArrow} </span>
+                  <span> Wind Gust :<br> 
+                        ${gust} m/s
+                    <span style="
+                          display:inline-block;width:8px;height:8px;;border-radius:50%;border:1px solid black;
+                          background-color:${setWindGustRiskColor(gust)};margin:0 5px;vertical-align:middle;
+                          ">
                     </span> 
-                  <br>
-                  Precipitation: ${precip}
-                </div>
+                  </span>
+              </div>
+            
+
+          <div style="margin-top:10px;">
+            <strong>Inbound Flights:</strong><br>
+          <div class="airport-inbound-list">
+            ${
+              initialFlights.length
+                ? initialFlights.map(renderFlightRow).join("")
+                : `<div style="font-size:13px;color:#666;">None</div>`
+            }
           </div>
 
-        <div style="margin-top:10px;">
-          <strong>Inbound Flights:</strong><br>
-        <div class="airport-inbound-list">
-          ${
-            initialFlights.length
-              ? initialFlights.map(renderFlightRow).join("")
-              : `<div style="font-size:13px;color:#666;">None</div>`
-          }
-        </div>
-
-          ${
-            allInbound.length > maxToShow
-              ? `<div style="margin-top:4px;">
-                  <a href="#" class="airport-more-link" style="font-size:12px;color:#007bff;text-decoration:none;">
-                    Show all (${allInbound.length})
-                  </a>
-                </div>`
-              : ""
-          }
+            ${
+              allInbound.length > maxToShow
+                ? `<div style="margin-top:4px;">
+                    <a href="#" class="airport-more-link" style="font-size:12px;color:#007bff;text-decoration:none;">
+                      Show all (${allInbound.length})
+                    </a>
+                  </div>`
+                : ""
+            }
+            </div>
           </div>
         `;
 
@@ -2033,6 +3140,10 @@ export default function MyMap({
         let band;
         let color;
         let worstWindDirection = null;
+        let worstTempC = null;
+        let worstWindSpeed = null;
+        let worstWindGust = null;
+        let worstPrecipitation = null;
         let precipitationSet = new Set();
         let tempList = [];
         let windSpeedList = [];
@@ -2042,6 +3153,8 @@ export default function MyMap({
         let currentWindSpeed = null;
         let currentWindGust = null;
         let currentWindDirection = null;
+        let currentPrecip = null;
+        let routeTable =[];
 
         midpointsRef.current.push(pathPoints); //passed for current zone map.
 
@@ -2053,38 +3166,80 @@ export default function MyMap({
 
         //risk read at the planes location for current weather status
         const currentRisk = riskResults[0];
+        const currentRiskPoints = currentRisk.points;
+        const currentRiskBand = currentRisk.band;
+        const currentRiskColor = currentRisk.color;
         currentTemp = (currentRisk.tempK - 273.15).toFixed(2);
         currentWindSpeed = currentRisk.wind;
         currentWindGust = currentRisk.gust;
         currentWindDirection = currentRisk.windDirection;
+        currentPrecip = currentRisk.precip;
+        //store the current values as a column in the route table
+        routeTable.push({
+          label:'Current',
+          riskPoints : currentRiskPoints,
+          color : currentRiskColor,
+          temp : currentTemp,
+          speed : currentWindSpeed,
+          direction : currentWindDirection,
+          gust : currentWindGust,
+          precip : currentPrecip
+        });
 
-        // //calculate the current wind direction through open Mateo
-        // const windDirectionCall =`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&hourly=wind_direction_180m`
-        // const r = await fetch(windDirectionCall);
-        // const windDirectionObject = await r.json(); 
-        // //parse the Object
-        // const windDirection = windDirectionObject.hourly.wind_direction_180m[0];
-        
         //iterate each risk to find and store critical values:
-        riskResults.forEach((risk) => {
-          if (risk.points > points) {
-            points = risk.points;
-            riskTs = risk.ts;
-            band = risk.band;
-            color = risk.color;
-            worstWindDirection = risk.windDirection;
+        for (let i =0; i < riskResults.length ; i++){
+          if (riskResults[i].points > points) {
+            points = riskResults[i].points;
+            riskTs = riskResults[i].ts;
+            band = riskResults[i].band;
+            color = riskResults[i].color;
+            worstWindDirection = riskResults[i].windDirection;
+            worstTempC = (riskResults[i].tempK -273.15).toFixed(2);
+            worstWindSpeed = riskResults[i].wind;
+            worstWindGust = riskResults[i].gust
+            worstPrecipitation = riskResults[i].precip;
+          }
+          //store the middle values into the table
+          if (i !== 0 && i !== riskResults.length - 1){
+            routeTable.push({
+              label:`Midpoint ${i}`,
+              riskPoints : riskResults[i].points,
+              color : riskResults[i].color,
+              temp : (riskResults[i].tempK -273.15).toFixed(2),
+              speed : riskResults[i].wind,
+              direction : riskResults[i].windDirection,
+              gust :  riskResults[i].gust,
+              precip : riskResults[i].precip,
+            });
+          }
+          //store the destination values into the table
+          if (i === riskResults.length - 1){
+            routeTable.push({
+              label:'Destination',
+              riskPoints : riskResults[i].points,
+              color : riskResults[i].color,
+              temp : (riskResults[i].tempK -273.15).toFixed(2),
+              speed : riskResults[i].wind,
+              direction : riskResults[i].windDirection,
+              gust :  riskResults[i].gust,
+              precip : riskResults[i].precip,
+            });
           }
           //store these values for finding the critical factors
-          tempList.push(risk.tempK - 273.15);
-          windSpeedList.push(risk.wind);
-          windGustList.push(risk.gust);
+          tempList.push(riskResults[i].tempK - 273.15);
+          windSpeedList.push(riskResults[i].wind);
+          windGustList.push(riskResults[i].gust);
+          windDirectionList.push(riskResults[i].windDirection);
           //windDirectionList.push(risk.windDirection);
-          if (risk.precip) precipitationSet.add(risk.precip); //What weather will the flight encounter (no repeats)
-        });
+          if (riskResults[i].precip) precipitationSet.add(riskResults[i].precip); //What weather will the flight encounter (no repeats)
+        };
+
+        //store the middle values of the risks into the risk table
+
         //determine the critical weather factors based off of the storage
-        const worstTempC = determineWorstTemperature(tempList);
-        const worstWindSpeed = Math.max(...windSpeedList);
-        const worstWindGust = Math.max(...windGustList);
+        //const worstTempC = determineWorstTemperature(tempList);
+        //const worstWindSpeed = Math.max(...windSpeedList);
+        //const worstWindGust = Math.max(...windGustList);
         //const worstWindDirection = Math.max(...windDirectionList );
         const precipitationEncountered = [...precipitationSet]; //an array of percipitation encountered.
 
@@ -2134,117 +3289,214 @@ export default function MyMap({
             timezone: "UTC",
           }) + " UTC";
 
-        // //the type of arrow if the wind speed at risk.     
-        // const currentWindClass = (currentWindSpeed > WIND_HIGH || currentWindGust > GUST_HIGH) ? 'strong' : 
-        //                           (currentWindSpeed > WIND_MEDIUM ||currentWindGust > GUST_MEDIUM ) ? 'moderate_high' :
-        //                           (currentWindSpeed > WIND_LOW || currentWindGust > GUST_LOW) ? 'moderate':
-        //                            'light';
-        // //the html icon that will be put in the popups for flights. It is further customizable in css
-        // const currentWindArrowHtml = `
-        //   <div style="display:inline-block; transform:rotate(${windDirection || 0}deg); width:24px; height:24px; vertical-align:middle; margin-left:4px;">
-        //     <svg class="wind-arrow-popup ${currentWindClass}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
-        //       <path d="M12 4V20M12 4L8 8M12 4L16 8"/>
-        //     </svg>
-        //   </div>
-        // `;
-        // //the type of arrow if the wind speed at risk.     
-        // const criticalWindClass = (currentWindSpeed > WIND_HIGH || currentWindGust > GUST_HIGH) ? 'strong' : (currentWindSpeed > WIND_MEDIUM || currentWindGust > GUST_MEDIUM) ? 'moderate_high' : (currentWindSpeed > WIND_LOW || currentWindGust > GUST_LOW) ? 'moderate': 'light';
-        // //the html icon that will be put in the popups for flights. It is further customizable in css
-        // const criticalWindArrowHtml = `
-        //   <div style="display:inline-block; transform:rotate(${windDirection || 0}deg); width:24px; height:24px; vertical-align:middle; margin-left:4px;">
-        //     <svg class="wind-arrow-popup ${criticalWindClass}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="width:100%; height:100%;">
-        //       <path d="M12 4V20M12 4L8 8M12 4L16 8"/>
-        //     </svg>
-        //   </div>
-        // `;
         const currentWindArrowHtml = createWindArrowHTML(currentWindSpeed,currentWindGust, currentWindDirection);
         const worstWindArrowHtml = createWindArrowHTML(worstWindSpeed, worstWindGust, worstWindDirection);
-  
-        const popup = `
-          <div class="flight-info">
-            <div class="flight-callsign"><strong>${cs}</strong></div>
-            <div class="flight-details">
-              <strong>ICAO24:</strong> ${icao24}<br>
-              <strong>Predicted Destination:</strong> ${destination[1]}<br>
-              <strong>Country:</strong> ${origin_country || "Unknown"}<br>
-              <strong>Region:</strong> ${getNetJetsRegion(cs)}<br>
-              <strong>Status:</strong> ${on_ground ? "On Ground" : "Airborne"
-              }<br>
-              <strong>Altitude:</strong> ${
-                baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"
-              }<br>
-              <strong>Speed:</strong> ${
-                velocity ? msToKnots(velocity) + " kts" : "Unknown"
-              }<br>
-              <strong>Heading:</strong> ${Math.round(heading)}°<br>
-              
+        const tableHeaderHtml = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;"></th>` + routeTable.map(col => 
+          `<th style="padding:6px 8px; border:5px solid #ddd; background:#f5f5f5;font-weight:bold; min-width:80px; text-align:center;">
+            ${col.label}
+          </th>`
+        ).join('');
+        const tableScoreRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Risk Score</th>` + routeTable.map(col => 
+          `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">${col.riskPoints}
+              <span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${col.color};margin:0 2px;vertical-align:middle;">
+              </span>
+          </td>`
+        ).join('');
 
-              <div class="Risk-Flight-Details" style="margin-top:4px;">
-                <strong>Route risk:</strong> ${band} (score: ${points})
+        const tableTempRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Temperature</th>` + routeTable.map(col => 
+          `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">
+            ${col.temp} °C
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${setTempRiskColor((col.temp))};margin:0 2px;vertical-align:middle;"></span>
+          </td>`
+        ).join('');
+
+        const tableSpeedRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Wind Speed</th>` + routeTable.map(col => {
+          return `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">
+            ${col.speed} m/s
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${setWindSpeedRiskColor(col.speed)};margin:0 2px;vertical-align:middle;"></span>
+          </td>`;
+        }).join('');
+
+        const tableDirectionRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Wind Direction</th>` + routeTable.map(col => {
+          const arrow = createWindArrowHTML(col.speed, col.gust, col.direction);
+          return `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">
+            ${col.direction}° ${arrow}
+          </td>`;
+        }).join('');
+
+        const tableGustRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Wind Gust</th>` + routeTable.map(col => 
+          `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">
+            ${col.gust} m/s
+            <span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${setWindGustRiskColor(col.gust)};margin:0 2px;vertical-align:middle;"></span>
+          </td>`
+        ).join('');
+
+        const tablePrecipRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Precipitation</th>` + routeTable.map(col => 
+          `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">${col.precip || 'None'}
+          </td>`
+        ).join('');
+
+            const popup = `
+          <div class="flight-info" style="background-color=black">
+            <div class="popup-header" 
+              style="display:flex; justify-content:flex-end; font-size:12px; margin-bottom:4px;">
+              <strong>${on_ground ? "On Ground" : "Airborne"}</strong>
+            </div>
+            <div class="flight-Identification"
+                  style="display: flex; justify-content: space-between;white-space: nowrap;">
+                  <span><strong>${cs} </strong> </span>
+                  <span><strong>ICAO24:</strong> ${icao24}  </span>
+                  <span><strong>Region:</strong> ${getNetJetsRegion(cs)} </span>
+            </div>
+            <div class="Current-Weather-Section-Header"
+                  style="text-align:center;font-size:14px;">
+                  <strong> Current Risk: ${currentRiskBand} (Score: ${currentRiskPoints}) </strong>
+                  <span style="
+                  display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;
+                  background-color:${currentRiskColor};margin:0 5px;vertical-align:middle;
+                "></span>
+            </div>
+            <div class = "Current-Weather-Graphic"
+                style="text-align:center;font-size:12px;">
+                ${createPrecipitationGraphicHTML(currentPrecip)} 
+                <br>
+                ${currentPrecip}
+            </div>
+           
+
+            <div class = "Current-Temperature-Stats"
+                style="text-align:center;font-size:14px;">
+                ${currentTemp} °C
                 <span style="
+                        display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;
+                        background-color:${setTempRiskColor(currentTemp)};margin:0 5px;vertical-align:middle;
+                        ">
+                 </span> 
+            </div>
+            <div class = "Current-Wind-Stats"
+                style= "display: flex; justify-content: space-between;font-size:12px">
+                <span> Wind Speed: <br>
+                      ${currentWindSpeed} m/s 
+                  <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindSpeedRiskColor(currentWindSpeed)};margin:0 5px;vertical-align:middle;
+                      ">
+                  </span> 
+                </span>
+
+                <span> Wind Direction :<br> 
+                      ${currentWindDirection}° ${currentWindArrowHtml} </span>
+                <span> Wind Gust :<br> 
+                      ${currentWindGust} m/s
+                  <span style="
+                        display:inline-block;width:8px;height:8px;;border-radius:50%;border:1px solid black;
+                        background-color:${setWindGustRiskColor(currentWindGust)};margin:0 5px;vertical-align:middle;
+                        ">
+                  </span> 
+                </span>
+            </div>
+            <div class ="Flight-Stats"
+              style="display: flex; justify-content: space-between;">
+              <span>  <strong> Altitude: </strong> ${baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"} </span>
+              <span>  <strong>Heading:</strong> ${Math.round(heading)}°</span>
+              <span> <strong>Speed:</strong> ${velocity ? msToKnots(velocity) + " kts" : "Unknown"} </span> 
+            </div>
+            <div class="Worst-Weather-Section-Header"
+                  style="text-align:center;font-size:14px;">
+                  <strong> Route Risk: ${band} (Score: ${points}) </strong>
+                  <span style="
                   display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;
                   background-color:${color};margin:0 5px;vertical-align:middle;
                 "></span>
+            </div>
+            <div class = "Predicted Destination"
+              style = ""text-align:center;font-size:12px;">
+              <strong>Predicted Destination:</strong> ${destination[1]}
+            </div>
+            <div class = "Worst-Weather-Graphic"
+                style="text-align:center;font-size:12px;">
+                
+                ${createPrecipitationGraphicHTML(worstPrecipitation)} 
                 <br>
-                <div style ="font-size: 12px;">
-                <div style="display: flex; justify-content: space-between;">
-                    <span> <strong> Current Weather </strong> </span>
-                    <span> <strong> Critical Weather </strong> </span> 
-                  </div>
-                  <div style="display: flex; justify-content: space-between;">
-                    <span>Temp: ${currentTemp} °C 
-                      <span style="
-                        display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
-                        background-color:${setTempRiskColor(currentTemp)};margin:0 5px;vertical-align:middle;
+
+                ${worstPrecipitation}
+            </div>
+            <div class = "Worst-Temperature-Stats"
+                style="text-align:center;font-size:14px;">
+                ${worstTempC} °C
+                <span style="
+                        display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;
+                        background-color:${setTempRiskColor(worstTempC)};margin:0 5px;vertical-align:middle;
                         ">
-                      </span> 
-                    </span>
-                    <span>Temp: ${worstTempC.toFixed(2)} °C 
-                      <span style="
-                        display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
-                        background-color:${setTempRiskColor(worstTempC.toFixed(2))};margin:0 5px;vertical-align:middle;
-                        ">
-                      </span> 
-                    </span> 
-                  </div>
-                  <div style="display: flex; justify-content: space-between;">
-                  <span> Wind Direction: ${currentWindDirection}° ${currentWindArrowHtml} </span>
-                  <span> Wind Direction: ${worstWindDirection}° ${worstWindArrowHtml} </span>
-                  </div>
-                  <div style="display: flex; justify-content: space-between;">
-                    <span> Wind Speed: ${currentWindSpeed} m/s
-                      <span style="
-                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
-                      background-color:${setWindSpeedRiskColor(currentWindSpeed)};margin:0 5px;vertical-align:middle;
-                      "></span> 
-                  </span>
-                    <span> Wind Speed: ${worstWindSpeed} m/s 
-                      <span style="
+                 </span> 
+            </div>
+            <div class = "Worst-Wind-Stats"
+                style= "display: flex; justify-content: space-between;font-size:12px">
+                <span> Wind Speed: <br>
+                      ${worstWindSpeed} m/s 
+                  <span style="
                       display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
                       background-color:${setWindSpeedRiskColor(worstWindSpeed)};margin:0 5px;vertical-align:middle;
-                      "></span> 
-                    </span>
+                      ">
+                  </span> 
+                </span>
 
-                  </div>
-                  <div style = "display: flex; justify-content: space-between;">
-                    <span> Wind Gust: ${currentWindGust} m/s 
-                      <span style="
-                      display:inline-block;width:8px;height:8px;;border-radius:50%;border:1px solid black;
-                      background-color:${setWindGustRiskColor(currentWindGust)};margin:0 5px;vertical-align:middle;
-                      "></span> 
-                    </span>
-                    <span> Wind Gust: ${worstWindGust} m/s
-                      <span style="
-                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
-                      background-color:${setWindGustRiskColor(worstWindGust)};margin:0 5px;vertical-align:middle;
-                      "></span>                    
-                    </span>
-                  </div>
-                Precipitation: ${precipitationEncountered}<br>
-                
-
-                </div>
+                <span> Wind Direction :<br> 
+                      ${worstWindDirection}° ${worstWindArrowHtml} </span>
+                <span> Wind Gust :<br> 
+                      ${worstWindGust} m/s
+                  <span style="
+                        display:inline-block;width:8px;height:8px;;border-radius:50%;border:1px solid black;
+                        background-color:${setWindGustRiskColor(worstWindGust)};margin:0 5px;vertical-align:middle;
+                        ">
+                  </span> 
+                </span>
               </div>
+            <div class="route-weather-table" style="margin-top:10px;overflow-x:auto;">
+              <table style="width:100%;border-collapse:collapse;font-size:10px;">
+                <thead>
+                  <tr>
+                    ${tableHeaderHtml}
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    ${tableScoreRow}
+                  </tr>
+                  <tr>
+                    ${tableTempRow}
+                  </tr>
+                  <tr>
+                    ${tableSpeedRow}
+                  </tr>
+                  <tr>
+                    ${tableDirectionRow}
+                  </tr>
+                  <tr>
+                    ${tableGustRow}
+                  </tr>
+                  <tr>
+                    ${tablePrecipRow}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+
+
+
+
+
+
+
+
+
+
+           
+              
+             
+              
+                  
 
               <button 
                 onclick="window.verifyFlightInfo_${icao24}()" 
@@ -3243,7 +4495,7 @@ export default function MyMap({
       zoneLayersRef.current = null;
     }
 
-    const MaxMapReloadTime = 90_000; //time for the map to reload data. Set to 24hours later
+    const MaxMapReloadTime = 86400_000; //time for the map to reload data. Set to 24hours later
     let listofGridReadings = {}; //{point, risk color}
     const size = 1;
     //implement a zone point matrix that reads the daily weather and adds it to maxImageLayer:

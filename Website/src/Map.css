@@ -493,7 +493,8 @@
 
 .wind-arrow-popup path {
   stroke: #333;
-  stroke-width: 2;
+  stroke-width: 4;
+  paint-order: stroke fill;
   stroke-linecap: round;
   stroke-linejoin: round;
   fill: none;
@@ -501,7 +502,8 @@
 
 .wind-arrow-popup path {
   stroke: #333;
-  stroke-width: 2;
+  stroke-width: 4;
+  paint-order: stroke fill;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -542,8 +544,7 @@
   background: #c4d738;
 }
 
-/* leaflet popup 
+/*leaflet popup 
 .leaflet-popup-content-wrapper {
 
 }
-*/
