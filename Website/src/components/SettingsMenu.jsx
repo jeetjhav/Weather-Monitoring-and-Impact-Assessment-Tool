@@ -43,54 +43,182 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
   const validateSettings = () => {
     const errors = [];
 
-    // Temp validation
+    // Helper function to check if value is valid number
+    const isValidNumber = (value, name) => {
+      if (value === null || value === undefined) {
+        errors.push(`${name} cannot be empty.`);
+        return false;
+      }
+      if (isNaN(value)) {
+        errors.push(`${name} must be a valid number.`);
+        return false;
+      }
+      if (!isFinite(value)) {
+        errors.push(`${name} cannot be infinity.`);
+        return false;
+      }
+      return true;
+    };
+
+    // Validate all temperature values exist and are numbers
+    if (!isValidNumber(formData.temperature.safeMin, "Temperature safe min"))
+      return errors;
+    if (!isValidNumber(formData.temperature.safeMax, "Temperature safe max"))
+      return errors;
+    if (
+      !isValidNumber(formData.temperature.mediumMax, "Temperature medium max")
+    )
+      return errors;
+    if (!isValidNumber(formData.temperature.high_cold, "Temperature high cold"))
+      return errors;
+    if (!isValidNumber(formData.temperature.high_hot, "Temperature high hot"))
+      return errors;
+
+    // Temp validation - logical ordering
+    if (formData.temperature.high_cold >= formData.temperature.safeMin) {
+      errors.push("Temperature high cold must be less than safe min.");
+    }
     if (formData.temperature.safeMin >= formData.temperature.safeMax) {
       errors.push("Temperature safe min must be less than safe max.");
     }
     if (formData.temperature.safeMax >= formData.temperature.mediumMax) {
       errors.push("Temperature safe max must be less than medium max.");
     }
-    if (formData.temperature.high_cold >= formData.temperature.safeMin) {
-      errors.push("Temperature high cold must be less than safe min.");
-    }
-    if (formData.temperature.high_hot <= formData.temperature.mediumMax) {
-      errors.push("Temperature high hot must be greater than medium max.");
+    if (formData.temperature.mediumMax >= formData.temperature.high_hot) {
+      errors.push("Temperature medium max must be less than high hot.");
     }
 
+    // Reasonable temperature bounds (Celsius)
+    if (formData.temperature.high_cold < -100) {
+      errors.push("Temperature high cold cannot be below -100°C.");
+    }
+    if (formData.temperature.high_hot > 100) {
+      errors.push("Temperature high hot cannot exceed 100°C.");
+    }
+
+    // Validate all wind values
+    if (!isValidNumber(formData.wind.low, "Wind low")) return errors;
+    if (!isValidNumber(formData.wind.medium, "Wind medium")) return errors;
+    if (!isValidNumber(formData.wind.mediumHigh, "Wind medium-high"))
+      return errors;
+
     // Wind validation
+    if (formData.wind.low < 0) {
+      errors.push("Wind low cannot be negative.");
+    }
     if (formData.wind.low >= formData.wind.medium) {
       errors.push("Wind low must be less than medium.");
     }
     if (formData.wind.medium >= formData.wind.mediumHigh) {
       errors.push("Wind medium must be less than medium-high.");
     }
+    if (formData.wind.mediumHigh > 100) {
+      errors.push("Wind medium-high cannot exceed 100 m/s (unrealistic).");
+    }
+
+    // Validate all gust values
+    if (!isValidNumber(formData.gust.low, "Gust low")) return errors;
+    if (!isValidNumber(formData.gust.medium, "Gust medium")) return errors;
+    if (!isValidNumber(formData.gust.mediumHigh, "Gust medium-high"))
+      return errors;
 
     // Gust validation
+    if (formData.gust.low < 0) {
+      errors.push("Gust low cannot be negative.");
+    }
     if (formData.gust.low >= formData.gust.medium) {
       errors.push("Gust low must be less than medium.");
     }
     if (formData.gust.medium >= formData.gust.mediumHigh) {
       errors.push("Gust medium must be less than medium-high.");
     }
-
-    // Weights must be positive
-    if (
-      formData.weights.low <= 0 ||
-      formData.weights.medium <= 0 ||
-      formData.weights.mediumHigh <= 0 ||
-      formData.weights.high <= 0
-    ) {
-      errors.push("All risk score weights must be positive values.");
+    if (formData.gust.mediumHigh > 150) {
+      errors.push("Gust medium-high cannot exceed 150 m/s (unrealistic).");
     }
 
+    // Validate all weight values
+    if (!isValidNumber(formData.weights.low, "Weight low")) return errors;
+    if (!isValidNumber(formData.weights.medium, "Weight medium")) return errors;
+    if (!isValidNumber(formData.weights.mediumHigh, "Weight medium-high"))
+      return errors;
+    if (!isValidNumber(formData.weights.high, "Weight high")) return errors;
+
+    // Weights must be positive
+    if (formData.weights.low <= 0) {
+      errors.push("Weight low must be greater than 0.");
+    }
+    if (formData.weights.medium <= 0) {
+      errors.push("Weight medium must be greater than 0.");
+    }
+    if (formData.weights.mediumHigh <= 0) {
+      errors.push("Weight medium-high must be greater than 0.");
+    }
+    if (formData.weights.high <= 0) {
+      errors.push("Weight high must be greater than 0.");
+    }
+
+    // Weights should increase with severity
+    if (formData.weights.low >= formData.weights.medium) {
+      errors.push(
+        "Weight low should be less than weight medium for proper risk scaling."
+      );
+    }
+    if (formData.weights.medium >= formData.weights.mediumHigh) {
+      errors.push(
+        "Weight medium should be less than weight medium-high for proper risk scaling."
+      );
+    }
+    if (formData.weights.mediumHigh >= formData.weights.high) {
+      errors.push(
+        "Weight medium-high should be less than weight high for proper risk scaling."
+      );
+    }
+
+    // Reasonable weight bounds
+    if (formData.weights.high > 100) {
+      errors.push("Weight high cannot exceed 100.");
+    }
+
+    // Validate all zone values
+    if (!isValidNumber(formData.zones.us, "Zone US Mainland")) return errors;
+    if (!isValidNumber(formData.zones.europe, "Zone Europe")) return errors;
+    if (!isValidNumber(formData.zones.alaska, "Zone Alaska")) return errors;
+    if (!isValidNumber(formData.zones.hawaii, "Zone Hawaii")) return errors;
+
     // Zone sizes must be positive
+    if (formData.zones.us <= 0) {
+      errors.push("Zone US Mainland must be greater than 0.");
+    }
+    if (formData.zones.europe <= 0) {
+      errors.push("Zone Europe must be greater than 0.");
+    }
+    if (formData.zones.alaska <= 0) {
+      errors.push("Zone Alaska must be greater than 0.");
+    }
+    if (formData.zones.hawaii <= 0) {
+      errors.push("Zone Hawaii must be greater than 0.");
+    }
+
+    // Zone sizes should be reasonable (degrees)
     if (
-      formData.zones.us <= 0 ||
-      formData.zones.europe <= 0 ||
-      formData.zones.alaska <= 0 ||
-      formData.zones.hawaii <= 0
+      formData.zones.us > 180 ||
+      formData.zones.europe > 180 ||
+      formData.zones.alaska > 180 ||
+      formData.zones.hawaii > 180
     ) {
-      errors.push("All zone sizes must be positive values.");
+      errors.push("Zone sizes cannot exceed 180 degrees.");
+    }
+
+    // Very small zones might cause performance issues
+    if (
+      formData.zones.us < 0.1 ||
+      formData.zones.europe < 0.1 ||
+      formData.zones.alaska < 0.1 ||
+      formData.zones.hawaii < 0.1
+    ) {
+      errors.push(
+        "Zone sizes should be at least 0.1 degrees to avoid performance issues."
+      );
     }
 
     return errors;
@@ -124,8 +252,10 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
 
         <div className="settings-content">
           <p className="settings-note">
-            WARNING: Adjusting these values will change how weather risks are
-            calculated for all flights. Changes take effect immediately on Save.
+            NOTE: Adjusting these values will change how weather risks are
+            calculated for all flights. Zone size changes will take effect on
+            save. Weights and Thresholds will change after the next page auto
+            refresh
           </p>
 
           {/* Temperature */}
