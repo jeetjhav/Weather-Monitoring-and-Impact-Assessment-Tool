@@ -2,8 +2,8 @@ const http = require('http');
 const https = require('https');
 const { URL } = require('url');
 
-const CLIENT_ID = 'jeetjhav-api-client';
-const CLIENT_SECRET = 'daebELlz8VA1WPiADWe8a37j5zMnkUWN';
+const CLIENT_ID = 'morusup1-api-client';
+const CLIENT_SECRET = 'NtSyAsojCbKNL0R3cbOzSLO8UaFg1ilH';
 const FLIGHTAWARE_API_KEY = '9FzEdGAhew4eH2cauwhc2kuTHIe9IHcP';
 
 let accessToken = null;

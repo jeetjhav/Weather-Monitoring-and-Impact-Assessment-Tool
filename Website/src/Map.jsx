@@ -1168,6 +1168,7 @@ const setTempRiskColor = (temp) =>{
   else if  ((temp >= TEMP_MEDIUM_MAX && temp <= TEMP_HIGH_HOT) || (temp >= TEMP_HIGH_COLD && temp < TEMP_SAFE_MIN)) return "#ff8c00";
   else if  (temp > TEMP_SAFE_MAX && temp <= TEMP_MEDIUM_MAX) return '#ffff00';
   else if (temp >= TEMP_SAFE_MIN && temp <= TEMP_SAFE_MAX) return "#00ff00";
+  else return "#00ff00";
 }
 
 
@@ -2604,6 +2605,7 @@ export default function MyMap({
   const verifiedAirportMarkersRef = useRef({}); // ICAO code -> marker for verified airports
   const verificationInProgressRef = useRef(new Set());
   const mapTransitioningRef = useRef(false);
+  const planeStateRef = useRef({});
 
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
@@ -2755,7 +2757,7 @@ export default function MyMap({
 
       marker.bindPopup(popupContent);
 
-      marker.on("mousedown", (e) => {
+      marker.on("click", (e) => {
         try {
           L.DomEvent.stopPropagation(e);
           if (map.hasLayer(marker)) {
@@ -2796,6 +2798,160 @@ export default function MyMap({
     } catch (error) {
       console.error(`Error adding verified airport ${icaoCode}:`, error);
       return null;
+    }
+  };
+
+  const recalculateRiskForVerifiedRoute = async (icao24, planeData, verifiedDestination) => {
+    try {
+      const { lat: destLat, lon: destLon } = verifiedDestination;
+      const planeMarker = markersRef.current[icao24];
+      if (!planeMarker) return null;
+
+      const planePos = planeMarker.getLatLng();
+      const pathPoints = routePointRead([planePos.lat, planePos.lng], [destLat, destLon], planeData.velocity || 0);
+
+      const riskPromises = pathPoints.map(([lat, lon]) => getRiskAtPoint(lat, lon));
+      const riskResults = await Promise.all(riskPromises);
+
+      let routeTable = [];
+      let points = -1;
+      let band, color;
+      let worstWindDirection = null;
+      let worstTempC = null;
+      let worstWindSpeed = null;
+      let worstWindGust = null;
+      let worstPrecipitation = null;
+
+      const currentRisk = riskResults[0];
+      routeTable.push({
+        label: 'Current',
+        riskPoints: currentRisk.points,
+        color: currentRisk.color,
+        temp: (currentRisk.tempK - 273.15).toFixed(2),
+        speed: currentRisk.wind,
+        direction: currentRisk.windDirection,
+        gust: currentRisk.gust,
+        precip: currentRisk.precip
+      });
+
+      for (let i = 0; i < riskResults.length; i++) {
+        if (riskResults[i].points > points) {
+          points = riskResults[i].points;
+          band = riskResults[i].band;
+          color = riskResults[i].color;
+          worstWindDirection = riskResults[i].windDirection;
+          worstTempC = (riskResults[i].tempK - 273.15).toFixed(2);
+          worstWindSpeed = riskResults[i].wind;
+          worstWindGust = riskResults[i].gust;
+          worstPrecipitation = riskResults[i].precip;
+        }
+
+        if (i !== 0 && i !== riskResults.length - 1) {
+          routeTable.push({
+            label: `Midpoint ${i}`,
+            riskPoints: riskResults[i].points,
+            color: riskResults[i].color,
+            temp: (riskResults[i].tempK - 273.15).toFixed(2),
+            speed: riskResults[i].wind,
+            direction: riskResults[i].windDirection,
+            gust: riskResults[i].gust,
+            precip: riskResults[i].precip,
+          });
+        }
+
+        if (i === riskResults.length - 1) {
+          routeTable.push({
+            label: 'Destination',
+            riskPoints: riskResults[i].points,
+            color: riskResults[i].color,
+            temp: (riskResults[i].tempK - 273.15).toFixed(2),
+            speed: riskResults[i].wind,
+            direction: riskResults[i].windDirection,
+            gust: riskResults[i].gust,
+            precip: riskResults[i].precip,
+          });
+        }
+      }
+
+      return {
+        routeTable,
+        worstRisk: { points, band, color, worstWindDirection, worstTempC, worstWindSpeed, worstWindGust, worstPrecipitation },
+        currentRisk
+      };
+    } catch (error) {
+      console.error('Error recalculating risk:', error);
+      return null;
+    }
+  };
+
+  const updatePopupWithVerifiedRisk = (icao24, riskData, verifiedDest) => {
+    if (!riskData) return;
+
+    const { routeTable, worstRisk } = riskData;
+    const safeId = icao24.replace(/[^a-zA-Z0-9]/g, '_');
+    const worstWindArrowHtml = createWindArrowHTML(worstRisk.worstWindSpeed, worstRisk.worstWindGust, worstRisk.worstWindDirection);
+    
+    const tableHeaderHtml = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;"></th>` + routeTable.map(col => 
+      `<th style="padding:6px 8px; border:5px solid #ddd; background:#f5f5f5;font-weight:bold; min-width:80px; text-align:center;">${col.label}</th>`
+    ).join('');
+    const tableScoreRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Risk Score</th>` + routeTable.map(col => 
+      `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">${col.riskPoints}<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${col.color};margin:0 2px;vertical-align:middle;"></span></td>`
+    ).join('');
+    const tableTempRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Temperature</th>` + routeTable.map(col => 
+      `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">${col.temp} °C<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${setTempRiskColor((col.temp))};margin:0 2px;vertical-align:middle;"></span></td>`
+    ).join('');
+    const tableSpeedRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Wind Speed</th>` + routeTable.map(col => 
+      `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">${col.speed} m/s<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${setWindSpeedRiskColor(col.speed)};margin:0 2px;vertical-align:middle;"></span></td>`
+    ).join('');
+    const tableDirectionRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Wind Direction</th>` + routeTable.map(col => {
+      const arrow = createWindArrowHTML(col.speed, col.gust, col.direction);
+      return `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">${col.direction}° ${arrow}</td>`;
+    }).join('');
+    const tableGustRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Wind Gust</th>` + routeTable.map(col => 
+      `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">${col.gust} m/s<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${setWindGustRiskColor(col.gust)};margin:0 2px;vertical-align:middle;"></span></td>`
+    ).join('');
+    const tablePrecipRow = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;">Precipitation</th>` + routeTable.map(col => 
+      `<td style="padding:6px 8px;border:5px solid #ddd;text-align:center;">${col.precip || 'None'}</td>`
+    ).join('');
+
+    const tableDiv = document.getElementById(`${safeId}-table`);
+    if (tableDiv) {
+      tableDiv.innerHTML = `
+        <table style="width:100%;border-collapse:collapse;font-size:10px;">
+          <thead><tr>${tableHeaderHtml}</tr></thead>
+          <tbody>
+            <tr>${tableScoreRow}</tr>
+            <tr>${tableTempRow}</tr>
+            <tr>${tableSpeedRow}</tr>
+            <tr>${tableDirectionRow}</tr>
+            <tr>${tableGustRow}</tr>
+            <tr>${tablePrecipRow}</tr>
+          </tbody>
+        </table>
+      `;
+    }
+
+    const worstRiskDiv = document.getElementById(`${safeId}-worst-risk`);
+    if (worstRiskDiv) {
+      worstRiskDiv.innerHTML = `<strong> Route Risk: ${worstRisk.band} (Score: ${worstRisk.points}) </strong><span style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;background-color:${worstRisk.color};margin:0 5px;vertical-align:middle;"></span>`;
+    }
+
+    const worstWeatherDiv = document.getElementById(`${safeId}-worst-weather`);
+    if (worstWeatherDiv) {
+      worstWeatherDiv.innerHTML = `
+        <div class = "Worst-Weather-Graphic" style="text-align:center;font-size:12px;">${createPrecipitationGraphicHTML(worstRisk.worstPrecipitation)}<br>${worstRisk.worstPrecipitation}</div>
+        <div class = "Worst-Temperature-Stats" style="text-align:center;font-size:14px;">${worstRisk.worstTempC} °C<span style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;background-color:${setTempRiskColor(worstRisk.worstTempC)};margin:0 5px;vertical-align:middle;"></span></div>
+        <div class = "Worst-Wind-Stats" style="display: flex; justify-content: space-between;font-size:12px">
+          <span>Wind Speed: <br>${worstRisk.worstWindSpeed} m/s<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${setWindSpeedRiskColor(worstRisk.worstWindSpeed)};margin:0 5px;vertical-align:middle;"></span></span>
+          <span>Wind Direction :<br>${worstRisk.worstWindDirection}° ${worstWindArrowHtml}</span>
+          <span>Wind Gust :<br>${worstRisk.worstWindGust} m/s<span style="display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;background-color:${setWindGustRiskColor(worstRisk.worstWindGust)};margin:0 5px;vertical-align:middle;"></span></span>
+        </div>
+      `;
+    }
+
+    const destDiv = document.getElementById(`${safeId}-destination`);
+    if (destDiv && verifiedDest) {
+      destDiv.innerHTML = `<strong>Verified Destination:</strong> ${verifiedDest.name} (${verifiedDest.code})`;
     }
   };
 
@@ -3281,6 +3437,17 @@ export default function MyMap({
           isAirborne,
         });
 
+        planeStateRef.current[icao24] = {
+          callsign: cs,
+          velocity,
+          baro_altitude,
+          on_ground,
+          heading,
+          latitude,
+          longitude,
+          destination: destination[1]
+        };
+
         const formatUTC = (ts) =>
           new Date(ts).toLocalTimeString("en-GB", {
             hour: "2-digit",
@@ -3289,6 +3456,7 @@ export default function MyMap({
             timezone: "UTC",
           }) + " UTC";
 
+        const safeId = icao24.replace(/[^a-zA-Z0-9]/g, '_');
         const currentWindArrowHtml = createWindArrowHTML(currentWindSpeed,currentWindGust, currentWindDirection);
         const worstWindArrowHtml = createWindArrowHTML(worstWindSpeed, worstWindGust, worstWindDirection);
         const tableHeaderHtml = `<th style="padding:4px 6px;border:5px solid #ddd;background:#f5f5f5;font-weight:bold;text-align:left;"></th>` + routeTable.map(col => 
@@ -3401,7 +3569,7 @@ export default function MyMap({
               <span>  <strong>Heading:</strong> ${Math.round(heading)}°</span>
               <span> <strong>Speed:</strong> ${velocity ? msToKnots(velocity) + " kts" : "Unknown"} </span> 
             </div>
-            <div class="Worst-Weather-Section-Header"
+            <div id="${safeId}-worst-risk" class="Worst-Weather-Section-Header"
                   style="text-align:center;font-size:14px;">
                   <strong> Route Risk: ${band} (Score: ${points}) </strong>
                   <span style="
@@ -3409,50 +3577,52 @@ export default function MyMap({
                   background-color:${color};margin:0 5px;vertical-align:middle;
                 "></span>
             </div>
-            <div class = "Predicted Destination"
+            <div id="${safeId}-destination" class = "Predicted Destination"
               style = ""text-align:center;font-size:12px;">
               <strong>Predicted Destination:</strong> ${destination[1]}
             </div>
-            <div class = "Worst-Weather-Graphic"
-                style="text-align:center;font-size:12px;">
-                
-                ${createPrecipitationGraphicHTML(worstPrecipitation)} 
-                <br>
+            <div id="${safeId}-worst-weather" class = "Worst-Weather-Section">
+              <div class = "Worst-Weather-Graphic"
+                  style="text-align:center;font-size:12px;">
+                  
+                  ${createPrecipitationGraphicHTML(worstPrecipitation)} 
+                  <br>
 
-                ${worstPrecipitation}
-            </div>
-            <div class = "Worst-Temperature-Stats"
-                style="text-align:center;font-size:14px;">
-                ${worstTempC} °C
-                <span style="
-                        display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;
-                        background-color:${setTempRiskColor(worstTempC)};margin:0 5px;vertical-align:middle;
-                        ">
-                 </span> 
-            </div>
-            <div class = "Worst-Wind-Stats"
-                style= "display: flex; justify-content: space-between;font-size:12px">
-                <span> Wind Speed: <br>
-                      ${worstWindSpeed} m/s 
-                  <span style="
-                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
-                      background-color:${setWindSpeedRiskColor(worstWindSpeed)};margin:0 5px;vertical-align:middle;
-                      ">
-                  </span> 
-                </span>
-
-                <span> Wind Direction :<br> 
-                      ${worstWindDirection}° ${worstWindArrowHtml} </span>
-                <span> Wind Gust :<br> 
-                      ${worstWindGust} m/s
-                  <span style="
-                        display:inline-block;width:8px;height:8px;;border-radius:50%;border:1px solid black;
-                        background-color:${setWindGustRiskColor(worstWindGust)};margin:0 5px;vertical-align:middle;
-                        ">
-                  </span> 
-                </span>
+                  ${worstPrecipitation}
               </div>
-            <div class="route-weather-table" style="margin-top:10px;overflow-x:auto;">
+              <div class = "Worst-Temperature-Stats"
+                  style="text-align:center;font-size:14px;">
+                  ${worstTempC} °C
+                  <span style="
+                          display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid black;
+                          background-color:${setTempRiskColor(worstTempC)};margin:0 5px;vertical-align:middle;
+                          ">
+                  </span> 
+              </div>
+              <div class = "Worst-Wind-Stats"
+                  style= "display: flex; justify-content: space-between;font-size:12px">
+                  <span> Wind Speed: <br>
+                        ${worstWindSpeed} m/s 
+                    <span style="
+                        display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                        background-color:${setWindSpeedRiskColor(worstWindSpeed)};margin:0 5px;vertical-align:middle;
+                        ">
+                    </span> 
+                  </span>
+
+                  <span> Wind Direction :<br> 
+                        ${worstWindDirection}° ${worstWindArrowHtml} </span>
+                  <span> Wind Gust :<br> 
+                        ${worstWindGust} m/s
+                    <span style="
+                          display:inline-block;width:8px;height:8px;;border-radius:50%;border:1px solid black;
+                          background-color:${setWindGustRiskColor(worstWindGust)};margin:0 5px;vertical-align:middle;
+                          ">
+                    </span> 
+                  </span>
+                </div>
+            </div>
+            <div id="${safeId}-table" class="route-weather-table" style="margin-top:10px;overflow-x:auto;">
               <table style="width:100%;border-collapse:collapse;font-size:10px;">
                 <thead>
                   <tr>
@@ -3616,7 +3786,15 @@ export default function MyMap({
                     await new Promise((resolve) => setTimeout(resolve, 150));
                   }
                   if (airports.arrival.icao) {
-                    await addVerifiedAirport(airports.arrival.icao, icao24);
+                    const verifiedDest = await addVerifiedAirport(airports.arrival.icao, icao24);
+                    
+                    if (verifiedDest) {
+                      const planeState = planeStateRef.current[icao24];
+                      if (planeState) {
+                        const riskData = await recalculateRiskForVerifiedRoute(icao24, planeState, verifiedDest);
+                        updatePopupWithVerifiedRisk(icao24, riskData, verifiedDest);
+                      }
+                    }
                   }
                 } else {
                   verifiedDiv.innerHTML =
@@ -3745,7 +3923,15 @@ export default function MyMap({
                     await new Promise((resolve) => setTimeout(resolve, 150));
                   }
                   if (airports.arrival.icao) {
-                    await addVerifiedAirport(airports.arrival.icao, icao24);
+                    const verifiedDest = await addVerifiedAirport(airports.arrival.icao, icao24);
+                    
+                    if (verifiedDest) {
+                      const planeState = planeStateRef.current[icao24];
+                      if (planeState) {
+                        const riskData = await recalculateRiskForVerifiedRoute(icao24, planeState, verifiedDest);
+                        updatePopupWithVerifiedRisk(icao24, riskData, verifiedDest);
+                      }
+                    }
                   }
                 } else {
                   verifiedDiv.innerHTML =
