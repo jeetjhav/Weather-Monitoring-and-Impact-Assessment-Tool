@@ -13,7 +13,7 @@ import {
 } from "./services/flightVerificationService";
 import { getAirportByICAO } from "./services/airportLookupService";
 import { getAirportsByDist } from "./services/airportLookupService";
-import {findGroundedAirportLocation } from "./services/airportLookupService";
+//import {findGroundedAirportLocation } from "./services/airportLookupService";
 const ALASKA_LAND_POINTS_1_DEGREE = [
   // Southeast Panhandle (55°N-59°N)
   [55, -135], [55, -134], [55, -133], [55, -132], [55, -131], [55, -130],
