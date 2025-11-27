@@ -153,7 +153,34 @@ export async function getAirportsByDist(flightLat,flightLon, searchRadius) {
   //sort the list of airports by closest to farthest
   results.sort((a,b) =>
     a[1] - b[1] //if the distance is bigger, move to the end
-  ); 
+  );
+  return results || null;
+
+}
+/**
+ * A helper function that looks up the nearest airport for a grounded flight. Determines the location of a grounded flight
+ * 
+ * @param {*} flightLat The flights latitude
+ * @param {*} flightLon The flights longitude
+ * @param {*} maxDistance A threshold such of how far away the airport can be from the grounded flights location
+ * @returns A single airport object that will be set as the destination. 
+ */
+export async function findGroundedAirportLocation(flightLat,flightLon, maxDistance) {
+  //Abritraily large distance that will be minimized
+  let minDist =99999;
+  //load up the csv
+  const database = await loadAirportDatabase();
+  let results = null; //empty list that will contain the valid airport information
+  //iterate through the database
+  for ( const airport of database.values()){
+    //calculate the flight distance to the airport
+    const dist = distanceKmBetween(flightLat,flightLon, airport.lat, airport.lon) ;
+    //find the smallest distance that is within the threshold
+    if (dist < minDist && dist < maxDistance){
+      minDist = dist;
+      results = airport;
+    }
+  }
   return results || null;
 
 }

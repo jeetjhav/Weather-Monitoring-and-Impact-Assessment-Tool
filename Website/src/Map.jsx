@@ -13,7 +13,7 @@ import {
 } from "./services/flightVerificationService";
 import { getAirportByICAO } from "./services/airportLookupService";
 import { getAirportsByDist } from "./services/airportLookupService";
-//import {findGroundedAirportLocation } from "./services/airportLookupService";
+import {findGroundedAirportLocation } from "./services/airportLookupService";
 const ALASKA_LAND_POINTS_1_DEGREE = [
   // Southeast Panhandle (55°N-59°N)
   [55, -135], [55, -134], [55, -133], [55, -132], [55, -131], [55, -130],
@@ -1388,12 +1388,15 @@ function routePointRead(origin, destination, speed) {
 }
 
 // Guess des tination by closest demo airport
-const setDestination = (heading, latitude, longitude, groundedStatus) => {
+const setDestination = async (heading, latitude, longitude, groundedStatus) => {
   let setDest = [[39.998, -82.891], "columbus"]; // default
   let dist = 1e9;
   //if a flight is grounded, set the destination to its current loacation
   if (groundedStatus === true) {
-    return (setDest = [[latitude, longitude], "Grounded Area", "No valid code"]); //The flight is not at a recognized airport, but it is clearly landed.
+    //check if there is a nearby airport according to the csv:
+    const closestAirport = await findGroundedAirportLocation(latitude, longitude, 10);
+    if (closestAirport) return [[latitude, longitude], closestAirport.name, closestAirport.code]
+    else return (setDest = [[latitude, longitude], "Grounded Area", "No valid code"]); //The flight is not at a recognized airport, but it is clearly landed.
   }
   DEMO_AIRPORTS.forEach((airport) => {
     const d = (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2;
@@ -3253,7 +3256,7 @@ export default function MyMap({
 
         //color planes by max risk along the route (current, mid, and destination)
         const heading = true_track || 0;
-        const destination = setDestination(
+        const destination = await setDestination(
           heading,
           latitude,
           longitude,
