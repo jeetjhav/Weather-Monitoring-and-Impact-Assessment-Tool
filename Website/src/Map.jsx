@@ -13,6 +13,7 @@ import {
 } from "./services/flightVerificationService";
 import { getAirportByICAO } from "./services/airportLookupService";
 import { getAirportsByDist } from "./services/airportLookupService";
+import {findGroundedAirportLocation } from "./services/airportLookupService";
 const ALASKA_LAND_POINTS_1_DEGREE = [
   // Southeast Panhandle (55°N-59°N)
   [55, -135], [55, -134], [55, -133], [55, -132], [55, -131], [55, -130],
@@ -1388,11 +1389,11 @@ function routePointRead(origin, destination, speed) {
 
 // Guess des tination by closest demo airport
 const setDestination = (heading, latitude, longitude, groundedStatus) => {
-  let setdest = [[39.998, -82.891], "columbus"]; // default
+  let setDest = [[39.998, -82.891], "columbus"]; // default
   let dist = 1e9;
   //if a flight is grounded, set the destination to its current loacation
   if (groundedStatus === true) {
-    return (setdest = [[latitude, longitude], "Grounded Area", "No valid code"]); //The flight is not at a recognized airport, but it is clearly landed.
+    return (setDest = [[latitude, longitude], "Grounded Area", "No valid code"]); //The flight is not at a recognized airport, but it is clearly landed.
   }
   DEMO_AIRPORTS.forEach((airport) => {
     const d = (latitude - airport.lat) ** 2 + (longitude - airport.lon) ** 2;
@@ -1415,10 +1416,10 @@ const setDestination = (heading, latitude, longitude, groundedStatus) => {
     }
     if (d < dist && facingAirport) {
       dist = d;
-      setdest = [[airport.lat, airport.lon], airport.name, airport.code];
+      setDest = [[airport.lat, airport.lon], airport.name, airport.code];
     }
   });
-  return setdest;
+  return setDest;
 };
 
 // Plane icon (SVG), rotated by heading
@@ -1497,9 +1498,9 @@ const createPrecipitationGraphicHTML = (precipitation) =>{
   else if (type.includes("freezing rain")) return createFreezingRainPopup();
   else if (type.includes("heavy rain")) return createHeavyRainPopup();
   else if (type.includes("rain")) return createRainyPopup();
-  else if (type.includes('drizzle')) return createDrizzlePopup();
-  else if (type.includes('tornado')) return createTornadoPopup()
-  else if (type.includes("fog")) return createFogPopup();
+  else if (type.includes("drizzle")) return createDrizzlePopup();
+  else if (type.includes("tornado")) return createTornadoPopup();
+  else if ((type.includes("fog"))|| type.includes('mist')) return createFogPopup();
   else if (type.includes("sleet")) return createSleetPopup();
   else if (type.includes("snow")) return createSnowPopup();
   else if (type.includes("thunderstorm")) return createThunderstormPopup();
@@ -1637,7 +1638,7 @@ return `
           </linearGradient>
           <symbol id="b" viewBox="0 0 350 222">
               <!-- cloud -->
-              <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#e6effc" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
+              <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#04368bff" stroke-miterlimit="10" stroke-width="6" fill="url(#a)"/>
           </symbol>
       </defs>
       <use width="350" height="222" transform="translate(81 145)" xlink:href="#b">
@@ -3258,6 +3259,18 @@ export default function MyMap({
           longitude,
           on_ground
         );
+        /**
+         * A helper function to ensure that grounded flights always have a altitude of 0
+         * @param {*} on_ground a boolean on whether the plane is grounded
+         * @param {*} baro_altitude the barometric altitude of a flight
+         * @returns the altitude after the check;
+         */
+        const checkedAltitude = (on_ground, baro_altitude)=>{
+          if (on_ground) return 0;
+          else return baro_altitude;
+        }
+        let altitude = checkedAltitude(on_ground, baro_altitude);
+
         // const angleToDest = bearingBetween(
         //   latitude,
         //   longitude,
@@ -3419,7 +3432,7 @@ export default function MyMap({
           origin_country: origin_country || "Unknown",
           region: getNetJetsRegion(cs),
           status: on_ground ? "On Ground" : "Airborne",
-          altitude_ft: baro_altitude ? metersToFeet(baro_altitude) : null,
+          altitude_ft:(altitude!== null && altitude !== undefined) ? metersToFeet(altitude) + " ft": "Unknown",
           speed_kts: velocity ? msToKnots(velocity) : null,
           heading: Math.round(heading),
           latitude,
@@ -3565,7 +3578,12 @@ export default function MyMap({
             </div>
             <div class ="Flight-Stats"
               style="display: flex; justify-content: space-between;">
-              <span>  <strong> Altitude: </strong> ${baro_altitude ? metersToFeet(baro_altitude) + " ft" : "Unknown"} </span>
+              <span>  <strong> Altitude: </strong> ${
+                altitude !== null && altitude !== undefined
+                  ? metersToFeet(altitude) + " ft"
+                  : "Unknown"
+                }
+                </span>
               <span>  <strong>Heading:</strong> ${Math.round(heading)}°</span>
               <span> <strong>Speed:</strong> ${velocity ? msToKnots(velocity) + " kts" : "Unknown"} </span> 
             </div>
