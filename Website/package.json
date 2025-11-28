@@ -12,6 +12,7 @@
   "dependencies": {
     "leaflet": "^1.9.4",
     "leaflet-easyprint": "^2.1.9",
+    "leaflet.geodesic": "^2.7.2",
     "maplibre-gl": "^5.7.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",

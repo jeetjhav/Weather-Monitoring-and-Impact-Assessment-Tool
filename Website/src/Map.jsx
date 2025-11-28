@@ -7,6 +7,7 @@ import "leaflet-easyprint";
 import iconUrl from "leaflet/dist/images/marker-icon.png";
 import iconRetinaUrl from "leaflet/dist/images/marker-icon-2x.png";
 import shadowUrl from "leaflet/dist/images/marker-shadow.png";
+import "leaflet.geodesic"; 
 import {
   getFlightByCallsign,
   getAirportInfo,
@@ -3861,7 +3862,7 @@ export default function MyMap({
             }
           } else {
             //const pathPoints = routePointRead([latitude, longitude], destination[0], velocity);
-            const destPath = L.polyline(pathPoints, {
+            const destPath = L.geodesic([pathPoints], {
               color: "black",
               dashArray: "5,5",
               weight: 2,
@@ -4097,7 +4098,7 @@ export default function MyMap({
 
           paths[icao24] = path;
 
-          const destPath = L.polyline([pos, destination[0]], {
+          const destPath = L.geodesic([[pos, destination[0]]], {
             color: "black",
             dashArray: "5,5",
             weight: 2,
