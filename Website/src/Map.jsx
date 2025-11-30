@@ -2118,7 +2118,7 @@ return `
         <linearGradient id="snow-c" x1="67.38" y1="5.93" x2="88.82" y2="43.07" xlink:href="#snow-b"/>
         <linearGradient id="snow-d" x1="123.38" y1="5.93" x2="144.82" y2="43.07" xlink:href="#snow-b"/>
         <symbol id="snow-e" viewBox="0 0 350 222">
-            <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#e6effc" stroke-miterlimit="10" stroke-width="6" fill="url(#snow-a)"/>
+            <path d="M291,107c-.85,0-1.68.09-2.53.13A83.9,83.9,0,0,0,135.6,42.92,55.91,55.91,0,0,0,51,91a56.56,56.56,0,0,0,.8,9.08A60,60,0,0,0,63,219c1.35,0,2.67-.11,4-.2v.2H291a56,56,0,0,0,0-112Z" stroke="#0a5ad4" stroke-miterlimit="10" stroke-width="6" fill="url(#snow-a)"/>
         </symbol>
         <symbol id="snow-f" viewBox="0 0 156.2 49" overflow="visible">
             <!-- snowflake-1 -->
@@ -3600,23 +3600,6 @@ export default function MyMap({
                 </tbody>
               </table>
             </div>
-
-
-
-
-
-
-
-
-
-
-
-           
-              
-             
-              
-                  
-
               <button 
                 onclick="window.verifyFlightInfo_${icao24}()" 
                 style="
@@ -3991,9 +3974,13 @@ export default function MyMap({
                     border: 1px solid #000;
                     margin-right: 6px;
                   "></span>
-                  <div style="display: flex; justify-content: space-between;">
-                    <span> <strong>${entry.name}</strong> <br>${entry.band} Risk</span>
-                    <span>Score: ${entry.score}<br>${(entry.distance /1.609).toFixed(2)} Mi away</span>
+                  <div style="display: flex; justify-content: space-between; width: 100%;">
+                    <span style="flex: 1;">
+                      <strong>${entry.name}</strong> <br>${entry.band} Risk
+                    </span>
+                    <span style="flex: 1; text-align: right;">
+                      Score: ${entry.score}<br>${(entry.distance / 1.609).toFixed(2)} Mi away
+                    </span>
                   </div>
                 </div>
               `
