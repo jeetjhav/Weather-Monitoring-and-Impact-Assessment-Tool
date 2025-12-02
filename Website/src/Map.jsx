@@ -9651,7 +9651,8 @@ const createWindArrowHTML = (windSpeed, windGust, windDirection) => {
         `;
 };
 /**
- * Loads the precipitation graphic on Popups
+ * Loads the precipitation graphic on Popups. These svgs were sopurced from https://github.com/basmilius/weather-icons. The icons were free to use for the public.
+ * Some adjustments were made to make the svg apparent on the white background. 
  * @param {*} precipitation the precipitation it wants to show up on the html
  */
 const createPrecipitationGraphicHTML = (precipitation) => {
@@ -9675,7 +9676,10 @@ const createPrecipitationGraphicHTML = (precipitation) => {
   else if (type.includes("thunderstorm")) return createThunderstormPopup();
   else if (type.includes("Squall")) return createSquallPopup();
 };
-
+/**
+ * Gives access to the animated sun svg.
+ * @returns the sun svg 
+ */
 const createSunnyPopup = () => {
   return ` 
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -9706,6 +9710,10 @@ const createSunnyPopup = () => {
     </svg>
   </div>`;
 };
+/**
+ * Gives access to the animated rain svg.
+ * @returns the rain svg for popups
+ */
 const createRainyPopup = () => {
   return ` 
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -9793,6 +9801,10 @@ const createRainyPopup = () => {
     </svg>
   </div>`;
 };
+/**
+ * Gives access to the animated cloud svg.
+ * @returns The cloud svg for popups
+ */
 const createCloudyPopup = () => {
   return ` 
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -9820,6 +9832,10 @@ const createCloudyPopup = () => {
     </svg>
   </div>`;
 };
+/**
+ * Gives access to the animated drizzle svg.
+ * @returns  the drizzle svg
+ */
 const createDrizzlePopup = () => {
   return ` 
     <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -9910,6 +9926,10 @@ const createDrizzlePopup = () => {
       </svg>
     </div>;`;
 };
+/**
+ * Gives access to the animated extreme rain svg
+ * @returns the extreme rain svg
+ */
 const createHeavyRainPopup = () => {
   return `
     <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -10028,6 +10048,10 @@ const createHeavyRainPopup = () => {
     </svg>
     </div>`;
 };
+/**
+ * The animated fog svg for mist or fog
+ * @returns the fog svg
+ */
 const createFogPopup = () => {
   return ` 
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -10073,6 +10097,10 @@ const createFogPopup = () => {
   </svg>
   </div>`;
 };
+/**
+ * The animated sleet svg for popups
+ * @returns the sleet svg 
+ */
 const createSleetPopup = () => {
   return ` 
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -10263,6 +10291,10 @@ const createSleetPopup = () => {
   </svg>
   </div>`;
 };
+/**
+ * The animated snow svg for popups. 
+ * @returns the snow svg for popups
+ */
 const createSnowPopup = () => {
   return ` 
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -10380,6 +10412,10 @@ const createSnowPopup = () => {
 </svg>
   </div>`;
 };
+/**
+ * the animated freezing rain svg for popups. 
+ * @returns the freezing rain svg for popups.
+ */
 const createFreezingRainPopup = () => {
   return ` 
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -10434,6 +10470,10 @@ const createFreezingRainPopup = () => {
 </svg>
   </div>`;
 };
+/**
+ * The animated thunderstorm svg for popups. 
+ * @returns the animated thunderstorm svg for popups
+ */
 const createThunderstormPopup = () => {
   return `
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -10501,6 +10541,10 @@ const createThunderstormPopup = () => {
 </svg>
   </div>`;
 };
+/**
+ * The animated tornado svg for popups
+ * @returns the tornado svg
+ */
 const createTornadoPopup = () => {
   return `
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
@@ -10589,6 +10633,10 @@ const createTornadoPopup = () => {
 </svg>
 </div>`;
 };
+/**
+ * The animated svg for when there is a squall.
+ * @returns the animated umbrella svg for popups
+ */
 const createSquallPopup = () => {
   return `
   <div style = "display:inline-block;width:50px; height:50px; vertical-align:middle; margin-left:4px;">
