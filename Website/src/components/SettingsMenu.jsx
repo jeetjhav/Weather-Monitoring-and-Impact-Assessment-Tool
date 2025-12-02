@@ -35,7 +35,15 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
       gust: { low: 5, medium: 8, mediumHigh: 13 },
       weights: { low: 1, medium: 3, mediumHigh: 5, high: 8 },
       //thresholds: { medium: 4, mediumHigh: 8, high: 12 },
-      zones: { us: 5, europe: 10, alaska: 5, hawaii: 5 },
+      zones: {
+        us: 5,
+        europe: 10,
+        alaska: 5,
+        hawaii: 5,
+        southAmerica: 5,
+        northAfrica: 5,
+        transAtlantic: 5,
+      },
     };
     setFormData(defaults);
   };
@@ -184,6 +192,12 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     if (!isValidNumber(formData.zones.europe, "Zone Europe")) return errors;
     if (!isValidNumber(formData.zones.alaska, "Zone Alaska")) return errors;
     if (!isValidNumber(formData.zones.hawaii, "Zone Hawaii")) return errors;
+    if (!isValidNumber(formData.zones.southAmerica, "Zone South America"))
+      return errors;
+    if (!isValidNumber(formData.zones.northAfrica, "Zone North Africa"))
+      return errors;
+    if (!isValidNumber(formData.zones.transAtlantic, "Zone Trans-Atlantic"))
+      return errors;
 
     // Zone sizes must be positive
     if (formData.zones.us <= 0) {
@@ -198,13 +212,25 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     if (formData.zones.hawaii <= 0) {
       errors.push("Zone Hawaii must be greater than 0.");
     }
+    if (formData.zones.southAmerica <= 0) {
+      errors.push("Zone South America must be greater than 0.");
+    }
+    if (formData.zones.northAfrica <= 0) {
+      errors.push("Zone North Africa must be greater than 0.");
+    }
+    if (formData.zones.transAtlantic <= 0) {
+      errors.push("Zone Trans-Atlantic must be greater than 0.");
+    }
 
     // Zone sizes should be reasonable (degrees)
     if (
       formData.zones.us > 180 ||
       formData.zones.europe > 180 ||
       formData.zones.alaska > 180 ||
-      formData.zones.hawaii > 180
+      formData.zones.hawaii > 180 ||
+      formData.zones.southAmerica > 180 ||
+      formData.zones.northAfrica > 180 ||
+      formData.zones.transAtlantic > 180
     ) {
       errors.push("Zone sizes cannot exceed 180 degrees.");
     }
@@ -214,7 +240,10 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
       formData.zones.us < 0.1 ||
       formData.zones.europe < 0.1 ||
       formData.zones.alaska < 0.1 ||
-      formData.zones.hawaii < 0.1
+      formData.zones.hawaii < 0.1 ||
+      formData.zones.southAmerica < 0.1 ||
+      formData.zones.northAfrica < 0.1 ||
+      formData.zones.transAtlantic < 0.1
     ) {
       errors.push(
         "Zone sizes should be at least 0.1 degrees to avoid performance issues."
@@ -471,6 +500,36 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
                   value={formData.zones.hawaii}
                   onChange={(e) =>
                     handleChange("zones", "hawaii", e.target.value)
+                  }
+                />
+              </label>
+              <label>
+                South America:
+                <input
+                  type="number"
+                  value={formData.zones.southAmerica}
+                  onChange={(e) =>
+                    handleChange("zones", "southAmerica", e.target.value)
+                  }
+                />
+              </label>
+              <label>
+                North Africa:
+                <input
+                  type="number"
+                  value={formData.zones.northAfrica}
+                  onChange={(e) =>
+                    handleChange("zones", "northAfrica", e.target.value)
+                  }
+                />
+              </label>
+              <label>
+                Trans-Atlantic:
+                <input
+                  type="number"
+                  value={formData.zones.transAtlantic}
+                  onChange={(e) =>
+                    handleChange("zones", "transAtlantic", e.target.value)
                   }
                 />
               </label>

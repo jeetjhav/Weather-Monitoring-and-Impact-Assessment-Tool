@@ -36,7 +36,15 @@ export default function App() {
     weights: { low: 1, medium: 3, mediumHigh: 5, high: 8 },
     // IN CASE NETJETS WANT TO EDIT THRESHOLD VALUES IN THE FUTURE
     //thresholds: { medium: 4, mediumHigh: 8, high: 12 },
-    zones: { us: 5, europe: 10, alaska: 5, hawaii: 5 },
+    zones: {
+      us: 5,
+      europe: 10,
+      alaska: 5,
+      hawaii: 5,
+      southAmerica: 5,
+      northAfrica: 5,
+      transAtlantic: 5,
+    },
   });
 
   const zoomToPlaneRef = useRef(null);
@@ -127,7 +135,7 @@ export default function App() {
           >
             Historical Records
           </button>
-          
+
           {activePage === "map" && (
             <div className="satellite-toggle-container">
               <label className="satellite-toggle-label">
@@ -141,7 +149,7 @@ export default function App() {
               </label>
             </div>
           )}
-          
+
           <button
             className="nav-menu-button settings-button"
             onClick={() => {
