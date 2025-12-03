@@ -35,19 +35,22 @@ function WeatherTiles({ tilesData }) {
     const overlaysRef = useRef([]);
 
     useEffect(() => {
+        //remove any existing weather layers on the map
         overlaysRef.current.forEach((o) => map.removeLayer(o));
         overlaysRef.current = [];
 
+        //if there are no tiles passed in return
         if (!tilesData || !tilesData.tiles || tilesData.tiles.length === 0) return;
 
         const { tiles } = tilesData;
 
+        //for each tile set bounds according to the x, y, zoom coords for the tile
         tiles.forEach((tile) => {
             const { x, y, zoom, url } = tile;
             const nw = tile2latlng(x, y, zoom);
             const se = tile2latlng(x + 1, y + 1, zoom);
             const overlay = L.imageOverlay(url, [nw, se], { opacity: 0.6 }).addTo(map);
-            overlaysRef.current.push(overlay);
+            overlaysRef.current.push(overlay); //add the tile to the resulting image
         });
 
         return () => {
@@ -59,6 +62,7 @@ function WeatherTiles({ tilesData }) {
     return null;
 }
 
+//convert the x, y, and zoom coords for the tile so it can go onto the leaflet map
 function tile2latlng(x, y, z) {
     const n = Math.pow(2, z);
     const lon_deg = (x / n) * 360 - 180;
@@ -117,7 +121,8 @@ export default function HistoricalRecordPlayback() {
     const [isResizing, setIsResizing] = useState(false);
     const containerRef = useRef(null);
 
-    const parseTimestamp = (str) => {
+    //function takes a string timestamp and makes a new date object
+    const parseTimestamp = (str) => { 
         const year = parseInt(str.slice(0, 4));
         const month = parseInt(str.slice(4, 6)) - 1;
         const day = parseInt(str.slice(6, 8));
@@ -126,6 +131,7 @@ export default function HistoricalRecordPlayback() {
         return new Date(year, month, day, hour, minute);
     };
 
+    //format timestamp so it can be used to acsess the s3 bucket correctly
     const formatTimestamp = (d) => {
         const pad = (n) => String(n).padStart(2, "0");
         return (
@@ -169,7 +175,7 @@ export default function HistoricalRecordPlayback() {
 
         return `${year}-${month}-${day}T${hours}:${mins}`;
     };
-
+    //generate 10 consecutive timestamps in intervals of 30 minutes
     const generateNextTimestamps = (baseTimestamp) => {
         const result = [];
         const base = parseTimestamp(baseTimestamp);
@@ -224,7 +230,8 @@ export default function HistoricalRecordPlayback() {
         setIsPlaying(false);
     };
 
-    const fetchAllPrecipitationTiles = async (timestamps) => { //name to be precipitation tiles
+    //get all tiles for a timestamp from s3 histoical precipitation folder
+    const fetchAllPrecipitationTiles = async (timestamps) => {
         try {
             setWeatherLoading(true);
             const allData = {};
@@ -246,8 +253,8 @@ export default function HistoricalRecordPlayback() {
         }
     };
 
-
-    const fetchAllWindTiles = async (timestamps) => { //I need another lambda/api gateway set up to handle this
+    //get all tiles for a timestamp from s3 histoical wind folder
+    const fetchAllWindTiles = async (timestamps) => {
         try {
             setWeatherLoading(true);
             const allData = {};
@@ -269,31 +276,32 @@ export default function HistoricalRecordPlayback() {
         }
     };
 
+    //handling precipitation submit by the calendar
     const handleWeatherSubmit = () => {
         const ts = selectedTime; // use passed timestamp if given
         if (!ts) return alert("Please select a date and time first!");
         const baseTimestamp = ts.replace(/[-:]/g, "").slice(0, 13);
         const newTimestamps = generateNextTimestamps(baseTimestamp);
         setWeatherTimestamps(newTimestamps);
-        fetchAllPrecipitationTiles(newTimestamps); //This Needs to be changed to fetch precipitaion tiles
+        fetchAllPrecipitationTiles(newTimestamps); 
         setIsPlaying(false);
         setPlaybackIndex(0);
     };
-
+    //handling wind submit by the calendar
     const handleWindSubmit = () => {
         const ts = selectedTime; // use passed timestamp if given
         if (!ts) return alert("Please select a date and time first!");
         const baseTimestamp = ts.replace(/[-:]/g, "").slice(0, 13);
         const newTimestamps = generateNextTimestamps(baseTimestamp);
         setWeatherTimestamps(newTimestamps);
-        fetchAllWindTiles(newTimestamps); //This needs to be changed to fetch wind tiles
+        fetchAllWindTiles(newTimestamps);
         setIsPlaying(false);
         setPlaybackIndex(0);
     };
 
 
 
-
+    //handling precipitation submit by the chat bot 
     const handleChatBotWeatherSubmit = (timestamp) => {
         if (!timestamp){
             return;
@@ -305,7 +313,7 @@ export default function HistoricalRecordPlayback() {
         setIsPlaying(false);
         setPlaybackIndex(0); 
     };
-
+    //handling wind submit by the calendar
     const handleChatBotWindSubmit = (timestamp) => {
         if (!timestamp){
             return;
