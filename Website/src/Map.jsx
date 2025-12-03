@@ -9182,7 +9182,11 @@ const formatEtaHM = (min) => {
   if (r <= 0) return `${h}h`;
   return `${h}h ${r}m`;
 };
-
+/**
+ * Helper that determines the NetJets region based on the callsign prefix
+ * @param {*} cs the flights callsign
+ * @returns the flights region (that appears in flight Popups)
+ */
 const getNetJetsRegion = (cs) => {
   if (!cs) return "NetJets (Unknown Region)";
   if (cs.startsWith("EJA")) return "NetJets US";
@@ -9192,7 +9196,11 @@ const getNetJetsRegion = (cs) => {
   return "NetJets (Unknown Region)";
 };
 
-// Check if plane matches filter criteria
+/**
+ * helper that checks if a plane matches the filter criteria
+ * @param {*} riskPoints the risk score of the flight
+ * @returns the associated risk color
+ */
 const getRiskZoneForPoints = (riskPoints) => {
   if (riskPoints > 11) return "red";
   if (riskPoints >= 8 && riskPoints <= 11) return "orange";
@@ -9200,7 +9208,12 @@ const getRiskZoneForPoints = (riskPoints) => {
   return "green";
 };
 
-//A helper function that determines which temperature is the worst one
+//
+/**
+ * A helper function that determines which temperature is the worst one from a list of temperatures
+ * @param {*} listofTemp a list of temperatures
+ * @returns The worst temperature based of the risk score parameters. 
+ */
 const determineWorstTemperature = (listofTemp) => {
   let listofscores = [];
   //detemine the highest temperature
@@ -9324,6 +9337,14 @@ const setTempRiskColor = (temp) => {
 };
 
 // Which zone region a point falls in (origin + size)
+/**
+ * Determines which region of the risk zones a given point is located in. Uses the region size and region to 
+ * snap to the risk zones center later. Defaults to the US zone size if not defined.
+ * There is some overlap in regions. The order of checks determines priority.
+ * @param {*} lat the lattitude of the point
+ * @param {*} lon the longitude of the point
+ * @returns an object containting the minLat, minLon and zone size of the region
+ */
 function regionForPoint(lat, lon) {
   // Europe (10° grid)
   if (lat >= 35 && lat <= 57 && lon >= -11 && lon <= 50) {
@@ -9346,6 +9367,7 @@ function regionForPoint(lat, lon) {
     return { minLat: -56, minLon: -81, size: ZONE_SIZE_SOUTH_AMERICA };
   }
   //North Africa
+  //Overlaps with Europe, Europe has precedence
   else if (lat >= 9 && lat <= 36 && lon >= -15 && lon <= 57) {
     return { minLat: 9, minLon: -15, size: ZONE_SIZE_NORTH_AFRICA };
   }
@@ -9357,14 +9379,27 @@ function regionForPoint(lat, lon) {
   return { minLat: 0, minLon: 0, size: ZONE_SIZE_US };
 }
 
-// Snap to the zone’s grid center using that region’s origin
+/**
+ * Snap to the zone’s grid center using that region’s origin
+ * @param {*} lat the lattitude of the point
+ * @param {*} lon the lobngitude of the point
+ * @param {*} param2 the object returned by regionForPoint {minimum lat of region, minimum longitude of the region, and zone size of the points region}
+ * @returns a new lat and lon point of the grids center
+ */
 function snapToZoneGridCenter(lat, lon, { minLat, minLon, size }) {
   const latIdx = Math.round((lat - minLat) / size);
   const lonIdx = Math.round((lon - minLon) / size);
   return { lat: minLat + latIdx * size, lon: minLon + lonIdx * size };
 }
 
-// Haversine distance (km) between two points
+/**
+ * The haversine distance between two given points (km)
+ * @param {*} lat1 latitude of point 1
+ * @param {*} lon1 longitude of point 1
+ * @param {*} lat2 latitude of point 2
+ * @param {*} lon2 longitude of point 2
+ * @returns the haversine distance in km
+ */
 function distanceKmBetween(lat1, lon1, lat2, lon2) {
   const toRad = (d) => (d * Math.PI) / 180;
   const R = 6371;
