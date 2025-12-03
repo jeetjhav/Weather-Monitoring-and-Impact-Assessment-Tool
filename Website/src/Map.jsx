@@ -9093,10 +9093,11 @@ let ZONE_SIZE_SOUTH_AMERICA = 5;
 let ZONE_SIZE_NORTH_AFRICA = 5;
 let ZONE_SIZE_TRANS_ATLANTIC = 5;
 
-// ===================================================================================================================
 
-// Demo airports (hardcoded)
+
+//boolean that determines if an airport should be shown for filtering
 const SHOW_DEMO_AIRPORTS = true;
+// Demo airports (hardcoded into the map) Most are NetJets Frequently Based Operations
 const DEMO_AIRPORTS = [
   { code: "KCMH", name: "Columbus (NetJets HQ)", lat: 39.998, lon: -82.891 },
   {
@@ -9136,7 +9137,11 @@ const DEMO_AIRPORTS = [
   { code: "LIMC", name: "Milan Malpensa Airport", lat: 45.6301, lon: 8.7231 },
 ];
 
-// Small dot for airports
+/** 
+ * creates a small circle icon for airports that adjust with the zoom
+ * @param {*} hex the risk color of the flight in hex
+ * @returns a leaflet div icon
+ */
 const makeairportIcon = (hex) =>
   L.divIcon({
     className: "airport-dot",
@@ -9169,10 +9174,25 @@ const WEATHER_LAYERS = {
   pressure: `https://tile.openweathermap.org/map/pressure_new/{z}/{x}/{y}.png?appid=${OPENWEATHER_API_KEY}`,
 };
 
-// helpers
-const msToKnots = (ms) => Math.round(ms * 1.94384);
-const metersToFeet = (m) => Math.round(m * 3.28084);
 
+/**
+ * Converts ms to knots for flights
+ * @param {*} ms the speed in meters per second
+ * @returns the speed in knots
+ */
+const msToKnots = (ms) => Math.round(ms * 1.94384);
+
+/**
+ * Converts meters to feet
+ * @param {*} m meters to be converted
+ * @returns the feet conversion
+ */
+const metersToFeet = (m) => Math.round(m * 3.28084);
+/**
+ * Formats ETA in hours and minutes
+ * @param {*} min the ETA in minutes
+ * @returns a string representing the ETA in hours and minutes
+ */
 const formatEtaHM = (min) => {
   if (min == null || !Number.isFinite(min)) return "En-route";
   const m = Math.max(0, Math.round(min));
@@ -9228,7 +9248,15 @@ const determineWorstTemperature = (listofTemp) => {
   //the farther away from 0, the riskest temp
   return highDeviation > lowDeviation ? highTemp : lowTemp;
 };
-// Risk scoring used by zones & planes
+
+/**
+ * Determines the risk score for flights and zones based on weather paramenters given by sponsor
+ * @param {*} temperature the temperature in Kelvin
+ * @param {*} windSpeed the wind speed in m/s
+ * @param {*} windGusts the wind gusts in m/s
+ * @param {*} precipitationType the type of precipitation
+ * @returns a risk score value
+ */
 const setRiskCounter = (
   temperature,
   windSpeed,
@@ -9291,6 +9319,11 @@ const setRiskCounter = (
   return count;
 };
 
+/**
+ * Determines the risk color based on the risk score (adjustable in settings)
+ * @param {*} riskCount the risk score
+ * @returns a risk color hex 
+ */
 const setRiskColor = (riskCount) => {
   if (riskCount > RISK_THRESHOLD_HIGH) return "#ff0000"; // red
   else if (riskCount > RISK_THRESHOLD_MEDIUM_HIGH) return "#ff8c00"; // orange
@@ -9411,7 +9444,15 @@ function distanceKmBetween(lat1, lon1, lat2, lon2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
-// Initial bearing (deg) from A -> B
+// 
+/**
+ * Initial bearing (deg) from A to B
+ * @param {*} lat1 the latitude of point 1
+ * @param {*} lon1 the longitude of point 1
+ * @param {*} lat2 the latitude of point 2
+ * @param {*} lon2 the longitude of point 2
+ * @returns the bearing in degrees
+ */
 function bearingBetween(lat1, lon1, lat2, lon2) {
   const toRad = (d) => (d * Math.PI) / 180;
   const toDeg = (r) => (r * 180) / Math.PI;
@@ -9425,7 +9466,14 @@ function bearingBetween(lat1, lon1, lat2, lon2) {
   return (toDeg(θ) + 360) % 360;
 }
 
-// Project a point D km ahead along a bearing from (lat, lon)
+/**
+ *  Project a point D km ahead along a bearing from (lat, lon). 
+ * @param {*} latDeg the latitude of the starting point
+ * @param {*} lonDeg the longitude of the starting point
+ * @param {*} bearingDeg the bearing in degrees (the direction it should move forward)
+ * @param {*} distanceKm the total distance to travel forward in km
+ * @returns a new lat and lon point that is projected in the desired direction 
+ */
 function projectPoint(latDeg, lonDeg, bearingDeg, distanceKm) {
   const R = 6371; // km
   const brng = (bearingDeg * Math.PI) / 180;
@@ -9486,7 +9534,13 @@ async function estimateRiskETA(lat, lon, Destlat, Destlon, groundspeedMps) {
 // Cache weather lookups per snapped cell (2 min TTL)
 const aheadRiskCache = new Map();
 const CACHE_TTL_MS = 120_000;
-
+/**
+ * Gets the associated risk values and weather parameters for a given point nearest zone grid center
+ * @param {*} lat the latitude of the point
+ * @param {*} lon the longitude of the point
+ * @param {*} fifteenMinInterval interval of time of 15 moinutes to see accurate data on the wind direction at that time. defaults at 0
+ * @returns a  JSON object containing the risk color, band, points, timestamp, grid lat/lon, temperature (K), wind speed (m/s), wind gust (m/s), precipitation type, and wind direction (degrees)
+ */
 async function getRiskAtPoint(lat, lon, fifteenMinInterval = 0) {
   const cfg = regionForPoint(lat, lon); // { minLat, minLon, size }
   const { lat: gLat, lon: gLon } = snapToZoneGridCenter(lat, lon, cfg);
@@ -9549,12 +9603,16 @@ async function getRiskAtPoint(lat, lon, fifteenMinInterval = 0) {
   }
 }
 
-/*
-Determines midpoints based on a flights prospective route. The function returns the position of midpoints. 
-Longer flights have more midpoints. Roughtly 1 midpoint for hours taken to get to destination. Used to make
-routePointMatrix.
-*/
-//Generate points along a route in a dictionary of a given flight based off of its origin and destination for routePointMatrix
+
+/**
+ * Determines midpoints based on a flights prospective route. The function returns the position of midpoints. 
+ * Longer flights have more midpoints. Roughtly 1 midpoint for thirty minutes taken to get to destination. Used to make
+ * routePointMatrix determine a flights prospective route risk
+ * @param {*} origin the flights current point in [lat, lon]
+ * @param {*} destination the destination of the current points in [lat, lon]
+ * @param {*} speed the speed the flight is traveling in m/s
+ * @returns a list of lat lon points along the flights route including origin and destination. Format: [[lat, lon], [lat, lon], ...]
+ */
 function routePointRead(origin, destination, speed) {
   const [originLat, originLon] = origin;
   const [destLat, destLon] = destination;
@@ -10768,6 +10826,10 @@ const createSquallPopup = () => {
 </svg>
   </div>`;
 };
+/**
+ * the Main map component displaying aircraft and weather data.
+ * @returns the main map
+ */
 export default function MyMap({
   filters = {},
   onZoomToPlane,
