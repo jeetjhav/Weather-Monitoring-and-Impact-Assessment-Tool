@@ -10763,9 +10763,11 @@ export default function MyMap({
   const midpointsRef = useRef([]); //list of midpoints for zone route zone matrix
   const planesDataRef = useRef([]);
   const verifiedAirportMarkersRef = useRef({}); // ICAO code -> marker for verified airports
+  const verifiedAirportDataRef = useRef({});
   const verificationInProgressRef = useRef(new Set());
   const mapTransitioningRef = useRef(false);
   const planeStateRef = useRef({});
+  const verifiedDestinationsRef = useRef({});
 
   // Function to zoom to a specific plane by ICAO24
   const zoomToPlane = async (icao24) => {
@@ -10881,7 +10883,7 @@ export default function MyMap({
     }
 
     if (verifiedAirportMarkersRef.current[icaoCode]) {
-      return verifiedAirportMarkersRef.current[icaoCode];
+      return verifiedAirportDataRef.current[icaoCode];
     }
 
     const isDemoAirport = DEMO_AIRPORTS.some((ap) => ap.code === icaoCode);
@@ -10941,6 +10943,7 @@ export default function MyMap({
       marker.addTo(map);
 
       verifiedAirportMarkersRef.current[icaoCode] = marker;
+      verifiedAirportDataRef.current[icaoCode] = airportData;
 
       setVerifiedAirports((prev) => {
         const next = new Map(prev);
@@ -11209,6 +11212,7 @@ export default function MyMap({
     const destDiv = document.getElementById(`${safeId}-destination`);
     if (destDiv && verifiedDest) {
       destDiv.innerHTML = `<strong>Verified Destination:</strong> ${verifiedDest.name} (${verifiedDest.code})`;
+      verifiedDestinationsRef.current[icao24] = verifiedDest;
     }
   };
 
@@ -11930,7 +11934,10 @@ export default function MyMap({
             </div>
             <div id="${safeId}-destination" class = "Predicted Destination"
               style = ""text-align:center;font-size:12px;">
-              <strong>Predicted Destination:</strong> ${destination[1]}
+              ${verifiedDestinationsRef.current[icao24] 
+                ? `<strong>Verified Destination:</strong> ${verifiedDestinationsRef.current[icao24].name} (${verifiedDestinationsRef.current[icao24].code})`
+                : `<strong>Predicted Destination:</strong> ${destination[1]}`
+              }
             </div>
             <div id="${safeId}-worst-weather" class = "Worst-Weather-Section">
               <div class = "Worst-Weather-Graphic"
@@ -12476,6 +12483,9 @@ export default function MyMap({
           if (window[`AlternativeRoutes_${id}`]) {
             delete window[`AlternativeRoutes_${id}`];
           }
+          if (verifiedDestinationsRef.current[id]) {
+            delete verifiedDestinationsRef.current[id];
+          }
           delete markers[id];
           delete paths[id];
         }
@@ -12537,6 +12547,8 @@ export default function MyMap({
       pathsRef.current = {};
       destinationPathRef.current = {};
       verifiedAirportMarkersRef.current = {};
+      verifiedAirportDataRef.current = {};
+      verifiedDestinationsRef.current = {};
       map.remove();
     };
   }, []); // init once
