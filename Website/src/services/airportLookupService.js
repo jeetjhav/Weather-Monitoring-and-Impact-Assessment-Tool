@@ -118,10 +118,15 @@ export function preloadAirportDatabase() {
   });
 }
 
-/*
-Helper to calculate the distance between two objects. Used to find nearby airports.
-Accounts for the curvature of the earth
-*/
+
+/**
+ * Helper to calculate the haversine distance between two objects. Used to find nearby airports.
+ * @param {*} lat1 latitude of point 1
+ * @param {*} lon1 longitude of point 1
+ * @param {*} lat2 latitude of point 2
+ * @param {*} lon2 longitude of point 2
+ * @returns the distance in km between the two points
+ */
 function distanceKmBetween(lat1, lon1, lat2, lon2) {
   const toRad = (d) => (d * Math.PI) / 180;
   const R = 6371;
@@ -132,11 +137,18 @@ function distanceKmBetween(lat1, lon1, lat2, lon2) {
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(a));
 }
-/*
-Search for flights nearby a given flights latitude or longitude,
-Searches the CSV for nearby airports. 
-Used to implement the alternative routes button
-*/
+
+
+
+/**
+ * Search for flights nearby a given flights latitude or longitude,
+ * Searches the CSV for nearby airports. 
+ * Used to implement the alternative routes button
+ * @param {*} flightLat the flights latitude
+ * @param {*} flightLon the flights longitude
+ * @param {*} searchRadius the search radius in km to look find nearby airports
+ * @returns A list of airport objects and their distances from the flight
+ */
 export async function getAirportsByDist(flightLat,flightLon, searchRadius) {
   //load up the csv
   const database = await loadAirportDatabase();
@@ -155,11 +167,9 @@ export async function getAirportsByDist(flightLat,flightLon, searchRadius) {
     a[1] - b[1] //if the distance is bigger, move to the end
   );
   return results || null;
-
 }
 /**
  * A helper function that looks up the nearest airport for a grounded flight. Determines the location of a grounded flight
- * 
  * @param {*} flightLat The flights latitude
  * @param {*} flightLon The flights longitude
  * @param {*} maxDistance A threshold such of how far away the airport can be from the grounded flights location
