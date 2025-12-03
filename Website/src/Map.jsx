@@ -9330,19 +9330,31 @@ function regionForPoint(lat, lon) {
     return { minLat: 35, minLon: -11, size: ZONE_SIZE_EUROPE };
   }
   // US mainland (5° grid)
-  if (lat >= 26 && lat <= 49 && lon >= -124 && lon <= -67) {
+  else if (lat >= 26 && lat <= 49 && lon >= -124 && lon <= -67) {
     return { minLat: 26, minLon: -124, size: ZONE_SIZE_US };
   }
   // Alaska (5° grid)
-  if (lat >= 51 && lat <= 71 && lon >= -188 && lon <= -129) {
+  else if (lat >= 51 && lat <= 71 && lon >= -188 && lon <= -129) {
     return { minLat: 51, minLon: -188, size: ZONE_SIZE_ALASKA };
   }
   // Hawaii (5° grid)
-  if (lat >= 17 && lat <= 29 && lon >= -179 && lon <= -153) {
+  else if (lat >= 17 && lat <= 29 && lon >= -179 && lon <= -153) {
     return { minLat: 17, minLon: -179, size: ZONE_SIZE_HAWAII };
   }
-  // Fallback: 5° anchored at 0
-  return { minLat: 0, minLon: 0, size: 5 };
+  //South America 
+  else if (lat >= -56 && lat <= 12 && lon >= -81 && lon <= -34) {
+    return { minLat: -56, minLon: -81, size: ZONE_SIZE_SOUTH_AMERICA };
+  }
+  //North Africa
+  else if (lat >= 9 && lat <= 36 && lon >= -15 && lon <= 57) {
+    return { minLat: 9, minLon: -15, size: ZONE_SIZE_NORTH_AFRICA };
+  }
+  //transatlantic Ocean 
+  else if (lat >= 0 && lat <= 70 && lon >= -80 && lon <= -10){
+    return { minLat: 0, minLon: -80, size: ZONE_SIZE_TRANS_ATLANTIC };
+  }
+    // Fallback: Whater the Us degree is anchored at 0
+  return { minLat: 0, minLon: 0, size: ZONE_SIZE_US };
 }
 
 // Snap to the zone’s grid center using that region’s origin
