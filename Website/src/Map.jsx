@@ -3789,7 +3789,10 @@ export default function MyMap({
       }
     });
   }, [filterIcao24, filterRiskZone, planesData]);
-
+  
+/**
+ * Handles base layer changes
+ */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -3811,6 +3814,9 @@ export default function MyMap({
     }, 500);
   }, [satelliteEnabled]);
 
+/**
+ * Handles map type changes
+ */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -3966,7 +3972,7 @@ export default function MyMap({
       ZONE_SIZE_EUROPE = riskSettings.zones.europe;
       ZONE_SIZE_NORTH_AFRICA = riskSettings.zones.northAfrica;
       ZONE_SIZE_SOUTH_AMERICA = riskSettings.zones.southAmerica;
-      ZONE_SIZE_TRANS_ATLANTIC = riskSettings.zones.transatlantic;
+      ZONE_SIZE_TRANS_ATLANTIC = riskSettings.zones.transAtlantic;
     }
 
     // remove weather layer in zone
@@ -4625,6 +4631,9 @@ export default function MyMap({
     };
   }, [mapType]);
 
+/**
+ * Filters, sorts, and searches risky planes and airports
+ */
   const filteredPlanes = riskyPlanes.filter((p) =>
     flightFilter === "all"
       ? true
