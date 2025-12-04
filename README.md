@@ -190,6 +190,88 @@ Just like historical flights, you can use the playback features to play through 
 
 In the case of loading in wind, the screen should look like this: 
 
+An example of having a flight loaded and weather loaded in for the plane at the time should look something like this: 
+
+## **AWS Lambda Setup**
+
+- AWS Lambda Function - StoreHistoricalPrecipitationData.js
+  - Create new AWS Lambda function and paste the code into index.mjs
+  - In the configuration tab add environment variables for the AWS S3 bucket name, the OpenWeather API Key, and "layer" (value: "precipitation")
+  - In the permissions tab click the "Execution Role" then "Add Permissions" then "Attach Policies" and add "AmazonS3FullAccess" policy
+  - Next go to Amazon EventBridge and create a schedule and set the target to this Lambda function
+    - Use Cron expression 0/30, \*, \*, \*, ?, \* to trigger this Lambda function to store the precipitation in the S3 bucket for 30 minutes (this can be changed to every minute with 0/1 instead of 0/30
+  - Other Notes:
+    - To increase image resolution, increase the value of const z on line 25 which is defaulted to 2
+    - This will increase the amount of weather tiles stored for that time stamp
+    - If function timeout go to "Configuration" -> "General Configuration" and increase the timeout
+- AWS Lambda Function - StoreHistoricalWindData.js
+  - Create new AWS Lambda function and paste the code into index.mjs
+  - In the configuration tab add environment variables for the AWS S3 bucket name, the OpenWeather API Key, and "layer" (value: "wind")
+  - In the permissions tab click the "Execution Role" then "Add Permissions" then "Attach Policies" and add "AmazonS3FullAccess" policy
+  - Next go to Amazon EventBridge and create a schedule and set the target to this Lambda function
+    - Use Cron expression 0/30, \*, \*, \*,?, \* to trigger this Lambda function to store the precipitation in the S3 bucket for 30 minutes (this can be changed to every minute with 0/1 instead of 0/30
+  - Other Notes:
+    - To increase image resolution, increase the value of const z on line 25 which is defaulted to 2 (This will increase the number of images stored so it will take longer and could cause function timeouts)
+    - This will increase the amount of weather tiles stored for that time stamp
+    - If function timeout go to "Configuration" -> "General Configuration" and increase the timeout
+- AWS Lambda Function - GetHistoricalPrecipitation.js
+  - Create new AWS Lambda Function and paste the code into index.mjs
+  - In the configuration tab add environment variables for the AWS S3 bucket name and tile expiration (further details in Other Notes)
+  - In the permissions tab click the "Execution Role" then "Add Permissions" then "Attach Policies" and add "AmazonS3FullAccess" policy
+  - In the "Triggers" tab add a new Trigger using API Gateway using HTTP protocol and the type of security required for the endpoint
+  - After the trigger is created there will be an "API endpoint" generated that will be used to invoke the Lambda function
+  - Click the "API Gateway:" link and navigate to "CORS" under "Develop" tab and configure CORS
+    - **Access-Control-Allow-Origin:** "\*"
+    - **Access-Control-Allow-Methods:** "GET"
+    - **Access-Control-Expose-Headers:** "\*"
+  - Other Notes:
+    - The "TILE_EXPIRATION" is in seconds, and it determines the lifetime of the signed URLs returned by the lambda function (set to 300 seconds currently)
+- AWS Lambda Function - GetHistoricalWind.js
+  - Create new AWS Lambda Function and paste the code into index.mjs
+  - In the configuration tab add environment variables for the AWS S3 bucket name and tile expiration (further details in Other Notes)
+  - In the permissions tab click the "Execution Role" then "Add Permissions" then "Attach Policies" and add "AmazonS3FullAccess" policy
+  - In the "Triggers" tab add a new Trigger using API Gateway using HTTP protocol and the type of security required for the endpoint
+  - After the trigger is created there will be an "API endpoint" generated that will be used to invoke the Lambda function
+  - Click the "API Gateway:" link and navigate to "CORS" under "Develop" tab and configure CORS
+    - **Access-Control-Allow-Origin:** "\*"
+    - **Access-Control-Allow-Methods:** "GET"
+    - **Access-Control-Expose-Headers:** "\*"
+  - Other Notes:
+    - The "TILE_EXPIRATION" is in seconds, and it determines the lifetime of the signed URLs returned by the lambda function (set to 300 seconds currently)
+- AWS Lambda Function - GetCurrentWeatherLayers.js
+  - Create new AWS Lambda Function and paste the code into index.mjs
+  - In the configuration tab add environment variables for the AWS S3 bucket name and tile expiration (further details in Other Notes)
+  - In the permissions tab click the "Execution Role" then "Add Permissions" then "Attach Policies" and add "AmazonS3FullAccess" policy
+  - In the "Triggers" tab add a new Trigger using API Gateway using HTTP protocol and the type of security required for the endpoint
+  - After the trigger is created there will be an "API endpoint" generated that will be used to invoke the Lambda function
+  - Click the "API Gateway:" link and navigate to "CORS" under "Develop" tab and configure CORS
+    - **Access-Control-Allow-Origin:** "\*"
+    - **Access-Control-Allow-Methods:** "GET"
+    - **Access-Control-Expose-Headers:** "\*"
+  - Other Notes:
+    - The "TILE_EXPIRATION" is in seconds, and it determines the lifetime of the signed URLs returned by the lambda function (set to 300 seconds currently)
+- AWS Lambda Function - StoreCurrentWeatherLayers.js
+  - Create new AWS Lambda Function and paste the code into index.mjs
+  - In the configuration tab add environment variables for the AWS S3 bucket name, the current weather folder in S3 bucket (current-weather), tile expiration (further details in Other Notes), and OpenWeather API key
+  - In the permissions tab click the "Execution Role" then "Add Permissions" then "Attach Policies" and add "AmazonS3FullAccess" policy
+  - Next go to Amazon EventBridge and create a schedule and set the target to this Lambda function
+    - Use fixed rate of 1 minute to store each current weather tile every minute (can be changed)
+- AWS Lambda Function - HandleChatBot.js
+  - Create new AWS Lambda Function and paste the code into index.mjs
+  - Refer to [GOOGLE AI README](?tab=t.fqr8nqqqr600) for further details on using Gemini
+  - In the configuration tab add environment variables for the Gemini AI API Key
+  - In the "Triggers" tab add a new Trigger using API Gateway using HTTP protocol and the type of security required for the endpoint
+  - After the trigger is created there will be an "API endpoint" generated that will be used to invoke the Lambda function
+  - Click the "API Gateway:" link and navigate to "CORS" under "Develop" tab and configure CORS
+    - **Access-Control-Allow-Origin:** "\*"
+    - **Access-Control-Allow-Methods:** "POST"
+    - **Access-Control-Allow-Headers:** "content-type"
+  - Other Notes:
+    - The prompt is set up and working in the code base, but it can be changed and edited to fit needs
+
+
+
+
 ## Getting started
 
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
