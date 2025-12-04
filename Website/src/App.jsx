@@ -5,11 +5,13 @@ import NavBar from "./Nav.jsx";
 import MyMap from "./Map.jsx";
 import FilterDrawer from "./components/FilterDrawer.jsx";
 import PlaneCardsDrawer from "./components/PlaneCardsDrawer.jsx";
-import WeatherPlayBack from "./components/weatherPlayback.jsx";
-import HistoricalFlightPlayback from "./components/HistoricalFlightsPlayback.jsx";
 import HistoricalRecordsPlayback from "./components/HistoricalRecordsPlayback.jsx";
 import SettingsMenu from "./components/SettingsMenu.jsx";
 
+/**
+ * Main app component managing state and navigation
+ * @returns the application container
+ */
 export default function App() {
   const [filters, setFilters] = useState({ date: "", time: "", icao24: "" });
   const [showPlaneCards, setShowPlaneCards] = useState(false);
@@ -49,10 +51,20 @@ export default function App() {
 
   const zoomToPlaneRef = useRef(null);
 
+  /**
+   * Updates planes data from map component
+   * @param {*} planes the array of plane data
+   */
   const handlePlanesUpdate = (planes) => {
     setPlanesData(planes);
   };
 
+  /**
+   * Handles date filter selection
+   * @param {*} isToday if today's date is selected
+   * @param {*} icao24 the aircraft ICAO24 ID
+   * @param {*} riskZoneFilter the risk zone filter
+   */
   const handleTodayDateSelected = (isToday, icao24, riskZoneFilter) => {
     setShowPlaneCards(isToday);
     setTargetIcao24(icao24 || "");
@@ -60,11 +72,18 @@ export default function App() {
     setIsFiltering(isToday && (icao24 || riskZoneFilter !== "all"));
   };
 
+  /**
+   * Closes plane cards drawer and resets filter
+   */
   const handlePlaneCardsClose = () => {
     setShowPlaneCards(false);
     setIsFiltering(false);
   };
 
+  /**
+   * Zooms to selected plane on map
+   * @param {*} icao24 the aircraft ICAO24 ID
+   */
   const handlePlaneCardClick = (icao24) => {
     if (zoomToPlaneRef.current) {
       zoomToPlaneRef.current(icao24);
@@ -73,11 +92,19 @@ export default function App() {
     }
   };
 
+  /**
+   * Changes active page and closes menu
+   * @param {*} page the page to navigate to
+   */
   const handlePageChange = (page) => {
     setActivePage(page);
     setMenuOpen(false);
   };
 
+  /**
+   * Updates risk settings
+   * @param {*} newSettings the updated settings object
+   */
   const handleSaveSettings = (newSettings) => {
     setRiskSettings(newSettings);
     console.log("Settings updated:", newSettings);
@@ -109,24 +136,6 @@ export default function App() {
           >
             Map View
           </button>
-          {/*}
-          <button
-            className={`nav-menu-button ${
-              activePage === "weather" ? "active" : ""
-            }`}
-            onClick={() => handlePageChange("weather")}
-          >
-            Weather Playback [TEST ONLY]
-          </button>
-          <button
-            className={`nav-menu-button ${
-              activePage === "historical" ? "active" : ""
-            }`}
-            onClick={() => handlePageChange("historical")}
-          >
-            Historical Flight [TEST ONLY]
-          </button>
-          */}
           <button
             className={`nav-menu-button ${
               activePage === "combined" ? "active" : ""
@@ -194,10 +203,6 @@ export default function App() {
             onPlaneCardClick={handlePlaneCardClick}
           />
         </>
-      ) : activePage === "weather" ? (
-        <WeatherPlayBack />
-      ) : activePage === "historical" ? (
-        <HistoricalFlightPlayback />
       ) : activePage === "combined" ? (
         <HistoricalRecordsPlayback />
       ) : null}
