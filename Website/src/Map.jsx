@@ -3937,10 +3937,42 @@ export default function MyMap({
         )
           .bindPopup(
             `
-          Risk Score: ${points}<br>
-          Temperature: ${(tempK - 273.15).toFixed(2)} °C<br>
-          Wind Speed: ${wind}<br>
-          Wind Gust: ${gust}<br>
+          <strong> Risk Score: </strong> ${points}
+          <span style="
+                      display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid black;
+                      background-color:${setRiskColor(
+                        points
+                      )};margin:0 5px;vertical-align:middle;
+                      ">
+          </span> 
+          <br>
+          Temperature: ${(tempK - 273.15).toFixed(2)} °C
+            <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setTempRiskColor(
+                        (tempK - 273.15)
+                      )};margin:0 5px;vertical-align:middle;
+                      ">
+              </span> 
+          <br>
+          Wind Speed: ${wind}
+            <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindSpeedRiskColor(
+                        wind
+                      )};margin:0 5px;vertical-align:middle;
+                      ">
+            </span> 
+          <br>
+          Wind Gust: ${gust}
+            <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindGustRiskColor(
+                        gust
+                      )};margin:0 5px;vertical-align:middle;
+                      ">
+            </span> 
+          <br>
           Precipitation: ${precip}<br>
         `
           )
@@ -3966,6 +3998,11 @@ export default function MyMap({
     };
 
     //console.log("midpointsforZones:", midpointsRef);
+    /**
+     * Implements the current flight zone option. Builds risk zones along a flight route. 
+     * @param {*} routePointsDict a dictionary of route points to build circles along
+     * @param {*} circleRadius the desired radius of the circles to be built
+     */
     const routePointMatrix = async (routePointsDict, circleRadius) => {
       let currentCircles = [];
 
@@ -4000,10 +4037,42 @@ export default function MyMap({
         })
           .bindPopup(
             `
-          Risk Score: ${points}<br>
-          Temperature: ${(tempK - 273.15).toFixed(2)} °C<br>
-          Wind Speed: ${wind}<br>
-          Wind Gust: ${gust}<br>
+          <strong> Risk Score: </strong> ${points}
+           <span style="
+                      display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid black;
+                      background-color:${setRiskColor(
+                        points
+                      )};margin:0 5px;vertical-align:middle;
+                      ">
+                  </span> 
+          <br>
+          Temperature: ${(tempK - 273.15).toFixed(2)} °C
+           <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setTempRiskColor(
+                        (tempK - 273.15)
+                      )};margin:0 5px;vertical-align:middle;
+                      ">
+            </span>
+          <br> 
+          Wind Speed: ${wind}
+          <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindSpeedRiskColor(
+                        wind
+                      )};margin:0 5px;vertical-align:middle;
+                      ">
+          </span> 
+          <br>
+          Wind Gust: ${gust}
+          <span style="
+                      display:inline-block;width:8px;height:8px;border-radius:50%;border:1px solid black;
+                      background-color:${setWindGustRiskColor(
+                        gust
+                      )};margin:0 5px;vertical-align:middle;
+                      ">
+          </span> 
+          <br>
           Precipitation: ${precip}<br>
         `
           )
@@ -4021,7 +4090,7 @@ export default function MyMap({
       if (ZONE_SIZE_US == 1) {
         zonePointMatrix(Zones.US_MAINLAND_LAND_POINTS_1_DEGREE, ZONE_SIZE_US);
         zonePointMatrix(Zones.ALASKA_LAND_POINTS_1_DEGREE, ZONE_SIZE_ALASKA);
-        zonePointMatrix(HAWAII_LAND_POINTS_1_DEGREE, ZONE_SIZE_HAWAII);
+        zonePointMatrix(Zones.HAWAII_LAND_POINTS_1_DEGREE, ZONE_SIZE_HAWAII);
       }
       if (ZONE_SIZE_US == 3) {
         zonePointMatrix(Zones.US_MAINLAND_LAND_POINTS_3_DEGREE, ZONE_SIZE_US);
@@ -4031,7 +4100,7 @@ export default function MyMap({
       if (ZONE_SIZE_US == 5) {
         zonePointMatrix(Zones.US_MAINLAND_LAND_POINTS_5_DEGREE, ZONE_SIZE_US);
         zonePointMatrix(Zones.ALASKA_LAND_POINTS_5_DEGREE, ZONE_SIZE_ALASKA);
-        zonePointMatrix(HAWAII_LAND_POINTS_5_DEGREE, ZONE_SIZE_HAWAII);
+        zonePointMatrix(Zones.HAWAII_LAND_POINTS_5_DEGREE, ZONE_SIZE_HAWAII);
       }
       if (ZONE_SIZE_US == 10) {
         zonePointMatrix(Zones.US_MAINLAND_LAND_POINTS_10_DEGREE, ZONE_SIZE_US);

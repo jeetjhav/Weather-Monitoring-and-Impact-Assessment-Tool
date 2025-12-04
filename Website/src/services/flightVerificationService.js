@@ -2,7 +2,11 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001';
 const CACHE_DURATION = 8 * 60 * 60 * 1000;
 
 const flightCache = new Map();
-
+/**
+ *  Fetch flight data by callsign, with caching
+ * @param {*} callsign the flights callsign 
+ * @returns a data object containing flight information or null if not found
+ */
 export async function getFlightByCallsign(callsign) {
   if (!callsign) return null;
   
@@ -48,7 +52,11 @@ export async function getFlightByCallsign(callsign) {
     return null;
   }
 }
-
+/**
+ * Gets the airport info from flight data
+ * @param {*} flight the flight data object
+ * @returns a JSON object containing departure and arrival airport info
+ */
 export function getAirportInfo(flight) {
   if (!flight) return null;
   
