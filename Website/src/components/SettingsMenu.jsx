@@ -140,7 +140,6 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     if (!isValidNumber(formData.gust.medium, "Gust medium")) return errors;
     if (!isValidNumber(formData.gust.mediumHigh, "Gust medium-high"))
       return errors;
-
     // Gust validation
     if (formData.gust.low < 0) {
       errors.push("Gust low cannot be negative.");

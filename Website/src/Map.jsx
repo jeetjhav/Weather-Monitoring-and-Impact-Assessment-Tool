@@ -3950,7 +3950,7 @@ export default function MyMap({
       ZONE_SIZE_EUROPE = riskSettings.zones.europe;
       ZONE_SIZE_NORTH_AFRICA = riskSettings.zones.northAfrica;
       ZONE_SIZE_SOUTH_AMERICA = riskSettings.zones.southAmerica;
-      ZONE_SIZE_TRANS_ATLANTIC = riskSettings.zones.transatlantic;
+      ZONE_SIZE_TRANS_ATLANTIC = riskSettings.zones.transAtlantic;
     }
 
     // remove weather layer in zone
