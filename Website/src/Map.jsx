@@ -1939,6 +1939,11 @@ export default function MyMap({
     }
   };
 
+  /**
+   * Fetches weather tile URL from API
+   * @param {*} layer the weather layer name
+   * @returns the tile URL
+   */
   const fetchAllTiles = async (layer) => {
     try {
       const res = await fetch(
@@ -2071,6 +2076,13 @@ export default function MyMap({
     }
   };
 
+  /**
+   * Recalculates risk along verified route
+   * @param {*} icao24 the aircraft ICAO24 ID
+   * @param {*} planeData the plane data object
+   * @param {*} verifiedDestination the verified destination airport
+   * @returns risk data for the route
+   */
   const recalculateRiskForVerifiedRoute = async (
     icao24,
     planeData,
@@ -2173,6 +2185,12 @@ export default function MyMap({
     }
   };
 
+  /**
+   * Updates plane popup with verified route risk
+   * @param {*} icao24 the aircraft ICAO24 ID
+   * @param {*} riskData the risk data for the route
+   * @param {*} verifiedDest the verified destination airport
+   */
   const updatePopupWithVerifiedRisk = (icao24, riskData, verifiedDest) => {
     if (!riskData) return;
 
@@ -2320,6 +2338,11 @@ export default function MyMap({
     }
   }, [onZoomToPlane]);
 
+  /**
+   * Builds base map layer
+   * @param {*} useSatellite whether to use satellite view
+   * @returns the tile layer
+   */
   const buildBaseLayer = (useSatellite) => {
     if (useSatellite) {
       return L.tileLayer(TILE_URLS.satellite, {
@@ -2382,6 +2405,9 @@ export default function MyMap({
       const demoAirportsLayer = L.layerGroup().addTo(map);
       airportsLayerRef.current = demoAirportsLayer;
 
+      /**
+       * Renders demo airports with risk indicators
+       */
       async function renderAirports() {
         demoAirportsLayer.clearLayers();
         let temp = [];
@@ -2588,6 +2614,10 @@ export default function MyMap({
       airportTimer = setInterval(renderAirports, 90_000); // refresh every 90sec
     }
 
+    /**
+     * Updates aircraft markers and popups on map
+     * @param {*} states the array of aircraft state data
+     */
     const updateAircraft = async (states) => {
       const current = new Set();
       const markers = markersRef.current;
@@ -3606,7 +3636,9 @@ export default function MyMap({
     // Store updateAircraft function so zoomToPlane can access it
     zoomToPlane.updateAircraft = updateAircraft;
 
-    // Fetch + draw planes
+    /**
+     * Fetches flight data from API
+     */
     const fetchFlightData = async () => {
       try {
         const res = await fetch(PROXY_URL);
@@ -3658,7 +3690,19 @@ export default function MyMap({
     "#00ff00": 0, // Green
   };
 
+  /**
+   * Gets priority value for risk color
+   * @param {*} c the color hex code
+   * @returns the priority value
+   */
   const colorPriority = (c) => COLOR_PRIORITY[(c || "").toLowerCase()] ?? -1;
+  
+  /**
+   * Compares airports by risk for sorting
+   * @param {*} a first airport
+   * @param {*} b second airport
+   * @returns comparison result
+   */
   const compareAirport = (a, b) => {
     const c = colorPriority(b.riskColor) - colorPriority(a.riskColor);
     if (c) return c;
@@ -3667,6 +3711,12 @@ export default function MyMap({
     return (a.name || "").localeCompare(b.name || "");
   };
 
+  /**
+   * Compares planes by risk for sorting
+   * @param {*} a first plane
+   * @param {*} b second plane
+   * @returns comparison result
+   */
   const comparePlane = (a, b) => {
     const c = colorPriority(b.riskColor) - colorPriority(a.riskColor);
     if (c) return c;
@@ -3860,10 +3910,18 @@ export default function MyMap({
     });
   }, [activeWeatherLayers, mapType]);
 
+  /**
+   * Toggles weather layer legend
+   * @param {*} layerName the layer name
+   */
   const toggleLayer = (layerName) => {
     setActiveWeatherLegend(layerName);
   };
 
+  /**
+   * Toggles weather layer on/off
+   * @param {*} name the weather layer name
+   */
   const toggleWeatherLayer = (name) => {
     setActiveWeatherLayers((prev) => {
       const next = prev.includes(name)
