@@ -111,23 +111,84 @@ This implementation was based around the limited amount of free api call we coul
 The current flights zone map is designed to determine what the risky areas to fly over are based on the routes of every flight. The idea is to identify the essential points to know for risky areas rather than one of a wide degree that covers a region. Points are drawn along the route point on 30-minute intervals and give the readings risk. They are like what is seen on the flight popups route risk table, but these circles are reading the exact point of their center while the flights risk table will use the point based off the region points center. There are checks to avoid drawing circles that overlap too much. 
 
 
+### The Demo (Maximized Calls Map)
+#### What is the Max map and How is it Implemented 
+The Max Map or Demo (Maximized Calls) map provides the user 3 things 
+
+1. A demo version of the zone map that allows the users to see what the zones were to look like if we were to maximize the open Weather API calls. 
+1. An easy to distribute “risky areas” map that is typically distributed by Netjets workers across teams.
+1. Create risk zones based off daily weather reading instead of current weather readings.
+
+The max map operates the same as the zone maps, but these zones are only generated once every 24 hours. They are stored in local storage and are cached to not reload every 24 hours. The zones can be accessed by loading the max map on the same device in the same browser. The max map uses Open Weather’s One Call service which has a separate limit of 1000 API calls. These calls are all used at once when the zone is generated.  
+
+**NOTE: If two people load up the max map on the same day on seperate devices, a charge will be sent to Open Weathers API holder's card.**
+
+#### How to use the max map 
+
+At the top left of the map screen on the application, there are two buttons for switching between the two map types: Zone and Demo (Maximized Calls). To use the max map simply click the Demo (Maximized calls) button on the top right corner of the screen of the main map.  
+
+
+### Weather Overlays 
+
+On the top left of the screen underneath the zone map is the weather overlays. These give a weather map view over the map. These weather maps are current and are sourced from open weather. They are cached in S3. These maps update every 90 seconds. Opening a map will also bring about a legend underneath it.  
+
+### Navigation menu 
+
+On the top right of the site, there is a hamburger menu. Upon opening the menu, you will find some buttons that link to other pages of the application. 
+
+
+1. **Map View**: Returns the User to the landing page of the site with the Zone map 
+1. **Historical Records**: Navigates the User to the Historical Records 
+1. **Satellite View**: Toggles the satellite map shown below 
+1. **Settings**: Opens Settings Modal. Allows adjustments to risk zone sizes and risk determinants.
+
+### Settings 
+
+After opening the Settings modal using the navigation menu, the User will see the modal open with options to change the values for risk calculations. The User can also change the zone size and weight of each parameter on the risk scale. Changing the risk zones will also make the points read in the flight path adjust to the center of whatever risk zone it is in (see the region for point function). This means a small risk zone will give more accurate data, while a large risk zone will give less accurate data.  
+
+The formulas are as follows: 
 
 
 
+On Save, only the Zone size changes will be implemented right away. Any calculation changes will only be applied after the 60 second timer for weather/zone reset. 
 
+## Historical Records 
 
+Using the Navigation Menu, to access the Historical Records, you can click the Historical Records button. This should load in a new page that looks like the following: 
 
+On the top left is the Flight Selector. In the textbook labeled ‘Enter ICAO24’, you can enter the hexadecimal ICAO24 value of the plane you wish to reference. If successful, the flight will load, and it will center on it. Otherwise, it will produce an error-load message.  
 
+Please note that for communication between the local app and the AWS data tables the following script must be running: historical-server.js 
 
+To run this script, start from the root file. Then do ‘node historical-server,js’ 
 
+On the top right is the Weather Radar Controls. In the date picker box, you can choose the specific date and time you wish to load the weather. Please note that the time is stored in 30-minute intervals, so it will be rounded to the nearest half-hour. 
 
+After loading in a historical flight successfully, the screen should look like this: 
 
+To remove the flight from the screen you can click the Remove Flight button or put in a new ICAO24 number. 
 
+To cycle through the recorded states of the flight, you can click the green Play button or drag the blue circle slide bar. You can adjust the playback speed by using the speed drop down menu. To move the plane back to its first recorded position in the database, click the grey Reset button. 
 
+You can use the slide-bar feature between the information section and the map to make either area smaller or larger. Pulling down the slide-bar (making the map smaller) will reveal the data section for the historical flight. 
 
+The slide-bar feature looks like this: 
 
+The data section for a historical flight at a given moment looks like this: 
 
+ 
 
+If you wish to download the data, as it is present in the AWS database, you can click on the Export CSV button, which should download a CSV file of all the stored data for that plane. 
+
+When loading in a successful historical weather tile using the load precipitation button, it should look like this: 
+
+Just like historical flights, you can use the playback features to play through the loaded weather. All playback features work the same as they do for planes. 
+
+In the case of loading in wind, the screen should look like this: 
+
+Just like historical flights, you can use the playback features to play through the loaded weather. All playback features work the same as they do for planes. 
+
+In the case of loading in wind, the screen should look like this: 
 
 ## Getting started
 
