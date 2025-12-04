@@ -47,8 +47,6 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
       zones: {
         us: 5,
         europe: 10,
-        alaska: 5,
-        hawaii: 5,
         southAmerica: 5,
         northAfrica: 5,
         transAtlantic: 5,
@@ -201,10 +199,8 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     }
 
     // Validate all zone values
-    if (!isValidNumber(formData.zones.us, "Zone US Mainland")) return errors;
+    if (!isValidNumber(formData.zones.us, "Zone US")) return errors;
     if (!isValidNumber(formData.zones.europe, "Zone Europe")) return errors;
-    if (!isValidNumber(formData.zones.alaska, "Zone Alaska")) return errors;
-    if (!isValidNumber(formData.zones.hawaii, "Zone Hawaii")) return errors;
     if (!isValidNumber(formData.zones.southAmerica, "Zone South America"))
       return errors;
     if (!isValidNumber(formData.zones.northAfrica, "Zone North Africa"))
@@ -218,12 +214,6 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     }
     if (formData.zones.europe <= 0) {
       errors.push("Zone Europe must be greater than 0.");
-    }
-    if (formData.zones.alaska <= 0) {
-      errors.push("Zone Alaska must be greater than 0.");
-    }
-    if (formData.zones.hawaii <= 0) {
-      errors.push("Zone Hawaii must be greater than 0.");
     }
     if (formData.zones.southAmerica <= 0) {
       errors.push("Zone South America must be greater than 0.");
@@ -239,8 +229,6 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     if (
       formData.zones.us > 180 ||
       formData.zones.europe > 180 ||
-      formData.zones.alaska > 180 ||
-      formData.zones.hawaii > 180 ||
       formData.zones.southAmerica > 180 ||
       formData.zones.northAfrica > 180 ||
       formData.zones.transAtlantic > 180
@@ -252,8 +240,6 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     if (
       formData.zones.us < 0.1 ||
       formData.zones.europe < 0.1 ||
-      formData.zones.alaska < 0.1 ||
-      formData.zones.hawaii < 0.1 ||
       formData.zones.southAmerica < 0.1 ||
       formData.zones.northAfrica < 0.1 ||
       formData.zones.transAtlantic < 0.1
@@ -483,7 +469,7 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
             <h3>Zone Sizes (degrees)</h3>
             <div className="settings-grid">
               <label>
-                US Mainland:
+                U.S.A:
                 <input
                   type="number"
                   value={formData.zones.us}
@@ -497,26 +483,6 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
                   value={formData.zones.europe}
                   onChange={(e) =>
                     handleChange("zones", "europe", e.target.value)
-                  }
-                />
-              </label>
-              <label>
-                Alaska:
-                <input
-                  type="number"
-                  value={formData.zones.alaska}
-                  onChange={(e) =>
-                    handleChange("zones", "alaska", e.target.value)
-                  }
-                />
-              </label>
-              <label>
-                Hawaii:
-                <input
-                  type="number"
-                  value={formData.zones.hawaii}
-                  onChange={(e) =>
-                    handleChange("zones", "hawaii", e.target.value)
                   }
                 />
               </label>

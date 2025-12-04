@@ -72,8 +72,6 @@ let RISK_THRESHOLD_HIGH = 12;
 // Zone size (°)
 let ZONE_SIZE_US = 5;
 let ZONE_SIZE_EUROPE = 10;
-let ZONE_SIZE_ALASKA = 5;
-let ZONE_SIZE_HAWAII = 5;
 let ZONE_SIZE_SOUTH_AMERICA = 5;
 let ZONE_SIZE_NORTH_AFRICA = 5;
 let ZONE_SIZE_TRANS_ATLANTIC = 5;
@@ -371,11 +369,11 @@ function regionForPoint(lat, lon) {
   }
   // Alaska (5° grid)
   else if (lat >= 51 && lat <= 71 && lon >= -188 && lon <= -129) {
-    return { minLat: 51, minLon: -188, size: ZONE_SIZE_ALASKA };
+    return { minLat: 51, minLon: -188, size: ZONE_SIZE_US };
   }
   // Hawaii (5° grid)
   else if (lat >= 17 && lat <= 29 && lon >= -179 && lon <= -153) {
-    return { minLat: 17, minLon: -179, size: ZONE_SIZE_HAWAII };
+    return { minLat: 17, minLon: -179, size: ZONE_SIZE_US };
   }
   //South America
   else if (lat >= -56 && lat <= 12 && lon >= -81 && lon <= -34) {
@@ -3696,7 +3694,7 @@ export default function MyMap({
    * @returns the priority value
    */
   const colorPriority = (c) => COLOR_PRIORITY[(c || "").toLowerCase()] ?? -1;
-  
+
   /**
    * Compares airports by risk for sorting
    * @param {*} a first airport
@@ -3944,8 +3942,6 @@ export default function MyMap({
     if (riskSettings) {
       ZONE_SIZE_US = riskSettings.zones.us;
       ZONE_SIZE_EUROPE = riskSettings.zones.europe;
-      ZONE_SIZE_ALASKA = riskSettings.zones.alaska;
-      ZONE_SIZE_HAWAII = riskSettings.zones.hawaii;
       ZONE_SIZE_NORTH_AFRICA = riskSettings.zones.northAfrica;
       ZONE_SIZE_SOUTH_AMERICA = riskSettings.zones.southAmerica;
       ZONE_SIZE_TRANS_ATLANTIC = riskSettings.zones.transatlantic;
@@ -4152,12 +4148,12 @@ export default function MyMap({
           ZONE_SIZE_US
         );
         zonePointMatrix(
-          Zones[`ALASKA_LAND_POINTS_${ZONE_SIZE_ALASKA}_DEGREE`],
-          ZONE_SIZE_ALASKA
+          Zones[`ALASKA_LAND_POINTS_${ZONE_SIZE_US}_DEGREE`],
+          ZONE_SIZE_US
         );
         zonePointMatrix(
-          Zones[`HAWAII_LAND_POINTS_${ZONE_SIZE_HAWAII}_DEGREE`],
-          ZONE_SIZE_HAWAII
+          Zones[`HAWAII_LAND_POINTS_${ZONE_SIZE_US}_DEGREE`],
+          ZONE_SIZE_US
         );
       }
     }
@@ -4221,12 +4217,12 @@ export default function MyMap({
             ZONE_SIZE_US
           );
           zonePointMatrix(
-            Zones[`ALASKA_LAND_POINTS_${ZONE_SIZE_ALASKA}_DEGREE`],
-            ZONE_SIZE_ALASKA
+            Zones[`ALASKA_LAND_POINTS_${ZONE_SIZE_US}_DEGREE`],
+            ZONE_SIZE_US
           );
           zonePointMatrix(
-            Zones[`HAWAII_LAND_POINTS_${ZONE_SIZE_HAWAII}_DEGREE`],
-            ZONE_SIZE_HAWAII
+            Zones[`HAWAII_LAND_POINTS_${ZONE_SIZE_US}_DEGREE`],
+            ZONE_SIZE_US
           );
         }
       }
@@ -4672,8 +4668,7 @@ export default function MyMap({
 
     ZONE_SIZE_US = riskSettings.zones.us;
     ZONE_SIZE_EUROPE = riskSettings.zones.europe;
-    ZONE_SIZE_ALASKA = riskSettings.zones.alaska;
-    ZONE_SIZE_HAWAII = riskSettings.zones.hawaii;
+
     ZONE_SIZE_SOUTH_AMERICA = riskSettings.zones.southAmerica;
     ZONE_SIZE_NORTH_AFRICA = riskSettings.zones.northAfrica;
     ZONE_SIZE_TRANS_ATLANTIC = riskSettings.zones.transAtlantic;

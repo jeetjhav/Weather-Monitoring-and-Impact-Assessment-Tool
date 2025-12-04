@@ -41,8 +41,6 @@ export default function App() {
     zones: {
       us: 5,
       europe: 10,
-      alaska: 5,
-      hawaii: 5,
       southAmerica: 5,
       northAfrica: 5,
       transAtlantic: 5,
