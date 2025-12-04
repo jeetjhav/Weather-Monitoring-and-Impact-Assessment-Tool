@@ -480,7 +480,15 @@ function projectPoint(latDeg, lonDeg, bearingDeg, distanceKm) {
   };
 }
 
-// Estimate when aircraft will reach orange/red zone along route
+/**
+ * Estimate when aircraft will reach orange/red zone along route
+ * @param {*} lat the latitude of point
+ * @param {*} lon the longitude of the point
+ * @param {*} Destlat the latitude of the destination
+ * @param {*} Destlon the longitude of the destination
+ * @param {*} groundspeedMps the groundspeed of the aircraft in m/s
+ * @returns  an object containing the timestamp of when the aircraft will reach the high risk zone,  distance to the high risk zone in km, risk band, and  risk color. If no high risk zone is found within the lookahead distance, returns null.
+ */
 async function estimateRiskETA(lat, lon, Destlat, Destlon, groundspeedMps) {
   const totalKm = distanceKmBetween(lat, lon, Destlat, Destlon);
   const brg = bearingBetween(lat, lon, Destlat, Destlon);
