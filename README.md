@@ -152,7 +152,7 @@ On the top left of the screen underneath the zone map is the weather overlays. T
 
 On the top right of the site, there is a hamburger menu. Upon opening the menu, you will find some buttons that link to other pages of the application. 
 
-![Dashboard Screenshot](Images/navigation_menu.png)
+![Dashboard Screenshot](Images/navigation_menu.png)![Dashboard Screenshot](Images/nav_menu2.png)
 
 1. **Map View**: Returns the User to the landing page of the site with the Zone map 
 1. **Historical Records**: Navigates the User to the Historical Records 
