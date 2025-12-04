@@ -3228,6 +3228,17 @@ export default function MyMap({
               verifiedDiv.style.display = "block";
               verifiedDiv.innerHTML = "<strong>Loading...</strong>";
 
+              // Check if the flight is grounded
+              if (on_ground) {
+                verifiedDiv.innerHTML = `
+                  <div style="font-size: 13px;">
+                    <strong>This flight is grounded</strong><br>
+                  </div>
+                `;
+                verificationInProgressRef.current.delete(icao24);
+                return;
+              }
+
               try {
                 const flight = await getFlightByCallsign(cs);
                 const airports = getAirportInfo(flight);
@@ -3375,6 +3386,17 @@ export default function MyMap({
               verificationInProgressRef.current.add(icao24);
               verifiedDiv.style.display = "block";
               verifiedDiv.innerHTML = "<strong>Loading...</strong>";
+
+              // Check if the flight is grounded
+              if (on_ground) {
+                verifiedDiv.innerHTML = `
+                  <div style="font-size: 13px;">
+                    <strong>This flight is grounded</strong><br>
+                  </div>
+                `;
+                verificationInProgressRef.current.delete(icao24);
+                return;
+              }
 
               try {
                 const flight = await getFlightByCallsign(cs);
