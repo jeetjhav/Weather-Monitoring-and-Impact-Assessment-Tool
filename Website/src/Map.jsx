@@ -3767,7 +3767,10 @@ export default function MyMap({
       }
     });
   }, [filterIcao24, filterRiskZone, planesData]);
-
+  
+/**
+ * Handles base layer changes
+ */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -3789,6 +3792,9 @@ export default function MyMap({
     }, 500);
   }, [satelliteEnabled]);
 
+/**
+ * Handles map type changes
+ */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -4603,6 +4609,9 @@ export default function MyMap({
     };
   }, [mapType]);
 
+/**
+ * Filters, sorts, and searches risky planes and airports
+ */
   const filteredPlanes = riskyPlanes.filter((p) =>
     flightFilter === "all"
       ? true
