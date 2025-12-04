@@ -55,7 +55,10 @@ The map will oppen as planes will load in batches. Please wait as the flights lo
 
 ### Search function 
 
-Located on the bottom right is the search function You can search for flights by typing their icao #. You can filter flights by risk colors or their call sign. 
+- Located on the bottom right is the search function.
+- You can search for flights by typing their icao #. 
+- You can filter flights by risk colors or their call sign. 
+
 
 ![Dashboard Screenshot](Images/search_function.png)
 
@@ -302,96 +305,75 @@ An example of having a flight loaded and weather loaded in for the plane at the 
   - Other Notes:
     - The prompt is set up and working in the code base, but it can be changed and edited to fit needs
 
+##References and Acknowledgements 
 
+### AI usage. 
 
+AI was used to generate the precomputed list of points used in the risk zone implementation. We were given permission to do this with our TA. Generating the precomputed list would be very time consuming as zones in 1 degree have well over 1000 points for each region. These lists can be seen in the `constants.js` file 
 
-## Getting started
+### Leaflet Library 
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+The main map is from the leaflet API. We chose this because of its compatibility with mobile devices. Planes and weather are overlayed as map tiles. Many of the features such as popups and lines work in Leaflets system.  
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+### Geodesic Line Implementation 
 
+The leaflet library does not allow their polyline function to draw geodesic lines because of their Mercator-based projection. Because of this we used an import that can be accessed here https://github.com/henrythasler/Leaflet.Geodesic . Importantly, our points were all geodesic based, but Leaflet’s Polyline function would draw it as a straight line before this implementation. We did get permission from our sponsor and TA to use this. 
 
-## Add your files
+### SVG source 
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+The svg for the plane and the precipitation icons were not ours. These were from sources that were free and available to the public. The precipitation icons were from meteoicons i went to implement and animate when I saw they were available publicly.   
 
-```
-cd existing_repo
-git remote add origin https://gitlab.msu.edu/jhaveri9/netjets-capstone-project.git
-git branch -M main
-git push -uf origin main
-```
+- Plane svg Source: https://www.svgrepo.com/svg/73949/airplane 
 
-## Integrate with your tools
+- Animated Precipitation SVG Source: https://github.com/basmilius/weather-icons. 
 
-- [ ] [Set up project integrations](https://gitlab.msu.edu/jhaveri9/netjets-capstone-project/-/settings/integrations)
+### Open Meteo usage 
 
-## Collaborate with your team
+Open meteo is used to call the wind direction. This was a later discovery that was not fully implemented due to time constraints. The wind direction is given in degrees and is colored based on the severity of wind speed or wind gust. Further implementation of Open Meteo is recommended. 
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+### License and other References 
 
-## Test and Deploy
+- SVG Sourcing 
+- Plane svg Source: https://www.svgrepo.com/svg/73949/airplane 
+- Animated Precipitation SVG Source: https://github.com/basmilius/weather-icons 
+- Base Map is from Leaflet Library 
+- The Satellite Map is given from Map Tiler API 
+- Wind Direction from Open Meteo 
+- All other Weather data from Open Weather API 
+- CSV file of airport data from OurAirports 
+- Geodesic lines sourced from https://github.com/henrythasler/Leaflet.Geodesic 
+- Precomputed lists of points generated from an AI system.  
+- The program is built using AWS 
+- Information on Chatbot can be seen in the Gemini AI Read Me 
 
-Use the built-in continuous integration in GitLab.
+### Potential fall through 
+- Flights from the chatbot sometimes don’t populate 
+- When using the chatbot to query historical flights, the value in the flight field will populate correctly, but the flight will not load. If this happens click the load flight button and the flight should load 
+- Loading up the current flights zone on the map will not work properly until all of the flights have been loaded into the program. Please wait until all flights have loaded in when you start to build the program before building a zone.  
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+## Authors 
 
-***
+This code was written by:  
 
-# Editing this README
+**Jeet Jhaveri** 
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+**Imad Nasser** 
 
-## Suggestions for a good README
+**Joseph Robertson** 
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+**Sai Morusupali** 
 
-## Name
-Choose a self-explaining name for your project.
+**Raj Ambekar** 
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+**Omar Almazrouei** 
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+ 
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+Our project was Sponsored by NetJets Aviation as part of the MSU CSE Capstone Course
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+Special thanks to our Project Sponsors: **Amadou Anne, Morgan Schall, Mark Kleinhans** 
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+Special thanks to our Professor and TA: **Dr. D** and **Griffin Klevering** 
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
-
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
-
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
-
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
-
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
-
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
-
-## License
-For open source projects, say how it is licensed.
-
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+ 
+ 
