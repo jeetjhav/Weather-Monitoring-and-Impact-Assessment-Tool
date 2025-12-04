@@ -51,6 +51,8 @@ The map will oppen as planes will load in batches. Please wait as the flights lo
 - On the left are the zone and weather overlays that you can choose from. 
 - You can build a zone in different regions. 
 
+![Dashboard Screenshot](Images/zone_view.png)
+
 ### Search function 
 
 Located on the bottom right is the search function You can search for flights by typing their icao #. You can filter flights by risk colors or their call sign. 
