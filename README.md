@@ -57,6 +57,8 @@ The map will oppen as planes will load in batches. Please wait as the flights lo
 
 Located on the bottom right is the search function You can search for flights by typing their icao #. You can filter flights by risk colors or their call sign. 
 
+![Dashboard Screenshot](Images/search_function.png)
+
 ### Search banner 
 
 - Opening a search will bring up a card system of matching flights with relevant flight data. 
