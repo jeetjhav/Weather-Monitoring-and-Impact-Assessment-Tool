@@ -1,4 +1,127 @@
-# NetJets Capstone Project
+# NetJets Capstone Project : Weather Monitoring and Impact Assessment Tool.
+
+## Abstract 
+
+This program showcases NetJets' flight with colors for the associated risk level the plane is in. The program reads and visualizes the weather parameters to determine risk levels and build associated risk zones. We also can view these flights from a historical database.  
+
+## How to run the program 
+
+In a terminal, run the following command `node proxy-server.js`. 
+Then open another terminal and run the following command `cd Website`. 
+Once you run cd Website, type the following command `npm run dev`. 
+You may need to run `npm install` first.  
+
+Click on (Local: http://localhost:5173/) and you will be directed to the webapp. 
+
+## How to replace API keys  
+
+**Google API Key**
+
+Go to https://aistudio.google.com/ and create an API key to use for the chat bot (can choose from multiple plans) 
+
+**OpenWeather API Key**
+
+Go to https://openweathermap.org/api and create and API key (can choose from multiple plans) 
+
+**FlightAware API Key**
+
+Go to https://www.flightaware.com/commercial/aeroapi/ and create an API key (can choose from multiple plans) 
+
+Adding a payment method will be required but choosing ‘Personal’ tier provides you with free $5 credit per month. 
+
+**Open Sky API Key**
+
+Go to https://opensky-network.org/data/aircraft and create and API key (can choose from multiple plans) 
+
+**Open Meteo API Key**
+
+Open Meteo does not need an account to access it. As such, no changes need to be made. 
+
+**Map tiler API**
+
+To use the satellite map, make a free account on https://www.maptiler.com/ Go to standard maps. Click Satellite map and copy the raster tiler.  
+
+
+## Upon Opening the Program 
+The map will oppen as planes will load in batches. Please wait as the flights load into the program.
+### Zone View (main map view)
+- You can zoom in the map and out by scrolling or clicking the + and – icons. 
+- You can move side to side by dragging across the screen.  
+- Bottom left is the Atlas for risk of colors. 
+- On the left are the zone and weather overlays that you can choose from. 
+- You can build a zone in different regions. 
+
+### Search function 
+
+Located on the bottom right is the search function You can search for flights by typing their icao #. You can filter flights by risk colors or their call sign. 
+
+### Search banner 
+
+- Opening a search will bring up a card system of matching flights with relevant flight data. 
+- You can directly click the verify flight information button to check the destination with the Flight Aware API. 
+- Clicking the card will zoom you into the flight.  
+
+### Risk Alert Banner 
+
+- On the top of the map a notification banner will appear if there are risky flights 
+- Upon clicking on the notification banner, you will be directed to the risk panel 
+- All risky flights and airports will appear in detail 
+- You have the option to view airborne or grounded flights, even airports 
+- Each flight will have an eta in hours which will help knowing when the flight will encounter the risky conditions 
+
+### Plane Popup 
+
+Upon clicking a specific flight, a pop up will appear with information about the risk details of the flight. The following can be seen (from top to bottom):
+1. **Airborne status** : whether the flight is airborne or grounded.  
+1. **The flight ID** : The flights Callsign, transponder hex, and region 
+1. **Current risk** : the weather and risk score where the flight is currently at 
+1. **Route risk** : the worst risk score and weather the flight will encounter.  
+1. **Route Risk Table** : shows all of the point calculations including the current, midpoints, and destination of the flight with the weather and risk score in each column 
+
+There are also two buttons on the bottom of the popup
+- **Verify Flight Information** – Will give the real destination of the flight instead of predicted destination. 
+- **Alternative Routes** – Will give a list of airports within a 20-mile radius of the flight with the risk score if the flight were to travel there instead.  
+
+### Airport Popups
+
+When clicking a specific airport, a pop up will appear with informatio.n 
+- The weather and risk score of the airport. 
+- Inbound flights with eta on when they arrive.
+
+### Zone Map
+
+#### How to use the Zone Map 
+
+The top left panel on the main map will direct you to select the region to build a zone. On selecting the region, polygons will appear over the map and will be filled in with the risk level of that region. The colors are consistent with that of the atlas and the flights. The region can be made more precise and accurate by lowering the risk zone size of the region in the settings menu. This however will use more of the limited amount of OpenWeather calls in a day. 
+
+#### How the Zone map is implemented
+
+Zones are made by accessing a precomputed list of points around a certain region. From there, a square is built around the point based on the size of the degree in settings. These polygons are filled in based on the risk value read at the point.
+
+Unlike flights, zones give a current read of the risk instead of a prospective based one. They tell you which areas are risky to fly over. They update every 90 seconds like the flights. 
+ 
+This implementation was based around the limited amount of free api call we could make with open weather before being charged. On a macro scale of deployment with NetJets weather system, these squares will be much smaller and thus more precise. 
+
+#### Current Flights Zone Map 
+
+The current flights zone map is designed to determine what the risky areas to fly over are based on the routes of every flight. The idea is to identify the essential points to know for risky areas rather than one of a wide degree that covers a region. Points are drawn along the route point on 30-minute intervals and give the readings risk. They are like what is seen on the flight popups route risk table, but these circles are reading the exact point of their center while the flights risk table will use the point based off the region points center. There are checks to avoid drawing circles that overlap too much. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -7,6 +130,7 @@
 To make it easy for you to get started with GitLab, here's a list of recommended next steps.
 
 Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+
 
 ## Add your files
 
