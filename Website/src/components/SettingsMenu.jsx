@@ -7,13 +7,19 @@ import "../SettingsMenu.css";
 export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
   const [formData, setFormData] = useState(settings);
 
+  // Sync formData with settings prop when menu is opened
   useEffect(() => {
     if (isOpen) {
       setFormData(settings);
     }
   }, [isOpen, settings]);
 
-  // Add input changes to the form data to display edited values
+  /**
+   * Updates formData state when a form field changes.
+   * @param category The category of the form field
+   * @param key The specific key within the category
+   * @param value The new value to set
+   */
   const handleChange = (category, key, value) => {
     const parsedValue = parseFloat(value) || 0;
     const updatedFormData = { ...formData };
@@ -22,6 +28,9 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     setFormData(updatedFormData);
   };
 
+  /**
+   * Resets all settings to their default values.
+   */
   const handleReset = () => {
     const defaults = {
       temperature: {
@@ -48,6 +57,10 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     setFormData(defaults);
   };
 
+  /**
+   * Validates the current settings in formData.
+   * @returns number of errors found in the settings
+   */
   const validateSettings = () => {
     const errors = [];
 
@@ -253,6 +266,9 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     return errors;
   };
 
+  /**
+   * Handles saving the settings after validation.
+   */
   const handleSave = () => {
     const errors = validateSettings();
 
@@ -267,6 +283,7 @@ export default function SettingsMenu({ isOpen, onClose, settings, onSave }) {
     onClose();
   };
 
+  // Don't render the menu if it's not open
   if (!isOpen) return null;
 
   return (
