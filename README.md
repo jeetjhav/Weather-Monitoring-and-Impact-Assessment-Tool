@@ -65,6 +65,8 @@ Located on the bottom right is the search function You can search for flights by
 - You can directly click the verify flight information button to check the destination with the Flight Aware API. 
 - Clicking the card will zoom you into the flight.  
 
+![Dashboard Screenshot](Images/search_banner.png)
+
 ### Risk Alert Banner 
 
 - On the top of the map a notification banner will appear if there are risky flights 
@@ -72,6 +74,10 @@ Located on the bottom right is the search function You can search for flights by
 - All risky flights and airports will appear in detail 
 - You have the option to view airborne or grounded flights, even airports 
 - Each flight will have an eta in hours which will help knowing when the flight will encounter the risky conditions 
+
+![Dashboard Screenshot](Images/risk_alertbanner1.png)
+
+![Dashboard Screenshot](Images/risk_alertbanner2.png)
 
 ### Plane Popup 
 
@@ -86,17 +92,23 @@ There are also two buttons on the bottom of the popup
 - **Verify Flight Information** – Will give the real destination of the flight instead of predicted destination. 
 - **Alternative Routes** – Will give a list of airports within a 20-mile radius of the flight with the risk score if the flight were to travel there instead.  
 
+![Dashboard Screenshot](Images/plane_popup.png)
+
 ### Airport Popups
 
 When clicking a specific airport, a pop up will appear with informatio.n 
 - The weather and risk score of the airport. 
 - Inbound flights with eta on when they arrive.
 
+![Dashboard Screenshot](Images/airport_popup.png)
+
 ### Zone Map
 
 #### How to use the Zone Map 
 
 The top left panel on the main map will direct you to select the region to build a zone. On selecting the region, polygons will appear over the map and will be filled in with the risk level of that region. The colors are consistent with that of the atlas and the flights. The region can be made more precise and accurate by lowering the risk zone size of the region in the settings menu. This however will use more of the limited amount of OpenWeather calls in a day. 
+
+![Dashboard Screenshot](Images/zone_usage.png)
 
 #### How the Zone map is implemented
 
@@ -110,6 +122,7 @@ This implementation was based around the limited amount of free api call we coul
 
 The current flights zone map is designed to determine what the risky areas to fly over are based on the routes of every flight. The idea is to identify the essential points to know for risky areas rather than one of a wide degree that covers a region. Points are drawn along the route point on 30-minute intervals and give the readings risk. They are like what is seen on the flight popups route risk table, but these circles are reading the exact point of their center while the flights risk table will use the point based off the region points center. There are checks to avoid drawing circles that overlap too much. 
 
+![Dashboard Screenshot](Images/currentflights_zonemap.png)
 
 ### The Demo (Maximized Calls Map)
 #### What is the Max map and How is it Implemented 
@@ -127,34 +140,44 @@ The max map operates the same as the zone maps, but these zones are only generat
 
 At the top left of the map screen on the application, there are two buttons for switching between the two map types: Zone and Demo (Maximized Calls). To use the max map simply click the Demo (Maximized calls) button on the top right corner of the screen of the main map.  
 
+![Dashboard Screenshot](Images/maxmap_button.png)
 
 ### Weather Overlays 
 
 On the top left of the screen underneath the zone map is the weather overlays. These give a weather map view over the map. These weather maps are current and are sourced from open weather. They are cached in S3. These maps update every 90 seconds. Opening a map will also bring about a legend underneath it.  
 
+![Dashboard Screenshot](Images/weather_overlays.png)
+
 ### Navigation menu 
 
 On the top right of the site, there is a hamburger menu. Upon opening the menu, you will find some buttons that link to other pages of the application. 
 
+![Dashboard Screenshot](Images/navigation_menu.png)
 
 1. **Map View**: Returns the User to the landing page of the site with the Zone map 
 1. **Historical Records**: Navigates the User to the Historical Records 
 1. **Satellite View**: Toggles the satellite map shown below 
 1. **Settings**: Opens Settings Modal. Allows adjustments to risk zone sizes and risk determinants.
 
+![Dashboard Screenshot](Images/sat_view.png)
+
 ### Settings 
 
 After opening the Settings modal using the navigation menu, the User will see the modal open with options to change the values for risk calculations. The User can also change the zone size and weight of each parameter on the risk scale. Changing the risk zones will also make the points read in the flight path adjust to the center of whatever risk zone it is in (see the region for point function). This means a small risk zone will give more accurate data, while a large risk zone will give less accurate data.  
 
+![Dashboard Screenshot](Images/settings_menu.png)
+
 The formulas are as follows: 
 
-
+![Dashboard Screenshot](Images/formulas.png)
 
 On Save, only the Zone size changes will be implemented right away. Any calculation changes will only be applied after the 60 second timer for weather/zone reset. 
 
 ## Historical Records 
 
 Using the Navigation Menu, to access the Historical Records, you can click the Historical Records button. This should load in a new page that looks like the following: 
+
+![Dashboard Screenshot](Images/historical_records1.png)
 
 On the top left is the Flight Selector. In the textbook labeled ‘Enter ICAO24’, you can enter the hexadecimal ICAO24 value of the plane you wish to reference. If successful, the flight will load, and it will center on it. Otherwise, it will produce an error-load message.  
 
@@ -166,6 +189,8 @@ On the top right is the Weather Radar Controls. In the date picker box, you can 
 
 After loading in a historical flight successfully, the screen should look like this: 
 
+![Dashboard Screenshot](Images/historical_records2.png)
+
 To remove the flight from the screen you can click the Remove Flight button or put in a new ICAO24 number. 
 
 To cycle through the recorded states of the flight, you can click the green Play button or drag the blue circle slide bar. You can adjust the playback speed by using the speed drop down menu. To move the plane back to its first recorded position in the database, click the grey Reset button. 
@@ -174,23 +199,31 @@ You can use the slide-bar feature between the information section and the map to
 
 The slide-bar feature looks like this: 
 
+![Dashboard Screenshot](Images/slide_bar.png)
+
 The data section for a historical flight at a given moment looks like this: 
 
- 
+![Dashboard Screenshot](Images/data_section.png) 
 
 If you wish to download the data, as it is present in the AWS database, you can click on the Export CSV button, which should download a CSV file of all the stored data for that plane. 
 
 When loading in a successful historical weather tile using the load precipitation button, it should look like this: 
 
-Just like historical flights, you can use the playback features to play through the loaded weather. All playback features work the same as they do for planes. 
-
-In the case of loading in wind, the screen should look like this: 
+![Dashboard Screenshot](Images/historical_records3.png)
 
 Just like historical flights, you can use the playback features to play through the loaded weather. All playback features work the same as they do for planes. 
 
 In the case of loading in wind, the screen should look like this: 
+
+Just like historical flights, you can use the playback features to play through the loaded weather. All playback features work the same as they do for planes. 
+
+In the case of loading in wind, the screen should look like this: 
+
+![Dashboard Screenshot](Images/historical_records4.png)
 
 An example of having a flight loaded and weather loaded in for the plane at the time should look something like this: 
+
+![Dashboard Screenshot](Images/historical_records5.png)
 
 ## **AWS Lambda Setup**
 
